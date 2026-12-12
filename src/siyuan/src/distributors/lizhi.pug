@@ -4,17 +4,9 @@ block page
     - var pageKey = "distributors/lizhi";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header--black header"
-        include ../layout/header.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;min-height: 90vh")
-            div(style="text-align: center")
-                h2(class="feature__title feature__black") 授权证明
-            div(class="feature__hr")
+    main(class="page wrapper")
+        h2(class="page__title") 授权证明
+        article(class="document")
             p
                 strong 云南链滴科技有限公司&nbsp;
                 | 授权&nbsp;
@@ -40,5 +32,3 @@ block content
                 a(href="https://lizhi.shop" target="_blank" rel="nofollow") https://lizhi.shop
                 |  /&nbsp;
                 a(href="https://digitalychee.taobao.com" target="_blank" rel="nofollow") https://digitalychee.taobao.com
-        div(class="feature__hr")
-        include ../layout/footer.pug

@@ -4,18 +4,10 @@ block page
     - var pageKey = "en/privacy";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header header--black"
-        include ../layout/header-en.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;min-height: 90vh")
-            div(style="text-align: center")
-                h2(class="feature__title feature__black") Privacy Policy
-            div(class="feature__hr")
-            div(class="home__desc")
+    main(class="page wrapper")
+        h2(class="page__title") Privacy Policy
+        article(class="document")
+            div(class="document__body")
                 ul
                     li
                         p Release Date: February 11, 2022
@@ -38,8 +30,6 @@ block content
                 ul
                     li
                         p By visiting the webpage&nbsp;
-                            a(style="word-break: break-all;" href="https://b3log.org/siyuan/en/privacy.html") https://b3log.org/siyuan/en/privacy.html
+                            a(href="https://b3log.org/siyuan/en/privacy.html") https://b3log.org/siyuan/en/privacy.html
                     li
                         p Click "Help" in the software, and open the "Privacy Policy and License" document in the opened "SiYuan User Guide"
-        div(class="feature__hr")
-        include ../layout/footer-en.pug

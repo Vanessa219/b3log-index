@@ -4,18 +4,10 @@ block page
     - var pageKey = "en/eula";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header header--black"
-        include ../layout/header-en.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;min-height: 90vh")
-            div(style="text-align: center")
-                h2(class="feature__title feature__black") User Agreement
-            div(class="feature__hr")
-            div(class="home__desc")
+    main(class="page wrapper")
+        h2(class="page__title") User Agreement
+        article(class="document")
+            div(class="document__body")
                 ul
                     li
                         p Release Date: February 11, 2022
@@ -24,7 +16,7 @@ block content
                 p SiYuan uses the&nbsp;
                     a(href="https://github.com/siyuan-note/siyuan/blob/master/LICENSE" target="_blank") AGPLv3 Open Source License
                     |, please be sure to follow it.
-                pre(style="line-height:16px;font-size: 12px;white-space: break-spaces;color: #586069;background: rgba(130, 148, 179,.16);border-radius: 4px;padding: 4px 8px;"): code
+                pre: code
                     |
                     | // This program is free software: you can redistribute it and/or modify
                     | // it under the terms of the GNU Affero General Public License as published by
@@ -41,5 +33,3 @@ block content
                     | \n
                 p For SiYuan cloud services, sharing and trading user accounts is prohibited, otherwise the account will be banned.
                 p Never purchase a second-hand account from any third party, as the account can be retrieved by the original owner, which can result in losses for you.
-        div(class="feature__hr")
-        include ../layout/footer-en.pug

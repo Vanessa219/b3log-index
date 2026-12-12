@@ -57,6 +57,63 @@ const type = () => {
   })
 }
 
+const initThemeGallery = () => {
+  const gallery = document.querySelector(".theme-gallery");
+  if (!gallery) {
+    return;
+  }
+  const images = [...gallery.querySelectorAll("img")];
+  const buttons = gallery.querySelectorAll("button[aria-pressed]");
+  const toggle = gallery.querySelector(".theme-gallery__toggle");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let current = 0;
+  let paused = reducedMotion.matches;
+  let visible = false;
+  let timer;
+
+  const select = (index) => {
+    current = index;
+    images.forEach((image, i) => {
+      image.classList.toggle("is-revealed", i <= index);
+      image.setAttribute("aria-hidden", String(i !== index));
+      buttons[i].setAttribute("aria-pressed", String(i === index));
+    });
+  };
+  const schedule = () => {
+    clearInterval(timer);
+    if (visible && !paused && !document.hidden) {
+      timer = setInterval(() => select((current + 1) % images.length), 4000);
+    }
+  };
+  const setPaused = (value) => {
+    paused = value;
+    toggle.classList.toggle("is-paused", paused);
+    toggle.title = paused ? toggle.dataset.play : toggle.dataset.pause;
+    toggle.setAttribute("aria-label", toggle.title);
+    schedule();
+  };
+
+  buttons.forEach((button, i) => button.addEventListener("click", () => {
+    select(i);
+    schedule();
+  }));
+  toggle.addEventListener("click", () => setPaused(!paused));
+  reducedMotion.addEventListener("change", () => setPaused(reducedMotion.matches));
+  document.addEventListener("visibilitychange", schedule);
+  setPaused(paused);
+  gallery.classList.add("is-ready");
+
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      // 被裁切的图片可能不会触发原生懒加载，进入视口后提前加载后续主题。
+      images.forEach((image) => { image.loading = "eager"; });
+    }
+    visible = entry.intersectionRatio >= 0.25;
+    schedule();
+  }, {threshold: [0, 0.25]});
+  observer.observe(gallery);
+};
+
 const getOS = () => {
   const userAgent = window.navigator.userAgent
   const platform = window.navigator.platform || ''
@@ -181,11 +238,18 @@ const getStaticAssetPrefix = () => {
   if (downloadElements.length > 0) {
     const os = getOS()
     const applyDownloadFilter = (architecture) => {
+      let primary = true
       downloadElements.forEach(item => {
-        const itemArchitecture = item.getAttribute('data-architecture')
-        const matchesOS = item.getAttribute('data-os') === os
-        const matchesArchitecture = !itemArchitecture || !architecture || itemArchitecture === architecture
-        item.style.display = matchesOS && matchesArchitecture ? 'inline-block' : 'none'
+        const itemArchitecture = item.dataset.architecture
+        const matchesOS = item.dataset.os === os
+        const matchesArchitecture = !itemArchitecture || itemArchitecture === architecture ||
+          (!architecture && (os === 'macOS' || itemArchitecture === 'amd64'))
+        const visible = matchesOS && matchesArchitecture
+        item.style.display = visible ? 'inline-block' : 'none'
+        if (visible) {
+          item.classList.toggle('download__button--outline', !primary)
+          primary = false
+        }
       })
     }
     applyDownloadFilter()
@@ -225,6 +289,7 @@ const getStaticAssetPrefix = () => {
   let activeLink = 0;
   let typing = false;
 
+  initThemeGallery();
   const updateHome = () => {
     const threshold = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 1;
     const current = sections.findLastIndex((section) => section.getBoundingClientRect().top <= threshold);

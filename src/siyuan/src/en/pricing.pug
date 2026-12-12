@@ -4,14 +4,9 @@ block page
     - var pageKey = "en/pricing";
 
 block content
-    div(style="position: relative;")
-        div(style="position: absolute;overflow: hidden;height: 100%;width: 100%;")
-            img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header header--black"
-        include ../layout/header-en.pug
-        div(class="feature__hr")
-        div(class="wrapper pricing__wrap")
+    main(class="page wrapper")
+        h2(class="page__title") Pricing
+        div(class="pricing__wrap")
             div(class="pricing__plans")
                 div(class="pricing__card pricing__card--free")
                     div(class="pricing__card-title")
@@ -111,10 +106,9 @@ block content
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
                             span Official data sync and backup
-        div(class="feature__hr")
-        div(class="feature wrapper faq")
+        div(class="faq")
             div(class="faq__inner")
-                h2(class="feature__title feature__title--1") FAQ
+                h2(class="faq__title") FAQ
                 div(class="item")
                     h3 Are refunds available after subscribing?
                     p Refunds are <b>not available</b> after subscribing.
@@ -130,5 +124,3 @@ block content
                     h3 What is the difference between official and third-party data sync?
                     p The annual subscription includes 8GB of official cloud storage. Official data sync and backup require no separate storage purchase or setup and are ready to use out of the box.
                     p Both PRO Features and the annual subscription provide third-party S3 and WebDAV data sync and backup integrations, but no third-party storage service is included. You must purchase or set up and configure the corresponding service yourself. Nutstore is not supported for WebDAV.
-
-        include ../layout/footer-en.pug

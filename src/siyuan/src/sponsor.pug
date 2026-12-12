@@ -4,23 +4,13 @@ block page
     - var pageKey = "sponsor";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header--black header"
-        include layout/header.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;text-align: center")
-            h2(class="feature__title feature__black") 赞助
-            div(class="feature__hr")
-            p(class="feature__desc") 如果思源对您有所帮助，欢迎通过以下方式赞助，支持项目持续开发和维护。
-        div(class="feature__hr")
-        div(class="download wrapper")
+    main(class="page wrapper")
+        h2(class="page__title") 赞助
+        p(class="page__intro") 如果思源对您有所帮助，欢迎通过以下方式赞助，支持项目持续开发和维护。
+        div(class="resources resources--sponsor")
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="链滴")
-                h3 链滴
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="")
+                    h3 链滴
                 span 中国大陆
                 a(class="download__link" href="https://ld246.com/sponsor" target="_blank" rel="nofollow") 赞助
-        div(class="feature__hr")
-        div(class="feature__hr")
-        include layout/footer.pug

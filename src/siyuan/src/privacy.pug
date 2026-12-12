@@ -4,18 +4,10 @@ block page
     - var pageKey = "privacy";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header--black header"
-        include layout/header.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;min-height: 90vh")
-            div(style="text-align: center")
-                h2(class="feature__title feature__black") 隐私政策
-            div(class="feature__hr")
-            div(class="home__desc")
+    main(class="page wrapper")
+        h2(class="page__title") 隐私政策
+        article(class="document")
+            div(class="document__body")
                 ul
                     li
                         p 发布日期：2022 年 2 月 11 日
@@ -279,7 +271,7 @@ block content
 
                     p 使用目的：用于帮助用户分享内容至微信
                     p 收集的个人信息类型/字段：设备标识信息\n
-                        a(style="word-break:break-all;" href="https://open.weixin.qq.com/cgi-bin/frame?t=news/protocol_developer_tmpl") https://open.weixin.qq.com/cgi-bin/frame?t=news/protocol_developer_tmpl
+                        a(href="https://open.weixin.qq.com/cgi-bin/frame?t=news/protocol_developer_tmpl") https://open.weixin.qq.com/cgi-bin/frame?t=news/protocol_developer_tmpl
                 h2 六、应用内会申请的权限
                 p 我们需要申请部分涉及个人隐私的系统权限，确保应用内某些功能可以正常使用。我们会在您使用这些功能时，向您申请授权，明确获得您的授权后，我们才会访问您的个人信息。若您不需要使用这些功能，可以拒绝授权；若您从未使用过这些功能，我们不会向您申请权限、也不会访问您的个人信息。
                 p 我们会申请的权限及这些权限对应的功能包括：
@@ -347,5 +339,3 @@ block content
                 p 最后，您必须对您的账号和密码信息负有保密义务。任何情况下，请小心妥善保管。
                 h2 八、如何联系我们
                 p 请发送邮件到 845765@qq.com。
-        div(class="feature__hr")
-        include layout/footer.pug

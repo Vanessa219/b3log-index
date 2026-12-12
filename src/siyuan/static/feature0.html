@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>SiYuan Interactive Showcase</title>
+    <script>
+        const platform = new URLSearchParams(location.search).get("platform");
+        document.documentElement.dataset.platform = platform || (/Mac|iPhone|iPad/.test(navigator.platform) ? "macos" :
+            /Linux/.test(navigator.platform) ? "linux" : "windows");
+    </script>
     <style>
         :root {
             --app-bg: #eceef2;
@@ -22,7 +27,10 @@
             --primary: #3575f0;
             --primary-text: #2156b5;
             --toolbar: #606a78;
-            --purple: #b388ff;
+            --block-ref-color: #7750c9;
+            --link-color: #2966c2;
+            --code-bg: rgb(40 55 80 / 6.5%);
+            --kbd-border: var(--border);
             --green: #65b84d;
             --phone-bg: #1e1e1e;
             --phone-surface: #2b2d30;
@@ -118,6 +126,27 @@
             height: 38px;
             padding: 0 12px;
             position: relative;
+        }
+
+        .window-controls,
+        html:not([data-platform="macos"]) .traffic-lights,
+        html:not([data-platform="macos"]) .titlebar-decoration {
+            display: none;
+        }
+
+        html:not([data-platform="macos"]) .titlebar {
+            grid-template-columns: auto auto 1fr;
+        }
+
+        html:not([data-platform="macos"]) .window-controls {
+            display: flex;
+            gap: 18px;
+            margin-left: 12px;
+            color: var(--text-faint);
+        }
+
+        html[data-platform="linux"] body {
+            font-family: Ubuntu, "Noto Sans", sans-serif;
         }
 
         .traffic-lights {
@@ -552,8 +581,9 @@
             width: calc(100% - 16px);
         }
 
-        .outline-button--h3 {
-            color: var(--purple);
+        .outline-reference {
+            color: var(--block-ref-color);
+            opacity: .86;
         }
 
         .outline-button--root {
@@ -600,10 +630,6 @@
         .outline-button:hover {
             background: var(--surface-hover);
             color: var(--text);
-        }
-
-        .outline-button--h3:hover {
-            color: var(--purple);
         }
 
         .outline-level {
@@ -854,7 +880,6 @@
         }
 
         .doc-intro {
-            color: var(--text-soft);
             font-size: 14px;
             line-height: 1.7;
             margin-bottom: 30px;
@@ -875,7 +900,6 @@
         }
 
         .callout p {
-            color: var(--text-soft);
             font-size: 16px;
             line-height: 26px;
             margin: 0;
@@ -929,7 +953,6 @@
         .guide-section li,
         .guide-summary,
         .guide-intro {
-            color: var(--text-soft);
             font-size: 16px;
             line-height: 26px;
         }
@@ -951,17 +974,37 @@
             margin: 7px 0;
         }
 
-        .guide-section a {
-            color: var(--purple);
+        .block-ref,
+        .guide-link--external {
             text-decoration: none;
+            transition: all .2s cubic-bezier(0, 0, .2, 1);
         }
 
-        .guide-section a:hover {
-            text-decoration: underline;
+        /* 与思源编辑器一致，换行的每段引用都从完整的虚线开始。 */
+        .block-ref {
+            color: inherit;
+            padding-bottom: 2px;
+            background-image: repeating-linear-gradient(to right, var(--block-ref-color) 0 6px, transparent 6px 9px);
+            background-image: repeating-linear-gradient(to right, color-mix(in srgb, var(--block-ref-color) 76%, transparent) 0 6px, transparent 6px 9px);
+            background-position: left bottom;
+            background-size: 9px 1px;
+            background-repeat: repeat-x;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
         }
 
-        .guide-section .guide-link--external {
-            color: var(--purple);
+        .block-ref:hover {
+            background-color: var(--surface-hover);
+            border-radius: 2px;
+        }
+
+        .guide-link--external {
+            color: var(--link-color);
+            border-bottom: 1px solid;
+        }
+
+        .guide-link--external:not(:hover) {
+            border-bottom-color: color-mix(in srgb, currentColor 50%, transparent);
         }
 
         .guide-heading-note {
@@ -1020,7 +1063,6 @@
 
         .doc-section p,
         .doc-section li {
-            color: var(--text-soft);
             font-size: 13.5px;
             line-height: 1.65;
         }
@@ -1039,25 +1081,29 @@
             margin-top: 6px;
         }
 
-        .doc-section a {
-            color: var(--purple);
-            text-decoration: none;
-        }
-
-        .doc-section a:hover {
-            text-decoration: underline;
-        }
-
-        kbd,
-        .inline-code {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 5px;
-            box-shadow: 0 1px 0 #d1d2d6;
+        kbd {
+            padding: .12em .38em;
+            font-family: inherit;
+            font-size: 80%;
+            font-weight: normal;
+            font-variant-emoji: text;
+            line-height: 1;
             color: var(--text-soft);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 11px;
-            padding: 1px 5px;
+            vertical-align: middle;
+            background-color: var(--surface);
+            border: 1px solid var(--kbd-border);
+            border-radius: var(--radius);
+            box-shadow: 0 1px 0 var(--kbd-border);
+        }
+
+        code {
+            padding: .12em .34em;
+            font-size: 88%;
+            border-radius: var(--radius);
+            font-family: "JetBrainsMono-Regular", mononoki, Consolas, "Liberation Mono", monospace;
+            word-break: break-word;
+            white-space: pre-wrap;
+            background-color: var(--code-bg);
         }
 
         .statusbar {
@@ -1270,12 +1316,11 @@
         }
 
         .context-row--reference {
-            color: var(--purple);
             padding-left: 54px;
         }
 
-        .context-row--reference:hover {
-            color: var(--purple);
+        .context-row--reference .block-ref {
+            line-height: 1.4;
         }
 
         .context-row--reference::before {
@@ -1449,6 +1494,13 @@
         }
 
         .phone-document {
+            --block-ref-color: #bd9afa;
+            --link-color: #8ab4f8;
+            --surface-hover: rgb(222 231 245 / 8%);
+            --code-bg: rgb(222 231 245 / 10%);
+            --surface: var(--phone-surface);
+            --text-soft: var(--phone-soft);
+            --kbd-border: rgb(230 230 230 / 10%);
             padding: 5px 18px 52px;
         }
 
@@ -1561,7 +1613,7 @@
         }
 
         .phone-callout strong {
-            color: #72cf61;
+            color: var(--green);
             display: block;
             font-size: 12px;
             margin-bottom: 7px;
@@ -1570,7 +1622,6 @@
         .phone-callout p,
         .phone-section p,
         .phone-section li {
-            color: var(--phone-soft);
             font-size: 10px;
             line-height: 1.55;
         }
@@ -1599,22 +1650,6 @@
         .phone-section ol {
             margin: 5px 0 0;
             padding-left: 17px;
-        }
-
-        .phone-section a {
-            color: #a980ff;
-            text-decoration: none;
-        }
-
-        .phone-callout kbd,
-        .phone-callout .inline-code,
-        .phone-section kbd,
-        .phone-section .inline-code {
-            background: var(--phone-surface);
-            border-color: var(--phone-border);
-            box-shadow: none;
-            color: #bebec4;
-            font-size: 8px;
         }
 
         .phone-document .guide-grid {
@@ -1648,7 +1683,6 @@
         .phone-document .guide-section li,
         .phone-document .guide-summary,
         .phone-document .guide-intro {
-            color: var(--phone-soft);
             font-size: 12px;
             line-height: 1.7;
         }
@@ -1656,23 +1690,6 @@
         .phone-document .guide-section ul {
             margin: 5px 0 0;
             padding-left: 17px;
-        }
-
-        .phone-document .guide-section a {
-            color: #a980ff;
-        }
-
-        .phone-document .guide-section .guide-link--external {
-            color: #a980ff;
-        }
-
-        .phone-document .guide-section kbd,
-        .phone-document .guide-section .inline-code {
-            background: var(--phone-surface);
-            border-color: var(--phone-border);
-            box-shadow: none;
-            color: #bebec4;
-            font-size: 8px;
         }
 
         .phone-document .guide-heading-note {
@@ -1910,6 +1927,9 @@
         <symbol id="iconMore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
         </symbol>
+        <symbol id="iconMax" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+        </symbol>
         <symbol id="iconMin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12h14"/>
         </symbol>
@@ -1962,6 +1982,11 @@
                     <button class="titlebar-button" type="button" aria-label="Open command panel"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
                     <button class="titlebar-button" type="button" aria-label="Search"><svg class="ui-icon" aria-hidden="true"><use href="#iconSearch"></use></svg></button>
                     <button class="titlebar-button" type="button" aria-label="Toggle appearance"><svg class="ui-icon" aria-hidden="true"><use href="#iconLight"></use></svg></button>
+                    <span class="window-controls" aria-hidden="true">
+                        <svg class="ui-icon"><use href="#iconMin"></use></svg>
+                        <svg class="ui-icon"><use href="#iconMax"></use></svg>
+                        <svg class="ui-icon"><use href="#iconClose"></use></svg>
+                    </span>
                 </div>
             </header>
 
@@ -2092,6 +2117,7 @@
     </main>
 
     <script>
+        const shortcutKey = document.documentElement.dataset.platform === "macos" ? "⌘" : "Ctrl+";
         const documents = [
             {
                 id: "start",
@@ -2103,7 +2129,7 @@
                 source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p.sy",
                 callout: {
                     title: "💡 Tip",
-                    body: "When you close SiYuan, the User Guide will be automatically deleted. You can click <span class=\"inline-code\">Main Menu</span> - <span class=\"inline-code\">User Guide</span> to view it again."
+                    body: "When you close SiYuan, the User Guide will be automatically deleted. You can click <kbd>Main Menu</kbd> - <kbd>User Guide</kbd> to view it again."
                 },
                 backlinks: ["Formatting elements", "Template snippet"],
                 mentions: ["Block Ref", "Community marketplace"],
@@ -2150,7 +2176,7 @@
                 sections: [
                     {
                         title: "Formatting elements",
-                        body: "<ul><li>Editing and typesetting based on content blocks.</li><li>Rich block-level and inline formatting elements.</li><li>Use <kbd>/</kbd> to open the function menu.</li></ul>"
+                        body: "<ul><li>Editing and typesetting based on content blocks.</li><li>Rich block-level and inline formatting elements.</li><li>Use <code>/</code> to open the function menu.</li></ul>"
                     },
                     {
                         title: "Outline by Heading and List",
@@ -2184,7 +2210,7 @@
                     },
                     {
                         title: "Case Sensitivity",
-                        body: "<p>Configure case sensitivity in <span class=\"inline-code\">Settings - Search</span>. After changing the option, wait for index rebuilding to complete.</p>"
+                        body: "<p>Configure case sensitivity in <kbd>Settings</kbd> - <kbd>Search</kbd>. After changing the option, wait for index rebuilding to complete.</p>"
                     },
                     {
                         title: "Simplified/Traditional Sensitivity",
@@ -2192,7 +2218,7 @@
                     },
                     {
                         title: "Replace",
-                        body: "<p>The search dialog supports single and batch replacement. Open the replace row with <kbd>Ctrl+P</kbd>.</p><p><strong>Note:</strong> replacement cannot be undone with <kbd>Ctrl+Z</kbd>; use data history when rollback is needed.</p>"
+                        body: "<p>The search dialog supports single and batch replacement. Open the replace row with <kbd>" + shortcutKey + "P</kbd>.</p><p><strong>Note:</strong> replacement cannot be undone with <kbd>" + shortcutKey + "Z</kbd>; use data history when rollback is needed.</p>"
                     }
                 ],
                 backlinks: ["Database table", "Type filtering"],
@@ -2209,7 +2235,7 @@
                 sections: [
                     {
                         title: "How does SiYuan store data?",
-                        body: "<p>Data is stored in the workspace <span class=\"inline-code\">data/</span> folder. Notebook folders contain <span class=\"inline-code\">.sy</span> JSON documents, while assets, snippets, templates and other supporting data have dedicated folders.</p>"
+                        body: "<p>Data is stored in the workspace <code>data/</code> folder. Notebook folders contain <code>.sy</code> JSON documents, while assets, snippets, templates and other supporting data have dedicated folders.</p>"
                     },
                     {
                         title: "Does it support third-party sync disks?",
@@ -2221,7 +2247,7 @@
                     },
                     {
                         title: "How to upgrade to a new version?",
-                        body: "<p>App-store installations should update through the store. Desktop package installations can enable automatic update downloads in <span class=\"inline-code\">Settings - About</span>.</p>"
+                        body: "<p>App-store installations should update through the store. Desktop package installations can enable automatic update downloads in <kbd>Settings</kbd> - <kbd>About</kbd>.</p>"
                     }
                 ],
                 backlinks: ["Workspace", "Account & Sync"],
@@ -2301,7 +2327,7 @@
                 sections: [
                     {
                         title: "Icon",
-                        body: "<p>Install an icon package from the Marketplace, then select it in <span class=\"inline-code\">Settings - Appearance</span>. Icon packages can be enabled, updated or removed at any time.</p>"
+                        body: "<p>Install an icon package from the Marketplace, then select it in <kbd>Settings</kbd> - <kbd>Appearance</kbd>. Icon packages can be enabled, updated or removed at any time.</p>"
                     },
                     {
                         title: "Theme",
@@ -2470,7 +2496,7 @@
                     },
                     {
                         title: "Development notes",
-                        body: "<p>Extensions that read or write workspace data should use the kernel API instead of accessing files under the <span class=\"inline-code\">data</span> directory directly.</p>"
+                        body: "<p>Extensions that read or write workspace data should use the kernel API instead of accessing files under the <code>data</code> directory directly.</p>"
                     }
                 ],
                 backlinks: ["Plugin API", "Marketplace"],
@@ -2716,8 +2742,8 @@
             const text = options.text || label;
             const isExternal = href.startsWith("http");
             const externalAttributes = isExternal ? " target=\"_blank\" rel=\"noreferrer\"" : "";
-            const className = isExternal ? " class=\"guide-link--external\"" : "";
-            return `<a href="${href}"${className}${externalAttributes}>${text}</a>${options.suffix || ""}`;
+            const className = isExternal ? "guide-link--external" : "block-ref";
+            return `<a href="${href}" class="${className}"${externalAttributes}>${text}</a>${options.suffix || ""}`;
         }
 
         function renderGuideLinks(items) {
@@ -2784,8 +2810,8 @@
                     <section class="guide-section">
                         <h2>🚀 Quick Start</h2>
                         <ul>
-                            <li>Create a new notebook in the <span class="inline-code">More</span> menu of the doc panel, and create a new doc under the notebook</li>
-                            <li>Enter <kbd>/</kbd> in the editor to open the function menu</li>
+                            <li>Create a new notebook in the <kbd>More</kbd> menu of the doc panel, and create a new doc under the notebook</li>
+                            <li>Enter <code>/</code> in the editor to open the function menu</li>
                             <li>Read ${renderGuideLink("Navigate in the Content Block")} to learn how to select, move, and edit content blocks</li>
                             <li>Learn about ${renderGuideLink("Window and Tab")}</li>
                             <li>Review ${renderGuideLink("Shortcuts")}</li>
@@ -2911,7 +2937,7 @@
                         <svg class="ui-icon"><use href="#iconDown"></use></svg>
                     </span>
                     <span class="outline-level">${level}</span>
-                    <span class="doc-label"><span class="${options.marked ? "outline-text--marked" : ""}">${label}</span></span>
+                    <span class="doc-label"><span class="${options.marked ? "outline-text--marked" : options.reference ? "outline-reference" : ""}">${label}</span></span>
                     ${options.count ? `<span class="outline-count">${options.count}</span>` : ""}
                 </button>
             `;
@@ -2932,8 +2958,8 @@
                 ${row("H2", "🎨 Customize", {marked: true})}
                 ${row("H2", "🌐 Share & Deploy", {marked: true})}
                 ${row("H2", "☁️ Apps & Services", {marked: true, expanded: true, count: 2})}
-                ${row("H3", "Cloud Services")}
-                ${row("H3", "Function Features")}
+                ${row("H3", "Cloud Services", {reference: true})}
+                ${row("H3", "Function Features", {reference: true})}
                 ${row("H2", "❓ Help and Security", {marked: true})}
                 ${row("H2", "🏘️ Community")}
                 ${row("H2", "💌 Contribute")}
@@ -2965,7 +2991,7 @@
                         <span class="reference-indicator" aria-hidden="true"></span>
                     </button>
                     <button class="context-row context-row--reference" type="button">
-                        <span>Block Ref</span>
+                        <span class="block-ref">Block Ref</span>
                     </button>
                 </div>
                 <div class="reference-heading reference-heading--mentions">

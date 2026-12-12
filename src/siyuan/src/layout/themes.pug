@@ -1,0 +1,17 @@
+- const themes = [["Savor · Ocean", "home-img.png"], ["Asri", "theme-asri.png"], ["Whisper", "theme-whisper.png"], ["Savor · Flower", "theme-flower.png"], ["Tsundoku", "theme-tsundoku.png"]]
+- const chinese = page.language === "zh"
+section.theme-gallery(aria-label=chinese ? "社区主题" : "Community themes")
+    .theme-gallery__preview
+        each theme, index in themes
+            img(src=siteRoot + "static/" + theme[1] width="1600" height="990" loading="lazy" data-screenshot alt=theme[0] aria-hidden=index === 0 ? "false" : "true")
+    .theme-gallery__choices
+        each theme, index in themes
+            button(type="button" aria-pressed=index === 0 ? "true" : "false")= theme[0]
+        button.theme-gallery__toggle(
+            type="button"
+            data-play=chinese ? "播放主题轮播" : "Play theme slideshow"
+            data-pause=chinese ? "暂停主题轮播" : "Pause theme slideshow"
+        )
+            svg(width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true")
+                path.theme-gallery__pause(d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z")
+                path.theme-gallery__play(d="M3 1.5 14 8 3 14.5z")

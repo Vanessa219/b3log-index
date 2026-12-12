@@ -123,6 +123,26 @@ test("language links preserve the page and brand links stay in the current langu
     }
 });
 
+test("the main navigation highlights only the current section in each language", () => {
+    for (const [url, {key, html}] of documents) {
+        const active = tags(html, "a").filter((tag) => tag["aria-current"] === "page");
+        const inNavigation = ["download", "pricing", "community"].includes(path.basename(key));
+        assert.deepEqual(active.map(({href}) => new URL(href, url).href), inNavigation ? [url] : [], key);
+    }
+});
+
+test("both download pages show Windows and macOS requirements as small print", () => {
+    for (const [prefix, windows, mac] of [
+        ["", "需要 64 位 Windows 10 或更新版本", "需要 macOS 13（Ventura）或更新版本"],
+        ["en/", "Requires 64-bit Windows 10 or later", "Requires macOS 13 (Ventura) or later"],
+    ]) {
+        const {html} = documents.get(siteRoot + prefix + "download.html");
+        for (const text of [windows, mac]) {
+            assert.ok(html.includes(`<small class="download__requirement">${text}</small>`), text);
+        }
+    }
+});
+
 test("language suggestions respect browser language, explicit legacy links and dismissal", () => {
     for (const {key, html} of documents.values()) {
         const english = key.startsWith("en/");
@@ -176,4 +196,79 @@ test("sitemap lists exactly the canonical pages", () => {
     const urls = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1]);
     assert.equal(new Set(urls).size, urls.length);
     assert.deepEqual(urls.sort(), Array.from(documents.keys()).sort());
+});
+
+test("both homepages select matching screenshots and window controls", () => {
+    for (const url of [siteRoot, siteRoot + "en/"]) {
+        const {html} = documents.get(url);
+        const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image);
+        assert.equal(new Set(screenshots.map(({src}) => src)).size, 18);
+        const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+        for (const [platform, userAgent, folder] of [
+            ["Win32", "Windows", ""], ["MacIntel", "Macintosh", "macos/"], ["Linux x86_64", "Linux", "linux/"],
+            ["iPhone", "iPhone", "macos/"], ["Linux armv8l", "Android", ""],
+        ]) {
+            const images = screenshots.map((item) => ({...item}));
+            const iframe = {dataset: {remoteSrc: "feature0.html"}};
+            const download = {dataset: {}, querySelector: () => ({})};
+            const context = {
+                document: {
+                    documentElement: {dataset: {}},
+                    getElementById: () => iframe,
+                    querySelector: () => download,
+                    querySelectorAll: (selector) => selector === "img[data-screenshot]" ? images : [],
+                },
+                window: {navigator: {platform, userAgent}, location: new URL(url)},
+            };
+            for (const script of scripts.filter((s) => s.includes("screenshotPlatform"))) {
+                vm.runInNewContext(script, context);
+            }
+            assert.equal(iframe.src, "feature0.html?platform=" + (folder.slice(0, -1) || "windows"));
+            for (const {src, width, height, alt} of images) {
+                assert.ok(alt);
+                assert.equal(src, siteRoot + "static/" + folder + path.basename(src));
+                const png = fs.readFileSync(path.join(root, src.slice(siteRoot.length)));
+                assert.equal(png.readUInt32BE(16), Number(width), src);
+                assert.equal(png.readUInt32BE(20), Number(height), src);
+            }
+        }
+    }
+});
+
+test("download pages highlight one matching package for each platform", async () => {
+    const script = fs.readFileSync(path.join(root, "static/index.js"), "utf8");
+    for (const name of ["download.html", "en/download.html"]) {
+        const html = fs.readFileSync(path.join(output, name), "utf8");
+        for (const [platform, userAgent, suffixes] of [
+            ["Win32", "Windows", ["-win.exe", "9p7hpmxp73k4"]],
+            ["Win32", "Windows ARM64", ["-win-arm64.exe", "9p7hpmxp73k4"]],
+            ["MacIntel", "Macintosh", ["-mac-arm64.dmg", "-mac.dmg"]],
+            ["MacIntel", "Macintosh x86_64", ["-mac.dmg"]],
+            ["MacIntel", "Macintosh arm64", ["-mac-arm64.dmg"]],
+            ["Linux aarch64", "Linux", ["-linux-arm64.AppImage"]],
+            ["iPhone", "iPhone", ["id1583226508"]],
+            ["Linux armv8l", "Android", [".apk"]],
+        ]) {
+            const buttons = tags(html, "a").filter((a) => a["data-os"]).map((a) => ({
+                href: a.href,
+                dataset: {os: a["data-os"], architecture: a["data-architecture"]},
+                style: {},
+                classList: {toggle(key, value) { this[key] = value; }},
+            }));
+            vm.runInNewContext(script, {
+                document: {
+                    querySelector: () => null,
+                    querySelectorAll: (selector) => selector === "#download a" ? buttons : [],
+                },
+                window: {navigator: {platform, userAgent}, location: new URL(name, siteRoot)},
+            });
+            await new Promise((resolve) => setImmediate(resolve));
+            const visible = buttons.filter((button) => button.style.display === "inline-block");
+            assert.equal(visible.length, suffixes.length, userAgent);
+            visible.forEach((button, index) => {
+                assert.ok(button.href.endsWith(suffixes[index]), button.href);
+                assert.equal(button.classList["download__button--outline"], index > 0);
+            });
+        }
+    }
 });

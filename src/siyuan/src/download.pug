@@ -4,47 +4,45 @@ block page
     - var pageKey = "download";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header--black header"
-        include layout/header.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;")
-            div(style="text-align: center")
-                h2(class="feature__title feature__black") 下载
-            div(class="feature__hr")
-            div(class="download__address"  id="download")
-                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-mac.dmg") class="home__download" data-os="macOS" data-architecture="amd64") 英特尔芯片
+    main(class="page wrapper")
+        h2(class="page__title") 下载
+        div(class="download__intro")
+            div(class="download__address" id="download")
+                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-mac-arm64.dmg") class="download__button" data-os="macOS" data-architecture="arm64") 苹果芯片
                     span 升级需要再次下载
-                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-mac-arm64.dmg") class="home__download" data-os="macOS" data-architecture="arm64") 苹果芯片
+                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-mac.dmg") class="download__button" data-os="macOS" data-architecture="amd64") 英特尔芯片
                     span 升级需要再次下载
-                a(target="_blank" rel="nofollow" href=siyuanRelease("-win.exe") class="home__download" data-os="Windows") x86_64 安装包
+                a(style="display: none" target="_blank" rel="nofollow" href="https://apps.apple.com/cn/app/siyuan/id1583226508" class="download__button" data-os="iOS") App Store
+                    span 适用于 iPhone 和 iPad
+                a(target="_blank" rel="nofollow" href=siyuanRelease("-win.exe") class="download__button" data-os="Windows" data-architecture="amd64") x86_64 安装包
                     span 升级需要再次下载
-                a(target="_blank" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" class="home__download" data-os="Windows") 微软商店
+                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-win-arm64.exe") class="download__button" data-os="Windows" data-architecture="arm64") arm64 安装包
+                    span 升级需要再次下载
+                a(target="_blank" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" class="download__button download__button--outline" data-os="Windows") 微软商店
                     span 支持一键升级
-                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease(".apk") class="home__download" data-os="Android") 安卓安装包
+                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease(".apk") class="download__button" data-os="Android") 安卓安装包
                     span 升级需要再次下载
-                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-linux.AppImage") class="home__download" data-os="Linux") Linux AppImage
+                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-linux.AppImage") class="download__button" data-os="Linux" data-architecture="amd64") Linux AppImage
                     span 升级需要再次下载
-            div(style="opacity: 0.75;color: #586069;font-size: 12px;text-align: center;margin-top: 16px;")
-                div(style="margin-bottom: 16px")
-                    | v#{siyuanVersion}
+                a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-linux-arm64.AppImage") class="download__button" data-os="Linux" data-architecture="arm64") Linux arm64 AppImage
+                    span 升级需要再次下载
+            div(class="download__meta")
+                div v#{siyuanVersion}
                 div
                     | 除了以下渠道，也可以考虑通过
-                    a(target="_blank" rel="nofollow" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
-        div(class="feature__hr")
-        div(class="download wrapper")
+                    a(target="_blank" rel="nofollow" class="link" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
+        div(class="resources resources--download")
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-windows.svg")
-                h3 Windows
-                span(style="margin-bottom:0")
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-windows.svg" alt="")
+                    h3 Windows
+                small(class="download__requirement") 需要 64 位 Windows 10 或更新版本
+                span
                     | 安装包&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-win.exe") target="_blank") x86_64
                     | ,&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-win-arm64.exe") target="_blank") arm64
-                span(style="margin-bottom:0")
+                span
                     | 微软商店&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" target="_blank") x86_64
                     | ,&nbsp;
@@ -52,30 +50,33 @@ block content
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-macos.svg")
-                h3 macOS
-                span(style="margin-bottom:0")
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-macos.svg" alt="")
+                    h3 macOS
+                small(class="download__requirement") 需要 macOS 13（Ventura）或更新版本
+                span
                     | 苹果芯片安装包&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-mac-arm64.dmg") target="_blank") arm64
-                span(style="margin-bottom:0")
+                span
                     | 英特尔芯片安装包&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-mac.dmg") target="_blank") x86_64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-linux.svg")
-                h3 Linux
-                span(style="margin-bottom:0")
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-linux.svg" alt="")
+                    h3 Linux
+                span
                     | AppImage&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-linux.AppImage") target="_blank") x86_64
                     | ,&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-linux-arm64.AppImage") target="_blank") arm64
-                span(style="margin-bottom:0")
+                span
                     | deb&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-linux.deb") target="_blank") x86_64
                     | ,&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-linux-arm64.deb") target="_blank") arm64
-                span(style="margin-bottom:0")
+                span
                     | rpm&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease("-linux.rpm") target="_blank") x86_64
                     | ,&nbsp;
@@ -83,52 +84,57 @@ block content
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-android.svg")
-                h3 Android
-                span(style="margin-bottom:0")
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-android.svg" alt="")
+                    h3 Android
+                span
                     | 安卓安装包&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow" href=siyuanRelease(".apk") target="_blank") APK
-                span(style="margin-bottom:0")
+                span
                     | 已上架应用市场
-                span(style="margin-bottom:0")
+                span
                     | 手机 平板
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan-android" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-ios.svg")
-                h3 iPhone/iPad
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-ios.svg" alt="")
+                    h3 iPhone/iPad
                 a(class="download__link" href="https://apps.apple.com/cn/app/siyuan/id1583226508" target="_blank" rel="nofollow") App Store
                 a(class="download__link" href="https://testflight.apple.com/join/BBLHMJ4g" target="_blank" rel="nofollow") TestFlight
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-ios" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-harmonyos.svg")
-                h3 鸿蒙 NEXT
-                span(style="margin-bottom:0")
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-harmonyos.svg" alt="")
+                    h3 鸿蒙 NEXT
+                span
                     | 已上架应用市场&nbsp;&nbsp
-                span(style="margin-bottom:0")
+                span
                     | 手机 平板 PC/2in1
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan-harmony" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-chromium.svg")
-                h3 浏览器扩展
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-chromium.svg" alt="")
+                    h3 浏览器扩展
                 a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank") Chrome
                 a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank") Edge
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-docker.svg")
-                h3 服务器
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
+                    h3 服务器
                 em 非程序员请勿尝试
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow") Docker 镜像
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank") 源代码
             div(class="item")
-                img(src="https://b3log.org/siyuan/static/logo-dark.svg")
-                h3 历史版本
+                div(class="resources__title")
+                    img(src="https://b3log.org/siyuan/static/logo-dark.svg" alt="")
+                    h3 历史版本
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan/releases" target="_blank" rel="nofollow") 历史版本下载
-        div(class="feature__hr")
-        div(class="feature wrapper faq")
+        div(class="faq")
             div(class="faq__inner")
-                h2(class="feature__title feature__title--1") 常见问题
+                h2(class="faq__title") 常见问题
                 div(class="item")
                     h3 思源是如何存储数据的？
                     p 数据保存在工作空间文件夹下，在工作空间 data 文件夹下：
@@ -177,9 +183,7 @@ block content
                     p 大部分功能是免费的，即使是在商业环境下使用。
                       br
                       | 部分功能需要付费才能使用，更多细节请参考&nbsp;
-                      a(href="pricing.html" class="feature__a feature__a--white" style="margin-top: 0")
+                      a(href="pricing.html" class="feature__a")
                         span 定价
-                            svg(height="16" viewBox="0 0 16 16" width="16" fill="#fff")
+                            svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
                                 path(clip-rule="evenodd" d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z" fill-rule="evenodd")
-
-        include layout/footer.pug

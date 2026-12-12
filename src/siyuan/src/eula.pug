@@ -4,18 +4,10 @@ block page
     - var pageKey = "eula";
 
 block content
-    div(style="position: relative;overflow: hidden;")
-        img(class="home__bg" src="https://b3log.org/siyuan/static/home.svg")
-        img(style="position: absolute" src="https://b3log.org/siyuan/static/img-bg4.svg")
-        - var headerClass = "header--black header"
-        include layout/header.pug
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="wrapper" style="max-width: 620px;position: relative;z-index: 1;min-height: 90vh")
-            div(style="text-align: center")
-                h2(class="feature__title feature__black") 用户协议
-            div(class="feature__hr")
-            div(class="home__desc")
+    main(class="page wrapper")
+        h2(class="page__title") 用户协议
+        article(class="document")
+            div(class="document__body")
                 ul
                     li
                         p 发布日期：2022 年 2 月 11 日
@@ -24,7 +16,7 @@ block content
                 p 思源笔记使用&nbsp;
                     a(href="https://github.com/siyuan-note/siyuan/blob/master/LICENSE" target="_blank") AGPLv3 开源协议
                     |，请务必遵循。
-                pre(style="line-height:16px;font-size: 12px;white-space: break-spaces;color: #586069;background: rgba(130, 148, 179,.16);border-radius: 4px;padding: 4px 8px;"): code
+                pre: code
                     |
                     |// This program is free software: you can redistribute it and/or modify
                     |// it under the terms of the GNU Affero General Public License as published by
@@ -41,5 +33,3 @@ block content
                     |\n
                 p 对于思源笔记云端服务，禁止共享和交易用户账号，否则账号会被封禁。
                 p 切勿从任何第三方处购买二手账号，因为账号可以被原号主找回，这会导致你遭受损失。
-        div(class="feature__hr")
-        include layout/footer.pug
