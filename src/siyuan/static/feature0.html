@@ -7,32 +7,32 @@
     <title>SiYuan Interactive Showcase</title>
     <style>
         :root {
-            --page-bg: #061126;
-            --app-bg: #ebecf0;
-            --panel-bg: #ffffff;
+            --app-bg: #eceef2;
+            --panel-bg: #f8f9fb;
             --editor-bg: #ffffff;
-            --surface: #f6f6f6;
-            --surface-hover: rgb(0 0 0 / 7.5%);
+            --surface: #f5f6f8;
+            --surface-hover: rgb(40 55 80 / 6%);
             --surface-selected: rgb(53 117 240 / 12%);
-            --border: #e0e0e0;
-            --border-strong: #d2d2d2;
+            --border: #e0e4ea;
+            --border-strong: #c8ccd6;
             --text: #222222;
-            --text-soft: #5f6368;
-            --text-soft-light: rgb(95 99 104 / 68%);
-            --text-faint: #9aa0a6;
+            --text-soft: #59616d;
+            --text-soft-light: #69717e;
+            --text-faint: #69717e;
             --primary: #3575f0;
-            --primary-soft: rgb(53 117 240 / 12%);
+            --primary-text: #2156b5;
+            --toolbar: #606a78;
             --purple: #b388ff;
             --green: #65b84d;
             --phone-bg: #1e1e1e;
-            --phone-surface: #2c2c2c;
-            --phone-border: #484848;
+            --phone-surface: #2b2d30;
+            --phone-border: #42454a;
             --phone-text: #dadada;
-            --phone-soft: #9aa0a6;
+            --phone-soft: #abb1ba;
             --radius-sm: 6px;
             --radius: 6px;
             --radius-large: 12px;
-            --shadow-window: none;
+            --shadow-window: 0 0 0 1px rgb(40 55 80 / 10%), 0 8px 24px rgb(40 55 80 / 12%);
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
         }
 
@@ -53,7 +53,7 @@
             justify-content: center;
             min-height: 100vh;
             overflow-x: hidden;
-            padding: 0px;
+            padding: 20px 20px 32px;
         }
 
         button {
@@ -90,10 +90,8 @@
         }
 
         .siyuan-showcase {
-            aspect-ratio: 1.72;
+            height: calc(100vh - 52px);
             max-width: 1800px;
-            min-height: 650px;
-            overflow: hidden;
             position: relative;
             width: 100%;
         }
@@ -101,7 +99,7 @@
         .desktop-window {
             background: var(--app-bg);
             border: 1px solid rgb(255 255 255 / 72%);
-            border-radius: 15px;
+            border-radius: var(--radius-large);
             box-shadow: var(--shadow-window);
             height: 94%;
             left: 0;
@@ -183,7 +181,7 @@
 
         .titlebar-button,
         .rail-button {
-            color: var(--text-soft-light);
+            color: var(--toolbar);
         }
 
         .titlebar-button {
@@ -265,7 +263,7 @@
 
         .workspace {
             display: grid;
-            grid-template-columns: 42px 280px minmax(0, 1fr) 280px 42px;
+            grid-template-columns: 42px 22% minmax(0, 1fr) 22% 42px;
             grid-template-rows: minmax(0, 1fr);
             height: calc(100% - 38px);
             min-height: 0;
@@ -275,7 +273,7 @@
         .app-rail,
         .right-rail {
             align-items: center;
-            background: #eef0f5;
+            background: var(--app-bg);
             display: flex;
             flex-direction: column;
             gap: 0;
@@ -322,8 +320,8 @@
         }
 
         .rail-button[aria-pressed="true"] {
-            background: rgb(255 255 255 / 68%);
-            box-shadow: none;
+            background: var(--surface-selected);
+            color: var(--primary-text);
         }
 
         .left-panel {
@@ -394,7 +392,7 @@
         .context-scroll {
             min-height: 0;
             overflow: auto;
-            scrollbar-color: #c5c7cc transparent;
+            scrollbar-color: rgb(0 0 0 / 20%) transparent;
             scrollbar-width: thin;
         }
 
@@ -470,7 +468,7 @@
         }
 
         .doc-button[aria-current="page"] {
-            background: var(--surface-hover);
+            background: var(--surface-selected);
             box-shadow: none;
             color: var(--text);
             font-weight: 400;
@@ -806,13 +804,12 @@
 
         .doc-cover {
             aspect-ratio: 3 / 1;
-            margin: -8px -36px 0;
+            margin: -8px -34px 0;
             overflow: hidden;
-            width: calc(100% + 72px);
+            width: calc(100% + 68px);
         }
 
         .doc-cover img {
-            border-radius: var(--radius-large) var(--radius-large) 0 0;
             display: block;
             height: 100%;
             object-fit: cover;
@@ -1053,11 +1050,11 @@
 
         kbd,
         .inline-code {
-            background: #f2f2f3;
-            border: 1px solid #dedfe3;
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 5px;
             box-shadow: 0 1px 0 #d1d2d6;
-            color: #5d5f66;
+            color: var(--text-soft);
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 11px;
             padding: 1px 5px;
@@ -1066,7 +1063,7 @@
         .statusbar {
             align-items: center;
             background: var(--app-bg);
-            color: var(--text-faint);
+            color: var(--text-soft);
             display: flex;
             font-size: 11px;
             height: 32px;
@@ -1148,6 +1145,7 @@
             display: block;
             height: 100%;
             object-fit: contain;
+            mix-blend-mode: multiply;
             padding: 8px;
             width: 100%;
         }
@@ -1319,10 +1317,10 @@
 
         .phone-window {
             background: var(--phone-bg);
-            border: 1px solid #36363b;
+            border: 1px solid var(--phone-border);
             border-radius: 28px;
             bottom: 0;
-            box-shadow: none;
+            box-shadow: var(--shadow-window);
             color: var(--phone-text);
             display: grid;
             grid-template-rows: 36px 42px minmax(0, 1fr);
@@ -1486,7 +1484,7 @@
         }
 
         .phone-breadcrumb {
-            background: #303034;
+            background: var(--phone-surface);
             border-radius: 5px;
             color: var(--phone-soft);
             display: inline-flex;
@@ -1612,8 +1610,8 @@
         .phone-callout .inline-code,
         .phone-section kbd,
         .phone-section .inline-code {
-            background: #303034;
-            border-color: #414146;
+            background: var(--phone-surface);
+            border-color: var(--phone-border);
             box-shadow: none;
             color: #bebec4;
             font-size: 8px;
@@ -1670,8 +1668,8 @@
 
         .phone-document .guide-section kbd,
         .phone-document .guide-section .inline-code {
-            background: #303034;
-            border-color: #414146;
+            background: var(--phone-surface);
+            border-color: var(--phone-border);
             box-shadow: none;
             color: #bebec4;
             font-size: 8px;
@@ -1766,48 +1764,20 @@
             border-radius: var(--radius-large) var(--radius-large) 0 0;
         }
 
-        @media (max-width: 1200px) {
-            .siyuan-showcase {
-                min-height: 620px;
-            }
-
-            .workspace {
-                grid-template-columns: 40px 230px minmax(0, 1fr) 240px 38px;
-            }
-
-            .document-content {
-                padding-left: 38px;
-                padding-right: 38px;
-            }
-
-            .phone-window {
-                width: 26%;
-            }
-        }
-
-        @media (max-width: 900px) {
-            .siyuan-showcase {
-                aspect-ratio: 1.25;
-                min-height: 670px;
-            }
-
+        @media (max-width: 1080px) {
             .desktop-window {
-                height: 90%;
-                width: 96%;
+                height: 100%;
+                width: 100%;
             }
 
             .workspace {
-                grid-template-columns: 40px 215px minmax(0, 1fr);
+                grid-template-columns: 40px 220px minmax(0, 1fr);
             }
 
             .context-panel,
-            .right-rail {
-                display: none;
-            }
-
+            .right-rail,
             .phone-window {
-                height: 69%;
-                width: 34%;
+                display: none;
             }
 
             .desktop-window.is-top-fused .tabs {
@@ -1820,120 +1790,16 @@
         }
 
         @media (max-width: 680px) {
-            body {
-                padding: 10px;
-            }
-
-            .siyuan-showcase {
-                align-items: center;
-                aspect-ratio: auto;
-                display: flex;
-                height: calc(100vh - 20px);
-                justify-content: center;
-                min-height: 0;
-            }
-
             .desktop-window {
                 display: none;
             }
 
-            .titlebar {
-                grid-template-columns: auto 1fr auto;
-                padding: 0 8px;
-            }
-
-            .brand {
-                display: none;
-            }
-
-            .traffic-lights {
-                gap: 5px;
-                margin-right: 7px;
-            }
-
-            .traffic-lights span {
-                height: 9px;
-                width: 9px;
-            }
-
-            .history-actions {
-                margin-left: 0;
-            }
-
-            .history-actions .titlebar-button:first-child {
-                display: none;
-            }
-
-            .window-title {
-                max-width: 38%;
-            }
-
-            .workspace {
-                grid-template-columns: minmax(0, 1fr);
-            }
-
-            .app-rail,
-            .left-panel {
-                display: none;
-            }
-
-            .editor-shell {
-                grid-template-rows: 40px 36px minmax(0, 1fr) 22px;
-            }
-
-            .tab-button {
-                font-size: 10px;
-                min-width: 70px;
-                padding: 0 7px;
-            }
-
-            .desktop-window.is-top-fused .tabs {
-                margin-right: 0;
-                padding-left: 108px;
-                padding-right: 4px;
-            }
-
-            .desktop-window.is-top-fused .titlebar-actions {
-                display: none;
-            }
-
-            .statusbar {
-                font-size: 9px;
-                padding: 0 6px;
-            }
-
-            .statusbar-stats {
-                gap: 5px;
-            }
-
-            .statusbar-stat strong {
-                margin-left: 1px;
-            }
-
-            .statusbar-help {
-                height: 14px;
-                width: 14px;
-            }
-
-            .document-content {
-                padding: 34px 24px 70px;
-            }
-
-            .doc-emoji {
-                font-size: 42px;
-                margin-bottom: 28px;
-            }
-
-            .doc-title {
-                font-size: 32px;
-            }
-
             .phone-window {
-                bottom: auto;
-                height: min(720px, 100%);
+                display: grid;
                 position: relative;
-                right: auto;
-                width: min(360px, 100%);
+                margin: auto;
+                width: min(336px, 100%);
+                height: 100%;
             }
         }
 

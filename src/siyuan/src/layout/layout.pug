@@ -57,7 +57,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 const baseCss = isLocalBaseCssPreview ? localBaseCss : "https://b3log.org/siyuan/static/base.css";
                 document.write(`<link rel="stylesheet" type="text/css" href="${baseCss}">`);
             })();
-    body
+    body(class=pageKey === "index" || pageKey === "en/index" ? "homepage" : undefined)
         include language.pug
         script.
             const lang = !{JSON.stringify(page.language)};

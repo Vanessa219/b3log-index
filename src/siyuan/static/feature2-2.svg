@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="600" viewBox="0 0 840 600">
+    <title>End-to-end encrypted sync</title>
+    <defs>
+        <g id="note">
+            <rect width="124" height="148" rx="9" fill="#fff"/>
+            <rect x="17" y="19" width="49" height="9" rx="4.5" fill="#6c63ff"/>
+            <path d="M20 48h83M20 65h61M20 82h75" stroke="#dbdbe9" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="94" cy="118" r="16" fill="#00bfa6"/>
+            <path d="m87 118 5 5 10-11" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+        </g>
+        <path id="spark" d="M0-15Q0 0-15 0Q0 0 0 15Q0 0 15 0Q0 0 0-15" fill="#00bfa6"/>
+    </defs>
+    <path fill="#eaeaf3" d="M89 493C35 420 36 321 117 274c95-55 129 30 245-95C484 47 679 100 720 244c23 81 104 165 25 251Z"/>
+    <ellipse cx="420" cy="523" rx="408" ry="36" fill="#3f3d56"/>
+    <g fill="none" stroke="#6c63ff" stroke-width="5" stroke-linecap="round">
+        <path d="M218 314V209q0-42 42-42h52M636 300V209q0-42-42-42h-49" stroke-dasharray="8 14"/>
+        <path d="m204 243 14-14 14 14m390-27 14 14 14-14"/>
+    </g>
+    <path fill="#6c63ff" d="M316 238a69 69 0 0 1 5-138 100 100 0 0 1 192-2 71 71 0 1 1 13 140Z"/>
+    <path d="M380 143v-28a38 38 0 0 1 76 0v28" stroke="#3f3d56" stroke-width="16" fill="none"/>
+    <rect x="357" y="127" width="122" height="84" rx="12" fill="#fff"/>
+    <path fill="#3f3d56" d="M412 172a13 13 0 1 1 12 0l3 18h-18Z"/>
+    <g fill="#3f3d56">
+        <rect x="94" y="295" width="380" height="227" rx="15"/>
+        <rect x="549" y="249" width="166" height="293" rx="23"/>
+    </g>
+    <rect x="108" y="309" width="352" height="193" rx="5" fill="#f5f5fb"/>
+    <path fill="#dbdbe9" d="M108 314q0-5 5-5h81v193h-81q-5 0-5-5Z"/>
+    <rect x="117" y="346" width="68" height="18" rx="4" fill="#6c63ff"/>
+    <path d="M126 330h34m-34 52h45m-45 21h30m-30 21h40" stroke="#fff" stroke-linecap="round" stroke-width="6"/>
+    <rect x="559" y="259" width="146" height="272" rx="15" fill="#f5f5fb"/>
+    <path d="M594 254h76v9q0 11-11 11h-54q-11 0-11-11Z" fill="#3f3d56"/>
+    <rect x="608" y="513" width="48" height="5" rx="2.5" fill="#3f3d56"/>
+    <use href="#note" x="265" y="332"/>
+    <use href="#note" x="570" y="321"/>
+    <path fill="#2f2e41" d="M60 515h448a26 26 0 0 1-26 26H86a26 26 0 0 1-26-26Z"/>
+    <path fill="#565987" d="M236 515h96q0 10-10 10h-76q-10 0-10-10Z"/>
+    <path fill="#00bfa6" d="M724 517q-29-65 23-123 12 70-23 123m3-1q10-65 67-71-14 59-67 71"/>
+    <path d="M717 521q19-25 24-97m-14 88q21-36 48-53" stroke="#3f3d56" stroke-width="3" fill="none"/>
+    <path fill="#6c63ff" d="M92 506q-57-4-66-77 59 12 66 77"/>
+    <path d="M52 455q33 37 38 65" stroke="#3f3d56" stroke-width="3" fill="none"/>
+    <use href="#spark" x="160" y="145"/>
+    <use href="#spark" x="573" y="65"/>
+    <use href="#spark" x="766" y="321"/>
+    <circle cx="86" cy="236" r="8" fill="#ff6584"/>
+    <circle cx="716" cy="158" r="8" fill="#6c63ff"/>
+    <circle cx="508" cy="365" r="7" fill="#ff6584"/>
+</svg>

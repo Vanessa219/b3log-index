@@ -24,12 +24,12 @@ const type = () => {
       'SiYuan has a cloud, and you can communicate with your heart',
     ]
   }
-  let textLength = 0
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    typeElement.textContent = texts[0];
+    return;
+  }
   let time = 0
   texts.forEach((text, i) => {
-    if (i > 0) {
-      textLength += text[i - 1].length + 20
-    }
     for (let j = 0; j < text.length; j++) {
       time += 150
       setTimeout(() => {
@@ -55,18 +55,6 @@ const type = () => {
       }, time + 1)
     }
   })
-}
-
-const hasClosestByClassName = (element, className) => {
-  let isClosest = false
-  while (element && !isClosest && !element.classList.contains('navigation')) {
-    if (element.classList.contains(className)) {
-      isClosest = true
-    } else {
-      element = element.parentElement
-    }
-  }
-  return isClosest && element
 }
 
 const getOS = () => {
@@ -219,7 +207,7 @@ const getStaticAssetPrefix = () => {
       }
     })
   }, {
-    rootMargin: '-0% 0% -30% 0%',
+    rootMargin: "120px 0px",
     threshold: 0,
   })
 
@@ -227,78 +215,43 @@ const getStaticAssetPrefix = () => {
     observer.observe(item)
   })
 
-  document.querySelector('.navigation').addEventListener('click', (event) => {
-    const itemElement = hasClosestByClassName(event.target, 'item')
-    if (itemElement) {
-      document.querySelector('html').scrollTop = document.getElementById(
-        itemElement.getAttribute('data-id')).offsetTop
-    }
-  })
+  const items = Array.from(document.querySelectorAll(".navigation .item"));
+  const navigation = document.querySelector(".navigation__warp");
+  const sections = items.map((item) => document.querySelector(item.hash));
+  const links = Array.from(document.querySelectorAll(".feature__link"));
+  const captions = links.map((link) => link.querySelector(".feature__desc"));
+  const slogan = document.getElementById("slogan");
+  let activeSection;
+  let activeLink = 0;
+  let typing = false;
 
-  let initType = false
-  const navigationElement = document.querySelector('.navigation')
-  const block1Element = document.getElementById('block1')
-  const block2Element = document.getElementById('block2')
-  const blockImgElement = document.getElementById('blockImg')
-  window.addEventListener('scroll', function () {
-    const top = document.querySelector('html').scrollTop
-
-    // type
-    if (!initType && top > 214) {
-      type()
-      initType = true
+  const updateHome = () => {
+    const threshold = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 1;
+    const current = sections.findLastIndex((section) => section.getBoundingClientRect().top <= threshold);
+    const link = captions.findLastIndex((caption) => caption.getBoundingClientRect().top <= window.innerHeight / 2);
+    if (current !== activeSection) {
+      items[activeSection]?.removeAttribute("aria-current");
+      const item = items[current];
+      item?.setAttribute("aria-current", "location");
+      if (item && navigation.scrollWidth > navigation.clientWidth) {
+        const left = item.getBoundingClientRect().left - navigation.getBoundingClientRect().left;
+        navigation.scrollLeft += left - (navigation.clientWidth - item.offsetWidth) / 2;
+      }
+      activeSection = current;
     }
-
-    // nav box-shadow
-    if (top >= document.getElementById('feature1').offsetTop - 58) {
-      navigationElement.classList.add('navigation--pin')
-    } else {
-      navigationElement.classList.remove('navigation--pin')
+    const nextLink = Math.max(0, link);
+    if (nextLink !== activeLink) {
+      links[activeLink]?.classList.remove("is-current");
+      links[nextLink].classList.add("is-current");
+      activeLink = nextLink;
     }
-
-    // nav select
-    document.querySelectorAll('.navigation .item').forEach(item => {
-      item.classList.remove('item--select')
-    })
-    if (top >= document.getElementById('feature1').offsetTop - 58 && top <
-      document.getElementById('feature2').offsetTop - 58) {
-      navigationElement.querySelector('.item[data-id="feature1"]').
-        classList.
-        add('item--select')
-    } else if (top >= document.getElementById('feature2').offsetTop - 58 &&
-      top <
-      document.getElementById('feature3').offsetTop - 58) {
-      navigationElement.querySelector('.item[data-id="feature2"]').
-        classList.
-        add('item--select')
-    } else if (top >= document.getElementById('feature3').offsetTop - 58 &&
-      top <
-      document.getElementById('feature4').offsetTop - 58) {
-      navigationElement.querySelector('.item[data-id="feature3"]').
-        classList.
-        add('item--select')
-    } else if (top >= document.getElementById('feature4').offsetTop - 58 &&
-      top <
-      document.getElementById('feature5').offsetTop - 58) {
-      navigationElement.querySelector('.item[data-id="feature4"]').
-        classList.
-        add('item--select')
-    } else if (top >= document.getElementById('feature5').offsetTop - 58) {
-      navigationElement.querySelector('.item[data-id="feature5"]').
-        classList.
-        add('item--select')
+    if (!typing && slogan.getBoundingClientRect().top < window.innerHeight + 240) {
+      typing = true;
+      type();
     }
-
-    // 块级双链图片切换
-    blockImgElement.src = `${staticAssetPrefix}feature3-1.png`
-    if (top >= block1Element.offsetTop + block1Element.offsetParent.offsetTop +
-      block1Element.clientHeight - 58 &&
-      top < block2Element.offsetTop + block2Element.offsetParent.offsetTop +
-      block2Element.clientHeight - 58) {
-      blockImgElement.src = `${staticAssetPrefix}feature3-2.png`
-    } else if (top >= block2Element.offsetTop +
-      block2Element.offsetParent.offsetTop + block2Element.clientHeight - 58) {
-      blockImgElement.src = `${staticAssetPrefix}feature3-3.png`
-    }
-  })
-})()
+  };
+  window.addEventListener("scroll", updateHome, {passive: true});
+  window.addEventListener("resize", updateHome);
+  window.addEventListener("load", updateHome);
+  updateHome();
+})();

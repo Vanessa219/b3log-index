@@ -147,6 +147,30 @@ test("homepage descriptions include all three product priorities as static conte
     }
 });
 
+test("both homepages link to each feature and include local previews and illustrations", () => {
+    for (const [url, {html}] of documents) {
+        const home = url === siteRoot || url === siteRoot + "en/";
+        assert.equal(tags(html, "body")[0].class === "homepage", home, url);
+        if (!home) {
+            continue;
+        }
+        const anchors = tags(html, "a").filter(({href}) => href?.startsWith("#feature"));
+        const sections = tags(html, "div").filter(({id}) => id?.startsWith("feature"));
+        assert.equal(anchors.length, 5);
+        assert.deepEqual(anchors.map(({href}) => href.slice(1)), sections.map(({id}) => id));
+        const preview = tags(html, "iframe").find(({id}) => id === "siyuanShowcase");
+        assert.ok(preview.title);
+        assert.equal(preview["data-remote-src"], siteRoot + "static/feature0.html");
+        assert.equal(path.resolve(root, "dist", url.slice(siteRoot.length), preview["data-local-src"]),
+            path.resolve(root, "static/feature0.html"));
+        const images = tags(html, "img").filter(({src}) => src?.startsWith(siteRoot + "static/feature"));
+        assert.ok(images.some(({src, alt}) => src.endsWith("/feature2-2.svg") && alt));
+        for (const {src} of images) {
+            assert.ok(fs.existsSync(path.join(root, src.slice(siteRoot.length))), src);
+        }
+    }
+});
+
 test("sitemap lists exactly the canonical pages", () => {
     const sitemap = fs.readFileSync(path.join(output, "sitemap.xml"), "utf8");
     const urls = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1]);

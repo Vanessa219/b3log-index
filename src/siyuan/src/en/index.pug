@@ -9,9 +9,8 @@ block content
         include ../layout/header-en.pug
         div(class="home__panel wrapper")
             div(class="home__side")
-                h2(class="home__slogan") From thought to insight, with agents
-                h2(class="home__desc") WYSIWYG&emsp;Block Ref&emsp;E2EE Sync&emsp;Privacy-first
-                p(class="home__desc home__intro") SiYuan is an open-source, local-first, privacy-first note-taking app with Markdown, block references, bidirectional links, databases, and multi-device sync
+                h2(class="home__slogan") From thought to insight, #[span with agents]
+                p(class="home__intro") SiYuan is an open-source, local-first, privacy-first note-taking app with Markdown, block references, bidirectional links, databases, and multi-device sync
                 div(class="home__download-wrap")
                     a(
                         class="home__download-card"
@@ -152,297 +151,215 @@ block content
                             getArchitecture().then(applyDownload);
                         }
                     })();
-            iframe(id="siyuanShowcase" data-local-src="../../static/feature0.html" data-remote-src="https://b3log.org/siyuan/static/feature0.html" style="display: block;width: 100%;height: 744px;border: 0;overflow:hidden;margin-bottom: 24px;")
+            iframe(id="siyuanShowcase" data-local-src="../../static/feature0.html" data-remote-src="https://b3log.org/siyuan/static/feature0.html" class="home__showcase" title="SiYuan interactive preview")
             script.
                 const siyuanShowcase = document.getElementById('siyuanShowcase')
                 const isLocalPreview = window.location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(window.location.hostname)
                 siyuanShowcase.src = isLocalPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc
     div(class="wrapper")
         div(id="slogan" class="second__type")
+        p(class="second__highlights") WYSIWYG&emsp;Block Ref&emsp;E2EE Sync&emsp;Privacy-first
         div(class="feature__hr")
         div(class="feature__imgs animate animate__scale")
-            img(src="https://b3log.org/siyuan/static/img-bg.svg" style="position:absolute;left:10%;width: 90%; top: 50%; transform: translateY(-50%);")
-            img(style="position: relative" src="https://b3log.org/siyuan/static/home-img.png")
+            img(alt="SiYuan on multiple devices" src="https://b3log.org/siyuan/static/home-img.png" width="1898" height="1335")
     div(class="feature__hr")
-    div(class="feature__hr")
-    div(class="navigation")
+    nav(class="navigation" aria-label="Features")
         div(class="navigation__warp wrapper")
-            div(class="item" data-id="feature1")
-                span Block editing
-            div(class="item" data-id="feature2")
-                span Flashcards & Database & AI
-            div(class="item" data-id="feature3")
-                span Bidirectional link
-            div(class="item" data-id="feature4")
-                span List outline
-            div(class="item" data-id="feature5")
-                span Privacy & Sync
-            a(style="width: auto;padding: 8px 48px;margin-bottom: 0;align-self: center;" href="download.html" class="home__download") Download
+            a(class="item" href="#feature1") Block editing
+            a(class="item" href="#feature2") Flashcards & Database & AI
+            a(class="item" href="#feature3") Bidirectional link
+            a(class="item" href="#feature4") List outline
+            a(class="item" href="#feature5") Privacy & Sync
+            a(href="download.html" class="navigation__download") Download
     div(class="feature wrapper" id="feature1")
-        div(class="feature__hr")
         div(class="fn__flex")
-            div(class="feature__space")
             div(class="feature__info")
-                h2(class="feature__title feature__title--1") Block editing
-                div(class="feature__hr")
+                h2(class="feature__title feature__accent") Block editing
                 h3(class="feature__desc")
                     In SiYuan, the only important core concept is Content block.
                     span(class="feature__primary")  The content block can be formed through the formatting format, so that we can organize our thoughts and knowledge at the block-level granularity, and it is also convenient for reading and outputting long content.
         div(class="feature__hr")
         div(class="feature__imgs animate animate__scale")
-            img(src="https://b3log.org/siyuan/static/img-bg.svg" style="position:absolute;left:0;width: 117.31%; margin: 0 -8.65%; top: 50%; transform: translateY(-50%);")
-            img(style="position: relative;border-radius: 8px;" src="https://b3log.org/siyuan/static/feature1-1.png")
-        div(class="feature__hr")
+            img(class="feature__img" src="https://b3log.org/siyuan/static/feature1-1.png" width="1920" height="1032")
         div(class="feature__hr")
         div(class="feature__two")
             div(class="feature__info animate animate__left")
                 h2(class="feature__title feature__primary") Elements
-                div(class="feature__hr")
                 h3(class="feature__desc") Built-in 20+ types of block-level elements and 10+ span-level elements.
                     span(class="feature__primary")  Rich elements meet common typesetting needs, and more specialized needs can be extended through widget blocks.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(src="https://b3log.org/siyuan/static/img-bg2.svg" style="position:absolute;left:0;width: 150%; margin: 0 -25%; top: 50%; transform: translateY(-50%);")
-                img(class="feature__img" src="https://b3log.org/siyuan/static/feature1-2.png")
-            div(class="feature__space")
-        div(class="feature__hr")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature1-2.png" width="306" height="409")
         div(class="feature__hr")
         div(class="feature__two")
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(src="https://b3log.org/siyuan/static/img-bg2.svg" style="position:absolute;left:0;width: 117.31%; margin: 0 -8.65%; top: 50%; transform: translate(-20%, -50%);")
-                img(style="position: relative;max-width: 100%" class="feature__img" src="https://b3log.org/siyuan/static/feature1-3.png")
-            div(class="feature__space")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature1-3.png" width="820" height="339")
             div(class="feature__info animate animate__left")
-                h2(class="feature__title feature__title--1") Zoom-in
-                div(class="feature__hr")
+                h2(class="feature__title feature__accent") Zoom-in
                 h3(class="feature__desc") Going into block focus, let's focus more on the content of the current block.
                     span(class="feature__primary")  All blocks support zoom-in focus, easily switch in context with breadcrumb navigation.
-        div(class="feature__hr")
         div(class="feature__hr")
         div(class="feature__two")
             div(class="feature__info animate animate__left")
                 h2(class="feature__title feature__primary") Million words
-                div(class="feature__hr")
                 h3(class="feature__desc")
                     span(class="feature__primary") Editing of large documents is also possible.
                     |  Through dynamic loading technology, large documents with millions of words can be edited smoothly on ordinary computers.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(src="https://b3log.org/siyuan/static/img-bg2.svg" style="position:absolute;left:0;width: 150%; margin: 0 -25%; top: 50%; transform: translateY(-50%);")
-                img(class="feature__img" src="https://b3log.org/siyuan/static/feature1-4.png")
-            div(class="feature__space")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature1-4.png" width="1280" height="800")
     div(class="feature feature--2 wrapper" id="feature2")
         div(class="fn__flex")
-            div(class="feature__space")
-            div(class="feature__space")
-            div(class="feature__space")
             div(class="feature__info")
                 h2(class="feature__title")
-                    div(class="feature__title--2") Spaced repetition
+                    span(class="feature__accent") Spaced repetition
                     | By&nbsp;
                     a(target="_blank" href="https://github.com/open-spaced-repetition/free-spaced-repetition-scheduler") FSRS
                     | &nbsp;Algorithm
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
-            div(class="feature__space")
-            div(class="feature__space")
-            div(class="feature__space")
             div(class="feature__info animate__left animate")
                 h3(class="feature__desc")
                     span(class="feature__black") Improve memory efficiency, adjust learning effects, optimize time allocation, and increase learning motivation.
                     |&nbsp;By effectively reviewing what you have learned, you can discover your own progress and achievements, and then enhance your
                     em confidence and self-identity.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--white animate__right animate" src="https://b3log.org/siyuan/static/feature2-4.png")
-        div(class="feature__hr")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature2-4.png" width="1434" height="1028")
         div(class="feature__hr")
         div(class="fn__flex")
-            div(class="feature__space")
-            div(class="feature__space")
-            div(class="feature__space")
             div(class="feature__info")
                 h2(class="feature__title")
-                    div(class="feature__title--2") Database
+                    span(class="feature__accent") Database
                     | Support relation, rollup and template
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
-            div(class="feature__space")
             div(class="feature__info animate__left animate")
                 h3(class="feature__desc")
                     span(class="feature__black") The two databases can be connected through "relation" to achieve linkage management.
                     |&nbsp;Rollup knowledge,&nbsp;
                     em stay on top of things.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--white animate__right animate" src="https://b3log.org/siyuan/static/feature2-5.png")
-        div(class="feature__hr")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature2-5.png" width="977" height="703")
         div(class="feature__hr")
         div(class="fn__flex")
-            div(class="feature__space")
-            div(class="feature__space")
-            div(class="feature__space")
             div(class="feature__info")
                 h2(class="feature__title")
-                    div(class="feature__title--2") Artificial Intelligence
+                    span(class="feature__accent") Artificial Intelligence
                     | Access&nbsp;
                     a(href="https://openai.com/" target="_blank") OpenAI
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
-            div(class="feature__space")
             div(class="feature__info animate__left animate")
                 h3(class="feature__desc")
                     span(class="feature__black") It can help us continue writing, translate, extract abstracts, brainstorm, correct grammar, spelling and typos.
                     |&nbsp;Answer any interesting questions,&nbsp;
                     em efficient assistance.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--white animate__right animate" src="https://b3log.org/siyuan/static/feature2-3.png")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature2-3.png" width="679" height="360")
 
-    div(class="feature wrapper" id="feature3" style="overflow: initial;position: relative;")
-        div(class="feature__hr")
-        div(style="text-align: center")
+    div(class="feature wrapper" id="feature3")
+        div(class="feature__heading")
             h2(class="feature__title")
                 span(class="feature__primary") Bidirectional link
-                span(class="feature__title--3 feature__title--nowrap")  Block-level
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="fn__flex")
-            div(class="feature__space")
-            div(class="feature__info feature__info--small" id="block1")
+                span(class="feature__accent")  Block-level
+        div(class="feature__links")
+            div(class="feature__link is-current")
                 h3(class="feature__desc") Documentation page are also blocks, reducing mental load.
                     span(class="feature__primary")  All content exists on a block basis, and documentation pages are no exception. Blocks can be converted to each other, splitting, reorganizing and moving do not affect existing links.
-        div(class="feature__height")
-        div(class="fn__flex")
-            div(class="feature__space")
-            div(class="feature__info feature__info--small" id="block2")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature3-1.png" width="1920" height="1032" alt="")
+            div(class="feature__link")
                 h3(class="feature__desc") Backlinks reflect bidirectional link value.
                     span(class="feature__primary")  Discover potential knowledge associations through backlink mentions, and convert mentions into links to solidify the association structure. The backlink panel supports filtering and searching, making the connection of knowledge easier and more efficient.
-        div(class="feature__height")
-        div(class="fn__flex")
-            div(class="feature__space")
-            div(class="feature__info feature__info--small" id="block3")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature3-2.png" width="1920" height="1032" alt="")
+            div(class="feature__link")
                 h3(class="feature__desc") Explore the link graph.
                     span(class="feature__primary")  A bird's-eye view of the knowledge structure distribution through a global relationship graph, and a focus on knowledge link paths through a block-level focused relationship graph. Visualize the growth of knowledge, and watch the decompression in your spare time, which is pleasing to the eye.
-        div(class="feature__height2")
-        div(class="feature__img1")
-            div(class="feature__img2")
-                img(class="feature__img" id="blockImg" style="width: 100%;max-width: none;height: 86vh;border-radius: 8px 0 0 8px;object-fit: none;object-position: left top;" src="https://b3log.org/siyuan/static/feature3-1.png")
-                img(src="https://b3log.org/siyuan/static/img-bg3.svg" style="top: -34%;left: -100%;width: 200%;position: absolute;max-width: none;height: 120vh;")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature3-3.png" width="1920" height="1032" alt="")
+
     div(class="feature feature--2 wrapper" id="feature4")
-        div(style="text-align: center")
+        div(class="feature__heading")
             h2(class="feature__title") List outline
-                div(class="feature__title--4")  Sort out the main points, logically layered
+                span(class="feature__accent")  Sort out the main points, logically layered
         div(class="feature__hr")
         div(class="feature__two")
-            div(class="feature__info animate__left animate feature__info--smaller")
+            div(class="feature__info animate__left animate")
                 h3(class="feature__desc")
                     span(class="feature__black") This outline is not that outline.
                     |  List outlines are mostly used to quickly organize knowledge with logical levels, which are simple, efficient, and intuitive.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img feature__img--white" style="max-width: 100%" src="https://b3log.org/siyuan/static/feature4-1.png")
-        div(class="feature__hr")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature4-1.png" width="1920" height="1032")
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
-            div(class="feature__info animate__left animate feature__info--smaller")
-                h2(class="feature__title feature__title--4") Folding
-                br
+            div(class="feature__info animate__left animate")
+                h2(class="feature__title feature__accent") Folding
                 h3(class="feature__desc") Folding is one of the core operations of the list outline. It hides details and outlines by folding. In SiYuan, the title block also has the same powerful folding, and the document outline and the list outline complement each other.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img feature__img--white" style="max-width: 100%" src="https://b3log.org/siyuan/static/feature4-2.png")
-        div(class="feature__hr")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature4-2.png" width="1920" height="1032")
         div(class="feature__hr")
         div(class="feature__two")
-            div(class="feature__info animate__left animate feature__info--smaller")
+            div(class="feature__info animate__left animate")
                 h3(class="feature__desc")
                     span(class="feature__black") The list outline can also have rich typography.
                     |  Documented records can be made under each outline item, so that the document and the outline can be fully integrated, and the knowledge structure can be carried out to the end.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img feature__img--white" style="max-width: 100%"
-                     src="https://b3log.org/siyuan/static/feature4-3.png")
+                img(class="feature__img" src="https://b3log.org/siyuan/static/feature4-3.png" width="1920" height="1032")
 
-    div(id="feature5" class="feature wrapper")
+    div(id="feature5" class="feature feature--privacy wrapper")
         div(class="feature__hr")
         div(class="fn__flex")
-            div(class="feature__space")
             div(class="feature__info")
                 h2(class="feature__title feature__primary")
-                    div(class="feature__title--5") Privacy security
+                    span(class="feature__accent") Privacy security
                     | Encrypted cloud, worry-free privacy
                 div
-                    a(href="privacy.html" class="feature__a feature__a--white")
+                    a(href="privacy.html" class="feature__a")
                         span Privacy Policy
-                        svg(class="octicon" height="16" viewBox="0 0 16 16" width="16" fill="#fff")
+                        svg(class="octicon" height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
                             path(clip-rule="evenodd" d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z" fill-rule="evenodd")
         div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__two feature__two--row wrapper")
-            div(class="feature__space")
+        div(class="feature__two feature__two--row")
             div(class="feature__info")
                 h3(class="feature__desc animate__left animate")
                     span(class="feature__primary") Data is stored entirely on the device under the control of the user.&nbsp;
                     | Even if there is no network, even if the cloud service is down, it can still be used locally without restrictions.&nbsp;
                     em No offline, no notes.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--red animate__scale animate" src="https://b3log.org/siyuan/static/feature2-1.svg")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature2-1.svg" width="1011" height="727")
         div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__two feature__two--row wrapper")
-            div(class="feature__space")
+        div(class="feature__two feature__two--row")
             div(class="feature__info")
                 h3(class="feature__desc animate__left animate")
                     span(class="feature__primary") Mobile server.&nbsp;
                     | Not just an app, it can also be used as a mobile server, as long as the computer and mobile phone are in a local area network, you can directly use SiYuan on the mobile phone through the computer browser.&nbsp;
                     em Personal privacy and knowledge wealth cannot be coveted by others.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--red animate__scale animate"
-                    src="https://b3log.org/siyuan/static/feature2-2.png")
-        div(class="feature__hr")
+                img(class="feature__img animate__scale animate"
+                    src="https://b3log.org/siyuan/static/feature2-2.svg" width="840" height="600" alt="Notes are encrypted on the sending device and decrypted on the receiving device")
         div(class="feature__hr")
 
         div(class="fn__flex")
-            div(class="feature__space")
             h2(class="feature__title feature__primary") Multi-device data sync
-                div(class="feature__title--5") Keep data complete and consistent
+                span(class="feature__accent") Keep data complete and consistent
         div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__two feature__two--row wrapper")
-            div(class="feature__space")
+        div(class="feature__two feature__two--row")
             div(class="feature__info")
                 h3(class="feature__desc animate__left animate")
                     span(class="feature__primary") End-to-end encrypted data sync&nbsp;
                     | End-to-end encryption technology ensures privacy and security, and incremental sync technology saves traffic and improves data sync efficiency.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--red animate__scale animate" src="https://b3log.org/siyuan/static/feature5-1.svg")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-1.svg" width="1056" height="774")
         div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__two feature__two--row wrapper")
-            div(class="feature__space")
+        div(class="feature__two feature__two--row")
             div(class="feature__info")
                 h3(class="feature__desc animate__left animate")
                     span(class="feature__primary") Mobile server&nbsp;
                     | Not just an app, it can also be used as a mobile server, as long as the computer and mobile phone are in a local area network, you can directly use SiYuan on the mobile phone through the computer browser.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--red animate__scale animate" src="https://b3log.org/siyuan/static/feature5-2.svg")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-2.svg" width="1097" height="808")
         div(class="feature__hr")
-        div(class="feature__hr")
-        div(class="feature__two feature__two--row wrapper")
-            div(class="feature__space")
+        div(class="feature__two feature__two--row")
             div(class="feature__info")
                 h3(class="feature__desc animate__left animate")
                     span(class="feature__primary") Docker server&nbsp;
                     | Deploy SiYuan on the server through the Docker image to build your own cloud notes, and control the access rights through the lock screen password, which is convenient for multiple people to collaborate.
-            div(class="feature__space")
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img feature__img--red animate__scale animate" src="https://b3log.org/siyuan/static/feature5-3.svg")
+                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-3.svg" width="916" height="762")
     include ../layout/footer-en.pug
