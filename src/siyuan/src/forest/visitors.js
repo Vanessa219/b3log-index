@@ -1,0 +1,502 @@
+import {DynamicDrawUsage, Euler, Group, MathUtils, Quaternion, Sphere} from "three";
+import {Patch, Surface, v} from "./geometry.js";
+import {tau} from "./math.js";
+import {coat} from "./coat.js";
+import {boulder} from "./route.js";
+import {at} from "./ground.js";
+import {climbingMotion} from "./climb.js";
+
+const {sin, cos, abs, exp} = Math;
+const {smoothstep, lerp} = MathUtils;
+const dark = 0x161519;
+
+function eye(mat, radius, iris) {
+    const patch = new Patch(755, Surface.eye, 19);
+    const r = radius;
+    patch.oval(v(0, 0, 0), r * 1.15, r * 0.874, r * 0.68, dark, 0, 15);
+    patch.oval(v(0, -r * 0.018, r * 0.24), r * 0.98, r * 0.768, r * 0.6, iris, 0, 16);
+    patch.oval(v(0, 0, r * 0.62), r * 0.439, r * 0.72, r * 0.348, 0x100d12, 0, 14);
+    patch.oval(v(-r * 0.24, r * 0.29, r * 0.96), r * 0.138, r * 0.129, r * 0.104, 0xfffcf6, 0, 8);
+    return patch.mesh(mat);
+}
+
+function cheeks(patch, width, reach, color) {
+    for (const s of [-1, 1]) {
+        for (let i = 0; i < 7; i++) {
+            const y = (0.11 - 0.056 * i) * width;
+            const p = v(s * width * 0.47, y, reach);
+            const gap = 0.67 + patch.rand() * 0.33;
+            patch.tube(
+                [
+                    p,
+                    v(s * width * 1.59, y * 2.45, reach + width * 0.24),
+                    v(s * width * 3.26 * gap, y * 5 - 0.28 * width, reach + width * 0.29),
+                ],
+                [width * 0.014, width * 0.009, width * 0.001],
+                color,
+                3,
+                4,
+                Surface.plain
+            );
+        }
+    }
+}
+
+function companions(scene, mat, day) {
+    const family = new Group();
+    const rock = new Patch(723, Surface.plain, 25);
+    const origin = at(boulder.x, boulder.z);
+    // 两只猫共享同一块隆起的岩石，尾巴分别绕过两侧石沿。
+    rock.oval(v(0, 0.057, 0), 0.59, 0.329, 0.53, 0x73695a, 0.42, 28, 0.19, Surface.rock);
+    rock.oval(v(0.211, 0.033, 0.351), 0.296, 0.174, 0.341, 0x68614b, 0.2, 12, 0.38, Surface.rock);
+    origin.y += 0.057;
+    const stone = rock.mesh(mat);
+    stone.position.copy(origin);
+    scene.add(stone);
+    family.position.copy(origin);
+    day.add(family);
+    const tuxedo = kitten(family, mat, false);
+    const tabby = kitten(family, mat, true);
+    return (time, z) => {
+        family.visible = z < -4 && z > -35;
+        if (!family.visible) return;
+        // 小猫先抬爪，另一只稍晚回头。靠近闻一闻后，各自留意路边的动静。
+        const t = time % 12.5;
+        const move = (start, rise, end, fall) =>
+            smoothstep(t, start, start + rise) * (1 - smoothstep(t, end, end + fall));
+        tabby(time, move(1.14, 0.81, 4.52, 1.34), move(2.4, 1.32, 4.33, 1.24), move(1.56, 0.66, 2.41, 0.75));
+        tuxedo(time, move(1.48, 0.85, 4.88, 1.17), move(2.56, 1.22, 4.58, 1.06));
+    };
+}
+
+function kitten(family, mat, ginger) {
+    const cat = new Group();
+    const coatColor = ginger ? 0xe2984f : 0x21212a;
+    const cream = ginger ? 0xffe3bd : 0xf7f4e9;
+    const stripe = 0xa75029;
+    // 两边的石面高度和坡度不同，小猫的前爪落在靠近石顶的一面。
+    if (ginger) {
+        cat.position.set(-0.234, 0.357, -0.109);
+        cat.scale.setScalar(0.631);
+        cat.rotation.set(-0.12, 0.6, 0.031, "YXZ");
+    } else {
+        cat.position.set(-0.03, 0.385, 0.016);
+        cat.scale.setScalar(0.76);
+        cat.rotation.set(0.052, -1.08, -0.06, "YXZ");
+    }
+    family.add(cat);
+    const body = new Patch(202, Surface.pelt, 19);
+    const slope = ginger ? 0.016 : 0;
+    coat(
+        body,
+        [
+            [0.001 - 2 * slope, -0.096, 0.026, 0.064],
+            [0.027 - 1.2 * slope, -0.081, 0.093, 0.115],
+            [0.085, -0.061, 0.102, 0.143],
+            [0.161, -0.056, 0.092, 0.14],
+            [0.243, -0.006, 0.079, 0.103],
+            [0.3, 0.047, 0.065, 0.077],
+            [0.355, 0.087, 0.056, 0.062],
+            [0.4, 0.088, 0.043, 0.046],
+            [0.417, 0.093, 0.014, 0.025],
+        ],
+        (p, c, t) => {
+            if (c > 0.45 + 0.18 * cos(t * 7) && p.y > 0.079) return cream;
+            return ginger && cos(49 * p.z + 12 * p.y + sin(34 * p.y)) > 0.56 ? stripe : coatColor;
+        },
+        32
+    );
+    let paw;
+    const eyes = [],
+        ears = [];
+    const head = new Group();
+    head.position.set(0, 0.381, 0.105);
+    cat.add(head);
+    const face = new Patch(841, Surface.pelt, 19);
+    coat(
+        face,
+        [
+            [-0.059, 0.011, 0.011, 0.022],
+            [-0.042, 0.016, 0.051, 0.058],
+            [-0.012, 0.007, 0.076, 0.077],
+            [0.017, -0.002, 0.075, 0.078],
+            [0.047, -0.008, 0.067, 0.064],
+            [0.066, -0.012, 0.044, 0.04],
+            [0.072, -0.012, 0.001, 0.002],
+        ],
+        (p, c) => {
+            if (c > 0.28 && abs(p.x + 0.003) < Math.max(0, 0.021 - p.y * 0.76 + 0.003 * sin(91 * p.x))) return cream;
+            if (ginger && (p.y > 0.019 ? cos(209 * p.x + 2 * cos(42 * p.y)) : cos(222 * p.y + 35 * p.z)) > 0.48)
+                return stripe;
+            return coatColor;
+        },
+        40
+    );
+    for (const s of [-1, 1]) {
+        const x = s * 0.038;
+        body.oval(v(s * 0.061, 0.088 - 2 * slope, -0.081), 0.058, 0.097, 0.093, coatColor, 0, 18, 0.027);
+        body.oval(v(s * 0.073, 0.014 - 0.51 * slope, -0.002), 0.032, 0.025, 0.064, cream, 0, 13);
+        const lifts = ginger && s === 1;
+        const leg = lifts ? new Patch(302, Surface.pelt, 19) : body;
+        leg.tube(
+            [
+                v(x, 0.274, 0.062),
+                v(x, 0.207, 0.086),
+                v(x, 0.146, 0.104),
+                v(x, 0.079 + slope * 0.5, 0.116),
+                v(x, 0.011 + slope, 0.131),
+            ],
+            [0.035, 0.032, 0.026, 0.021, 0.025],
+            ginger ? 0xf2ae66 : cream,
+            14,
+            14
+        );
+        leg.oval(v(x, 0.01 + slope, 0.145), 0.032, 0.024, 0.043, cream, 0, 14, 0.014);
+        for (let j = -1; j <= 1; j++)
+            leg.oval(v(x + j * 0.013, 0.006 + slope * 0.77, 0.175), 0.012, 0.015, 0.018, cream, 0, 9);
+        if (lifts) {
+            paw = leg.mesh(mat);
+            paw.position.set(x, 0.26, 0.069);
+            paw.geometry.translate(-x, -0.26, -0.069);
+            cat.add(paw);
+        }
+        const ear = new Patch(38, Surface.pelt, 19);
+        coat(
+            ear,
+            [
+                [-0.019, 0, 0.032, 0.033, 0],
+                [0, 0, 0.036, 0.024, 0],
+                [0.032, -0.007, 0.023, 0.016, 0.013 * s],
+                [0.06, -0.014, 0.011, 0.009, 0.022 * s],
+                [0.072, -0.018, 0.001, 0.001, 0.028 * s],
+            ],
+            (p, c, t) => (c > 0.64 && t > 0.23 && t < 0.83 ? 0xb67d7c : coatColor),
+            18
+        );
+        const shell = ear.mesh(mat);
+        shell.position.set(s * 0.044, 0.036, -0.012);
+        head.add(shell);
+        ears.push(shell);
+        const pupil = eye(mat, 0.0134, ginger ? 0x88af97 : 0xb6c460);
+        pupil.position.set(s * 0.032, 0.011, 0.066);
+        pupil.rotation.y = s * 0.37;
+        head.add(pupil);
+        eyes.push(pupil);
+        face.oval(v(s * 0.016, -0.021, 0.069), 0.024, 0.019, 0.027, cream, 0, 17, 0.034);
+        for (let i = 0; i < 5; i++)
+            face.oval(
+                v(s * (0.014 + 0.005 * (i % 3)), -0.019 - 0.006 * Math.floor(i / 3), 0.094),
+                0.0011,
+                0.0011,
+                0.0011,
+                0x715351,
+                0,
+                5
+            );
+    }
+    face.oval(v(0, -0.037, 0.067), 0.023, 0.013, 0.022, cream, 0, 14);
+    face.oval(v(0, -0.011, 0.094), 0.011, 0.0065, 0.007, 0xd1847d, 0, 13);
+    face.limb(v(0, -0.013, 0.093), v(0, -0.029, 0.092), 0.0017, 0.0009, 0x493438, 4);
+    cheeks(face, 0.038, 0.088, 0xefe9dc);
+    head.add(face.mesh(mat));
+    cat.add(body.mesh(mat));
+    const brush = new Patch(57, Surface.pelt, 19);
+    brush.tube(
+        ginger
+            ? [
+                  v(0, 0, 0),
+                  v(-0.044, -0.055, -0.077),
+                  v(-0.14, -0.108, -0.096),
+                  v(-0.232, -0.131, -0.073),
+                  v(-0.275, -0.122, 0.008),
+                  v(-0.26, -0.095, 0.083),
+              ]
+            : [
+                  v(0, 0, 0),
+                  v(0.02, -0.015, -0.087),
+                  v(0.095, -0.048, -0.153),
+                  v(0.207, -0.084, -0.175),
+                  v(0.293, -0.101, -0.122),
+                  v(0.342, -0.069, -0.052),
+              ],
+        [0.032, 0.028, 0.027, 0.023, 0.021, 0.014],
+        coatColor,
+        14,
+        28
+    );
+    brush.oval(
+        ginger ? v(-0.26, -0.095, 0.083) : v(0.342, -0.069, -0.052),
+        0.014,
+        0.017,
+        0.016,
+        ginger ? stripe : coatColor,
+        0,
+        11
+    );
+    const tail = brush.mesh(mat);
+    tail.position.set(0, 0.084, -0.152);
+    cat.add(tail);
+    if (ginger) {
+        const pigment = tail.geometry.getAttribute("pigment");
+        const uv = tail.geometry.getAttribute("uv");
+        // 环纹沿尾巴的弧长分布，与末端的深色相接。
+        for (let i = 0; i < pigment.count; i++) {
+            const d = uv.getY(i);
+            if (Math.cos(47 * d) < -0.28 || d > 0.46) pigment.setXYZ(i, 0.65, 0.31, 0.15);
+        }
+    }
+    return (t, watch, nuzzle, tap = 0) => {
+        const phase = ginger ? 1.78 : 0;
+        const look = smoothstep(0.5 - 0.5 * cos(0.69 * t + phase + 0.17), 0.11, 0.77);
+        const see = ginger ? -1.38 + 0.81 * look : 0.18 + 0.75 * look;
+        const partner = ginger ? 0.038 : -1.4;
+        const nod = ginger ? -0.282 + 0.124 * nuzzle : 0.27 - 0.17 * nuzzle;
+        head.rotation.set(
+            lerp(-0.057 - 0.18 * look, nod, watch) + 0.04 * sin(2.24 * t + phase),
+            lerp(see, partner, watch),
+            0.049 * cos(t * 0.85 + phase) + (ginger ? -0.12 : 0.17) * nuzzle,
+            "YXZ"
+        );
+        head.position.y = 0.381 + 0.0024 * sin(2.84 * t + phase) + (ginger ? 0.018 : -0.032) * nuzzle;
+        head.position.x = (ginger ? 0.002 : -0.025) * nuzzle;
+        head.position.z = 0.105 + (ginger ? 0.044 : 0.009) * nuzzle;
+        if (paw) {
+            paw.position.z = 0.069 + 0.016 * tap;
+            paw.rotation.set(-1.43 * tap, -0.33 * tap, 0.43 * sin(Math.PI * tap), "YXZ");
+        }
+        tail.rotation.set(0.105 * sin(1.84 * t + phase), 0.142 * sin(1.37 * t + phase), 0.034 * cos(1.13 * t));
+        for (let i = 0; i < 2; i++) {
+            const blink = 1 - 0.96 * exp(-(((((t + phase) % 4.72) - 2.62) * 18) ** 2));
+            eyes[i].scale.y = blink * (1 - 0.74 * nuzzle ** 3);
+            ears[i].rotation.y = (i ? 1 : -1) * (0.14 + 0.39 * Math.pow(0.5 + 0.5 * sin(2.68 * t + i + phase), 21));
+        }
+    };
+}
+
+// 尾巴有一层浓密的绒毛和一层较长的针毛，毛尖沿尾巴的弧线向外舒展。
+function plume(mat, body) {
+    const patch = new Patch(698, Surface.pelt, 19);
+    const r = patch.rand;
+    const radii = [0.019, 0.049, 0.071, 0.079, 0.071, 0.048, 0.006];
+    const path = [
+        v(0, 0, 0),
+        v(0.004, -0.057, 0.015),
+        v(0.022, -0.124, 0.041),
+        v(0.052, -0.194, 0.073),
+        v(0.087, -0.259, 0.106),
+        v(0.108, -0.317, 0.151),
+        v(0.105, -0.34, 0.218),
+    ];
+    const rings = 25,
+        sides = 16;
+    const curve = patch.tube(path, radii, 0x713921, sides, rings);
+    const segments = curve.getPoints(rings).map((center, i) => ({
+        center,
+        vertices: Array.from({length: sides + 1}, (_, j) => i * (sides + 1) + j),
+    }));
+    for (let j = 0; j < 1660; j++) {
+        const t = r() * 0.986,
+            root = curve.getPoint(t);
+        const u = t * (radii.length - 1),
+            k = Math.floor(u);
+        const radius = lerp(radii[k], radii[k + 1], u - k);
+        const tangent = curve.getTangent(t);
+        const d = tangent
+            .clone()
+            .cross(v(1, 0, 0))
+            .normalize()
+            .applyAxisAngle(tangent, tau * r());
+        const ortho = d.clone().cross(tangent).normalize();
+        root.addScaledVector(d, 0.82 * radius);
+        const tip = root
+            .clone()
+            .addScaledVector(d, 0.007 + 0.02 * r())
+            .addScaledVector(tangent, 0.024 + 0.046 * r());
+        const w = 0.0017 + 0.0016 * r();
+        const pigment = r() < 0.18 ? 0xcb8d58 : r() < 0.36 ? 0x573024 : 0x954923;
+        const add = (p, s) => {
+            const k = patch.solid.vertex(p, d, t, s, pigment, 0.67 + 0.39 * s, 0, 0, Surface.pelt);
+            segments[Math.round(t * rings)].vertices.push(k);
+            return k;
+        };
+        patch.solid.indices.push(
+            add(root.clone().addScaledVector(ortho, -w), 0),
+            add(root.addScaledVector(ortho, w), 0),
+            add(tip, 1)
+        );
+    }
+    const tail = patch.mesh(mat);
+    tail.position.set(0, -0.088, 0.039);
+    tail.scale.setScalar(0.74);
+    body.add(tail);
+    const {geometry} = tail;
+    geometry.boundingSphere = new Sphere(v(), 0.55);
+    const {position, normal} = geometry.attributes;
+    const rest = position.array.slice(),
+        normals = normal.array.slice();
+    position.setUsage(DynamicDrawUsage);
+    normal.setUsage(DynamicDrawUsage);
+    const end = v(),
+        point = v(),
+        rotation = new Quaternion(),
+        angles = new Euler();
+    // 从尾根向后逐节传递动作，弯曲时保留弧长，绒毛跟随对应的截面。
+    return (time, roll, running, cycle, crouch) => {
+        end.set(0, 0, 0);
+        for (let i = 0; i < segments.length; i++) {
+            const {center, vertices} = segments[i];
+            const s = i / rings;
+            const phase = time * 2.24 - s * 2.36;
+            const follow = running * sin(cycle * Math.PI - 2.89 * s);
+            const push = running * sin(cycle * tau - 4.27 * s);
+            const flick = (1 - running) * sin(time * 5.64 - s * 3.2) * (0.5 + 0.5 * cos(1.78 * time)) ** 4;
+            angles.set(
+                -0.079 + 0.074 * cos(phase) + 0.055 * push - s * (0.28 * sin(phase) + 0.37 * flick + 0.26 * crouch),
+                0.19 * sin(phase - 0.68) + s * (0.124 * follow + 0.164 * flick),
+                0.17 * sin(phase) - 0.51 * sin(roll) - 0.092 * s * follow
+            );
+            rotation.setFromEuler(angles);
+            if (i) end.add(point.subVectors(center, segments[i - 1].center).applyQuaternion(rotation));
+            for (const k of vertices) {
+                point
+                    .fromArray(rest, k * 3)
+                    .sub(center)
+                    .applyQuaternion(rotation)
+                    .add(end)
+                    .toArray(position.array, k * 3);
+                point
+                    .fromArray(normals, k * 3)
+                    .applyQuaternion(rotation)
+                    .toArray(normal.array, k * 3);
+            }
+        }
+        position.needsUpdate = normal.needsUpdate = true;
+    };
+}
+
+// 上臂和大腿从躯干内侧连出，前臂收细到腕部。后脚留出较长的跗部，脚掌绕踝关节转动。
+function squirrelLimb(site, mat, side, front) {
+    function segment(length, widths, color) {
+        const patch = new Patch(404, Surface.pelt, 19);
+        coat(
+            patch,
+            [
+                [-0.18 * length, 0, widths[0] * 0.26, widths[0] * 0.32],
+                [0, 0, widths[0], widths[0] * 1.12],
+                [0.34 * length, 0, widths[1], widths[1] * 1.18],
+                [0.72 * length, 0, widths[2], widths[2] * 1.12],
+                [length, 0, widths[3], widths[3]],
+                [length * 1.12, 0, 0.002, 0.002],
+            ],
+            color,
+            12,
+            13500
+        );
+        const mesh = patch.mesh(mat);
+        site.add(mesh);
+        return {mesh, length};
+    }
+    const upper = front
+        ? segment(0.054, [0.018, 0.021, 0.016, 0.012], 0x904524)
+        : segment(0.061, [0.032, 0.035, 0.028, 0.018], 0x914523);
+    const lower = front
+        ? segment(0.064, [0.012, 0.013, 0.0095, 0.006], 0xaf5729)
+        : segment(0.071, [0.015, 0.017, 0.012, 0.008], 0x9c4c23);
+    const digits = new Patch(402, Surface.pelt, 19);
+    const heel = front ? 0.009 : 0.021;
+    digits.oval(v(0, -heel * 0.32, 0), front ? 0.01 : 0.012, 0.011 + heel * 0.56, 0.008, 0xac582c, 0, 10);
+    digits.limb(v(0, -heel, 0.014), v(0, 0.002, 0), 0.009, 0.008, 0x994820, 8);
+    const touch = [v(0, -heel * 0.32, -0.008)];
+    const count = front ? 4 : 5;
+    for (let j = 0; j < count; j++) {
+        const spread = j - (count - 1) * 0.5;
+        const end = v(spread * 0.0064, 0.022 - abs(spread) * 0.0025, -0.002);
+        const tip = end.clone().add(v(spread * 0.001, 0.004, -0.009));
+        digits.tube([v(spread * 0.004, 0.003, 0), end, tip], [0.004, 0.0027, 0.0004], 0x61341e, 5, 4);
+        touch.push(tip);
+    }
+    const paw = digits.mesh(mat);
+    site.add(paw);
+    return {side, front, upper, lower, paw, heel, touch};
+}
+
+function squirrel(scene, mat) {
+    const site = new Group(),
+        group = new Group();
+    scene.add(site);
+    site.add(group);
+    const rust = 0x8d4322,
+        amber = 0xb36b3a,
+        cream = 0xead0a8;
+    const p = new Patch(683, Surface.pelt, 19);
+    coat(
+        p,
+        [
+            [-0.124, 0.009, 0.007, 0.02],
+            [-0.104, 0.014, 0.046, 0.054],
+            [-0.054, 0.013, 0.06, 0.066],
+            [0.003, 0.009, 0.054, 0.059],
+            [0.076, 0.001, 0.049, 0.056],
+            [0.11, 0.007, 0.043, 0.046],
+            [0.143, 0.013, 0.024, 0.02],
+        ],
+        (spot, c) => (c < -0.49 ? cream : c > 0.72 ? 0x723a24 : c > 0.06 ? rust : amber),
+        22
+    );
+    const head = new Group();
+    group.add(head);
+    const face = new Patch(681, Surface.pelt, 19);
+    coat(
+        face,
+        [
+            [-0.039, 0.014, 0.015, 0.03],
+            [-0.031, 0.013, 0.038, 0.046],
+            [-0.009, 0.011, 0.046, 0.061],
+            [0.015, 0.002, 0.04, 0.047],
+            [0.035, -0.006, 0.032, 0.032],
+            [0.047, -0.01, 0.005, 0.007],
+        ],
+        (spot, c, t) => (t < 0.26 && c > -0.83 ? cream : rust),
+        23
+    );
+    face.oval(v(0, -0.017, 0.049), 0.022, 0.014, 0.022, amber, 0, 14);
+    face.oval(v(0, -0.023, 0.048), 0.017, 0.01, 0.018, cream, 0, 11);
+    face.oval(v(0, -0.008, 0.068), 0.009, 0.006, 0.008, 0x38211b, 0, 11);
+    cheeks(face, 0.023, 0.059, 0xc59876);
+    const limbs = [],
+        eyes = [];
+    for (const side of [-1, 1]) {
+        face.oval(v(side * 0.034, 0.006, 0.029), 0.011, 0.011, 0.014, 0xbe8250, 0, 12);
+        const iris = eye(mat, 0.01, 0x582e1a);
+        eyes.push(iris);
+        iris.position.set(side * 0.04, 0.008, 0.034);
+        iris.rotation.y = side * 1.04;
+        head.add(iris);
+        face.oval(v(side * 0.026, 0.051, -0.014), 0.014, 0.028, 0.011, 0x92421e, 0, 14, 0, Surface.pelt, -0.14 * side);
+        face.oval(v(side * 0.025, 0.05, -0.005), 0.008, 0.02, 0.006, 0x6c3927, 0, 11);
+        for (let i = 0; i < 17; i++) {
+            const x = side * (0.025 + 0.014 * (face.rand() - 0.5));
+            face.limb(
+                v(x, 0.067, -0.013),
+                v(x + side * 0.006, 0.08 + 0.018 * face.rand(), -0.024),
+                0.0017,
+                0.0001,
+                0x532f25,
+                3
+            );
+        }
+        limbs.push(squirrelLimb(site, mat, side, true), squirrelLimb(site, mat, side, false));
+    }
+    head.add(face.mesh(mat));
+    group.add(p.mesh(mat));
+    return climbingMotion(site, group, head, eyes, limbs, plume(mat, group));
+}
+
+export function visitors(scene, mat, day) {
+    const cats = companions(scene, mat, day);
+    const climb = squirrel(day, mat);
+    return (time, z) => {
+        cats(time, z);
+        climb(time, z);
+    };
+}

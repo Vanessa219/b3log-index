@@ -131,6 +131,58 @@ test("the main navigation highlights only the current section in each language",
     }
 });
 
+test("both community pages link to public accounts with local platform icons", () => {
+    const card = siteRoot + "static/wechat-channels.jpg";
+    const accounts = [
+        card,
+        "https://space.bilibili.com/1926167138",
+        "https://www.xiaohongshu.com/user/profile/55c48726c2bdeb631a62fa35",
+        "https://www.zhihu.com/people/dwb29c",
+        "https://www.douyin.com/user/MS4wLjABAAAA_-4wPuq_7Zjn3_tA8V535nNSl8z-7HPwP1SjNypBZkaAOaNtlyy3Ayve9dTMbGbX",
+        "https://www.youtube.com/channel/UCAWYVSVjuRFdebBjAUrfnkw",
+        "https://x.com/siyuan_note",
+        "https://www.toutiao.com/c/user/92503221513/",
+        "https://weibo.com/u/2778228501"
+    ].sort();
+    for (const prefix of ["", "en/"]) {
+        const {html} = documents.get(siteRoot + prefix + "community.html");
+        const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
+        const links = tags(main, "a");
+        assert.ok(links.some(({href}) => href === (prefix ? "https://liuyun.io" : "https://ld246.com/tag/siyuan")));
+        assert.ok(links.some(({href}) => href === "https://github.com/orgs/siyuan-note/projects/1"));
+        const profiles = links.filter((link) => link.class?.split(" ").includes("community__profile"));
+        assert.deepEqual(profiles.map(({href}) => href).sort(), accounts);
+        const trigger = profiles.find(({href}) => href === card);
+        assert.equal(trigger["aria-haspopup"], "dialog");
+        assert.equal(trigger["aria-controls"], tags(html, "dialog")[0].id);
+        assert.equal(tags(html, "img").filter(({src}) => src === card).length, 1);
+        assert.ok(fs.statSync(path.join(root, "static/wechat-channels.jpg")).size > 0);
+        const weibo = main.match(/<a\b[^>]*href="https:\/\/weibo\.com\/u\/2778228501"[^>]*>([\s\S]*?)<\/a>/);
+        assert.match(weibo[1], /思源笔记/);
+        for (const {href, target, rel} of profiles) {
+            assert.equal(new URL(href).protocol, "https:");
+            assert.notEqual(new URL(href).pathname, "/");
+            assert.equal(target, "_blank");
+            assert.ok(rel.split(" ").includes("noopener"));
+        }
+        const icons = tags(main, "img");
+        assert.equal(new Set(icons.map(({src}) => src)).size, profiles.length + 2);
+        for (const {src} of icons) {
+            assert.ok(src.startsWith(siteRoot + "static/logo-"), src);
+            assert.ok(fs.statSync(path.join(root, src.slice(siteRoot.length))).size > 0, src);
+        }
+    }
+    for (const [url, {html}] of documents) {
+        const footer = html.match(/<footer\b[\s\S]*?<\/footer>/);
+        if (footer) {
+            assert.ok(tags(footer[0], "a").some(({href}) => href === "https://x.com/siyuan_note"), url);
+        }
+        for (const key of ["twitter:site", "twitter:creator"]) {
+            assert.equal(tags(html, "meta").find(({name}) => name === key).content, "@siyuan_note", url);
+        }
+    }
+});
+
 test("both download pages show Windows and macOS requirements as small print", () => {
     for (const [prefix, windows, mac] of [
         ["", "需要 64 位 Windows 10 或更新版本", "需要 macOS 13（Ventura）或更新版本"],
@@ -191,6 +243,123 @@ test("both homepages link to each feature and include local previews and illustr
     }
 });
 
+test("the forest is confined to the homepages and adds no empty sections without WebGL", () => {
+    for (const [url, {html}] of documents) {
+        const home = url === siteRoot || url === siteRoot + "en/";
+        const forest = tags(html, "(?:div|canvas|button|section)").filter((tag) => tag.class?.startsWith("forest-"));
+        assert.equal(html.includes('"forest.js"'), home, url);
+        assert.equal(html.includes('"forest.css"'), home, url);
+        assert.ok(forest.every((tag) => "hidden" in tag), url);
+        if (!home) {
+            assert.equal(forest.length, 0, url);
+            continue;
+        }
+        for (const item of ["forest-scene", "forest-approach", "forest-motion"]) {
+            assert.equal(forest.filter((tag) => tag.class === item).length, 1, item);
+        }
+        assert.doesNotMatch(html, /<section class="forest-chapter"[^>]*>\s*<span/);
+        const chapters = forest.filter((tag) => tag.class === "forest-chapter");
+        assert.deepEqual(chapters.map((tag) => tag["data-chapter"]), ["0", "1", "2", "3", "4", "5"]);
+        assert.equal(chapters[5]["aria-hidden"], "true");
+        assert.doesNotMatch(html, /数字花园|digital garden/i);
+        assert.ok(html.indexOf('id="siyuanShowcase"') < html.indexOf('class="forest-approach"'));
+        assert.ok(html.indexOf('class="forest-approach"') < html.indexOf('id="slogan"'));
+        for (const item of ["forest-scene", "forest-approach"]) {
+            assert.equal(forest.find((tag) => tag.class === item)["aria-hidden"], "true");
+        }
+        const motion = forest.find((tag) => tag.class === "forest-motion");
+        assert.ok(motion["data-play"] && motion["data-pause"]);
+        assert.notEqual(motion["data-play"], motion["data-pause"]);
+    }
+});
+
+test("secondary pages use local day and night stills for their section", () => {
+    const assets = path.join(root, "static");
+    const css = fs.readFileSync(path.join(assets, "base.css"), "utf8");
+    const scenes = new Set();
+    for (const {key, html} of documents.values()) {
+        const section = key.split("/").pop();
+        const scene = tags(html, "body")[0]["data-scenery"];
+        if (section === "index") {
+            assert.equal(scene, undefined, key);
+            continue;
+        }
+        assert.equal(scene, {download: "lake", pricing: "trail", community: "bridge"}[section] || "path", key);
+        scenes.add(scene);
+    }
+    const images = new Set(Array.from(css.matchAll(/url\("(scenery\/[^"]+)"\)/g), (match) => match[1]));
+    const bank = (scene, side) => {
+        const selector = scene ? `.subpage[data-scenery="${scene}"]` : ".subpage";
+        const block = css.split(selector + " {")[1].split("}")[0];
+        return block.match(new RegExp(`--${side}-bank: url\\("([^"]+)"\\)`))?.[1];
+    };
+    for (const side of ["left", "right"]) {
+        const foregrounds = ["lake", "trail", "bridge"].map((scene) => bank(scene, side) || bank("", side));
+        assert.ok(foregrounds.every((name) => images.has(name)));
+        assert.equal(new Set(foregrounds).size, 3, side + " foregrounds");
+    }
+    for (const scene of scenes) {
+        for (const light of ["day", "night"]) {
+            const src = `scenery/${scene}-${light}.webp`;
+            assert.ok(images.has(src), src);
+        }
+    }
+    for (const src of images) {
+        const file = fs.readFileSync(path.join(assets, src));
+        assert.equal(file.toString("ascii", 8, 12), "WEBP", src);
+    }
+});
+
+test("the feature bar appears at the first section and clears the last section in both directions", () => {
+    const script = fs.readFileSync(path.join(root, "static/index.js"), "utf8");
+    const listeners = {};
+    let offset = 0;
+    const items = ["#first", "#last"].map((hash, index) => ({
+        hash,
+        setAttribute(key, value) { this[key] = value; },
+        removeAttribute(key) { delete this[key]; },
+        getBoundingClientRect: () => ({top: 1000 + index * 800 - offset, bottom: 1800 + index * 800 - offset}),
+    }));
+    const bar = {
+        classList: {add() {}},
+        toggleAttribute(key, value) { this[key] = value; },
+        querySelectorAll: () => items,
+        querySelector: () => ({scrollWidth: 480, clientWidth: 480}),
+    };
+    vm.runInNewContext(script, {
+        document: {
+            querySelector: (selector) => selector === ".navigation" ? bar : items.find(({hash}) => hash === selector),
+            querySelectorAll: () => [],
+            getElementById: () => ({getBoundingClientRect: () => ({top: Infinity})}),
+        },
+        window: {
+            location: new URL(siteRoot), innerHeight: 800,
+            addEventListener(name, listener) { listeners[name] = listener; },
+        },
+        getComputedStyle: () => ({scrollMarginTop: "64px"}),
+        IntersectionObserver: class {},
+    });
+    assert.equal(bar.inert, true);
+    for (const [scroll, current] of [[599, -1], [600, 0], [1736, 1], [2200, -1], [2199, 1], [600, 0], [599, -1]]) {
+        offset = scroll;
+        listeners.scroll();
+        assert.equal(bar.inert, current < 0);
+        assert.deepEqual(items.map((item) => item["aria-current"]), items.map((_, i) => i === current ? "location" : undefined));
+    }
+});
+
+test("the homepage preview includes the graph for each color scheme", () => {
+    const assets = path.join(root, "static");
+    const html = fs.readFileSync(path.join(assets, "feature0.html"), "utf8");
+    const graph = tags(html, "img").find(({class: name}) => name === "graph-image");
+    const dark = tags(html, "source").find(({media}) => media === "(prefers-color-scheme: dark)");
+    assert.ok(graph?.src && dark?.srcset);
+    assert.notEqual(graph.src, dark.srcset);
+    for (const image of [graph.src, dark.srcset]) {
+        assert.ok(fs.existsSync(path.resolve(assets, image)), image);
+    }
+});
+
 test("sitemap lists exactly the canonical pages", () => {
     const sitemap = fs.readFileSync(path.join(output, "sitemap.xml"), "utf8");
     const urls = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1]);
@@ -202,7 +371,19 @@ test("both homepages select matching screenshots and window controls", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
         const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image);
-        assert.equal(new Set(screenshots.map(({src}) => src)).size, 18);
+        assert.equal(new Set(screenshots.map(({src}) => src)).size, 20);
+        const themes = screenshots.filter(({src}) => /\/(?:home-img|theme-[\w-]+)\.png$/.test(src));
+        assert.deepEqual(themes.map(({alt, src}) => [alt, path.basename(src)]), [
+            ["Neo", "home-img.png"],
+            ["Dark+", "theme-dark-plus.png"],
+            [url === siteRoot ? "砚笺" : "YanJian", "theme-yanjian.png"],
+            ["Whisper", "theme-whisper.png"],
+            ["Savor", "theme-flower.png"],
+            ["Tsundoku", "theme-tsundoku.png"],
+            ["VSCode Lite Edit", "theme-vscode-lite-edit.png"],
+        ]);
+        const choices = tags(html, "button").filter((button) => button["data-theme"]);
+        assert.deepEqual(choices.map((button) => button["data-theme"]), themes.map(({src}) => path.basename(src, ".png")));
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
         for (const [platform, userAgent, folder] of [
             ["Win32", "Windows", ""], ["MacIntel", "Macintosh", "macos/"], ["Linux x86_64", "Linux", "linux/"],

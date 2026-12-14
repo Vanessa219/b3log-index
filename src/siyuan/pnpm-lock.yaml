@@ -11,6 +11,9 @@ importers:
       pug-plugin:
         specifier: ^2.5.1
         version: 2.5.1(enhanced-resolve@5.21.3)(pug@3.0.4)(webpack@5.106.2)
+      three:
+        specifier: 0.180.0
+        version: 0.180.0
       webpack:
         specifier: ^5.106.2
         version: 5.106.2(webpack-cli@4.9.2)
@@ -819,6 +822,9 @@ packages:
     resolution: {integrity: sha512-tPbLXTI6ohPASb/1YViL428oEHu6/qv1OxqYnfaonVCFHqx4+wCd95pHrQWsL5X4pl90CTyW9piSAsS2L0VoMw==}
     engines: {node: '>=10'}
     hasBin: true
+
+  three@0.180.0:
+    resolution: {integrity: sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w==}
 
   token-stream@1.0.0:
     resolution: {integrity: sha512-VSsyNPPW74RpHwR8Fc21uubwHY7wMDeJLys2IX5zJNih+OnAnaifKHo+1LHT7DAdloQ7apeaaWg8l7qnf/TnEg==}
@@ -1653,6 +1659,8 @@ snapshots:
       acorn: 8.16.0
       commander: 2.20.3
       source-map-support: 0.5.21
+
+  three@0.180.0: {}
 
   token-stream@1.0.0: {}
 

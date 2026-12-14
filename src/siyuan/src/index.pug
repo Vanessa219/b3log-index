@@ -4,6 +4,7 @@ block page
     - var pageKey = "index";
 
 block content
+  include layout/forest.pug
   main(class="home")
     div(class="home__panel wrapper")
       div(class="home__side")
@@ -41,7 +42,7 @@ block content
           )
             img(data-home-download-icon src="https://b3log.org/siyuan/static/logo-windows.svg" alt="Windows")
             span(class="home__download-card-content")
-              strong 立即下载思源笔记
+              strong 下载思源笔记
               small(data-home-download-platform) 适用于 Windows
           a(class="home__download-all" href="download.html") 查看全部下载
         script.
@@ -155,6 +156,7 @@ block content
         const siyuanShowcase = document.getElementById('siyuanShowcase')
         const isLocalPreview = window.location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(window.location.hostname)
         siyuanShowcase.src = (isLocalPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
+  div.forest-approach(hidden aria-hidden="true")
   div(class="wrapper")
     div(id="slogan" class="second__type")
     p(class="second__highlights") 所见所得&emsp;双链块引&emsp;加密同步&emsp;隐私优先
@@ -169,6 +171,7 @@ block content
       a(class="item" href="#feature4") 列表大纲
       a(class="item" href="#feature5") 隐私和同步
       a(href="download.html" class="navigation__download") 下载
+  +forestChapter(0)
   div(class="feature wrapper" id="feature1")
     div(class="fn__flex")
       div(class="feature__info")
@@ -204,6 +207,7 @@ block content
       div(class="feature__imgs fn__flex-1 animate__scale animate")
         img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-4.png" width="1480" height="946" alt="《战争与和平》全文的文档统计")
 
+  +forestChapter(1)
   div(class="feature feature--2 wrapper" id="feature2")
     div(class="fn__flex")
       div(class="feature__info")
@@ -220,7 +224,7 @@ block content
           | 通过有效的回顾所学内容，发现自己的进步和成就，进而增强
           em 自信和自我认同。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-4.png" width="1314" height="765" alt="复习闪卡并为记忆程度评分")
+        img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-4.png" width="1200" height="651" alt="复习闪卡并为记忆程度评分")
     div(class="feature__hr")
     div(class="fn__flex")
       div(class="feature__info")
@@ -253,6 +257,7 @@ block content
       div(class="feature__imgs fn__flex-1")
         img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-3.png" width="1004" height="614" alt="选中文本后打开 AI 菜单")
 
+  +forestChapter(2)
   div(class="feature wrapper" id="feature3")
     div(class="feature__heading")
       h2(class="feature__title")
@@ -262,16 +267,20 @@ block content
       div(class="feature__link is-current")
         h3(class="feature__desc") 文档页面也是块，降低心智负担。
           span(class="feature__primary") 所有内容都以块为基础存在，文档页面也不例外。块之间可以相互转换，拆分、重组和移动都不影响已有链接。
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-1.png" width="1540" height="962" alt="插入文档或内容块引用")
+        div(class="feature__img")
+          img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-1.png" width="1540" height="962" alt="插入文档或内容块引用")
       div(class="feature__link")
         h3(class="feature__desc") 反向链接体现双链价值。
           span(class="feature__primary") 通过反向链接的提及发现潜在的知识关联，将提及转换为链接来固化关联结构。反链面板支持过滤搜索，让知识的连接更简单和高效。
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-2.png" width="1580" height="960" alt="反向链接及引用上下文")
+        div(class="feature__img")
+          img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-2.png" width="1580" height="960" alt="反向链接及引用上下文")
       div(class="feature__link")
         h3(class="feature__desc") 探索链接关系图。
           span(class="feature__primary") 通过全局关系图鸟瞰知识结构分布，通过块级聚焦关系图专注知识链接路径。可视化知识的增长，闲暇之余观赏减压，赏心悦目。
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-3.png" width="1580" height="960" alt="文档的局部关系图")
+        div(class="feature__img")
+          img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-3.png" width="1580" height="960" alt="文档的局部关系图")
 
+  +forestChapter(3)
   div(class="feature feature--2 wrapper" id="feature4")
     div(class="feature__heading")
       h2(class="feature__title") 列表大纲
@@ -300,6 +309,7 @@ block content
       div(class="feature__imgs fn__flex-1 animate__scale animate")
         img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-3.png" width="1360" height="1010" alt="在列表条目下记录段落和代码")
 
+  +forestChapter(4)
   div(id="feature5" class="feature feature--privacy wrapper")
     div(class="feature__hr")
     div(class="fn__flex")
@@ -360,3 +370,4 @@ block content
           | 通过 Docker 镜像将思源部署在服务器上来搭建自己的云端笔记，通过锁屏密码控制访问权限，方便多人协作。
       div(class="feature__imgs fn__flex-1")
         img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-3.svg" width="916" height="762")
+  +forestScene()

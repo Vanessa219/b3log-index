@@ -20,8 +20,8 @@ const type = () => {
       'Immerse yourself in content ideas while writing',
       'Touch a clear vein of inspiration and thought',
       'Build knowledge fragments into a structured system',
-      'Find those consonants buried deep in memory',
-      'SiYuan has a cloud, and you can communicate with your heart',
+      'Rediscover sparks of insight tucked away in memory',
+      'With SiYuan Cloud, your notes go where you go',
     ]
   }
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -258,7 +258,8 @@ const getStaticAssetPrefix = () => {
     }
   }
 
-  if (!document.querySelector('.navigation')) {
+  const bar = document.querySelector(".navigation");
+  if (!bar) {
     return
   }
 
@@ -279,8 +280,8 @@ const getStaticAssetPrefix = () => {
     observer.observe(item)
   })
 
-  const items = Array.from(document.querySelectorAll(".navigation .item"));
-  const navigation = document.querySelector(".navigation__warp");
+  const items = Array.from(bar.querySelectorAll(".item"));
+  const navigation = bar.querySelector(".navigation__warp");
   const sections = items.map((item) => document.querySelector(item.hash));
   const links = Array.from(document.querySelectorAll(".feature__link"));
   const captions = links.map((link) => link.querySelector(".feature__desc"));
@@ -290,10 +291,18 @@ const getStaticAssetPrefix = () => {
   let typing = false;
 
   initThemeGallery();
+  bar.classList.add("is-floating");
   const updateHome = () => {
+    // 功能卡片进入视口中部后再显示导航，林间开场和湖面留给画面。
+    const midpoint = window.innerHeight / 2;
+    const showBar = sections[0].getBoundingClientRect().top <= midpoint &&
+      sections[sections.length - 1].getBoundingClientRect().bottom > midpoint;
     const threshold = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 1;
-    const current = sections.findLastIndex((section) => section.getBoundingClientRect().top <= threshold);
-    const link = captions.findLastIndex((caption) => caption.getBoundingClientRect().top <= window.innerHeight / 2);
+    const current = showBar
+      ? Math.max(0, sections.findLastIndex((section) => section.getBoundingClientRect().top <= threshold))
+      : -1;
+    const link = captions.findLastIndex((caption) => caption.getBoundingClientRect().top <= midpoint);
+    bar.toggleAttribute("inert", !showBar);
     if (current !== activeSection) {
       items[activeSection]?.removeAttribute("aria-current");
       const item = items[current];

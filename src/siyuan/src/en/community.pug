@@ -4,23 +4,4 @@ block page
     - var pageKey = "en/community";
 
 block content
-    main(class="page wrapper")
-        h2(class="page__title") Community
-        div(class="resources resources--community")
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="")
-                    h3 LiuYun
-                a(class="download__link" href="https://liuyun.io" target="_blank") User forum
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-github.svg" alt="")
-                    h3 GitHub
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="nofollow") SiYuan Repo
-                a(class="download__link" href="https://github.com/siyuan-note/bazaar" target="_blank" rel="nofollow") Marketplace Repo
-                a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow") Roadmap
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-x.svg" alt="")
-                    h3 X
-                a(class="download__link" href="https://x.com/b3logos" target="_blank" rel="nofollow") @b3logos - X
+    include ../layout/community.pug

@@ -21,7 +21,7 @@
     "language": "zh",
     "alternate": "en/community",
     "title": "思源笔记社区 - 交流、贡献与路线图",
-    "description": "访问思源笔记社区、开源仓库、集市和路线图，交流使用经验，反馈问题，参与项目贡献"
+    "description": "在用户论坛交流思源笔记使用经验，查看开源仓库、集市和路线图，关注思源笔记的社交媒体账号"
   },
   "sponsor": {
     "language": "zh",
@@ -68,7 +68,7 @@
     "language": "en",
     "alternate": "community",
     "title": "SiYuan Community - Discussion, Contributions, and Roadmap",
-    "description": "Find SiYuan's community, open-source repositories, marketplace, and roadmap to share ideas, report issues, and contribute"
+    "description": "Join the user forum, explore SiYuan's repositories and roadmap, and follow SiYuan on social media"
   },
   "en/sponsor": {
     "language": "en",

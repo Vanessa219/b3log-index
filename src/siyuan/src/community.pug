@@ -4,23 +4,4 @@ block page
     - var pageKey = "community";
 
 block content
-    main(class="page wrapper")
-        h2(class="page__title") 社区
-        div(class="resources resources--community")
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="")
-                    h3 链滴
-                a(class="download__link" href="https://ld246.com/tag/siyuan" target="_blank") 用户论坛
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-github.svg" alt="")
-                    h3 GitHub
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="nofollow") SiYuan 仓库
-                a(class="download__link" href="https://github.com/siyuan-note/bazaar" target="_blank" rel="nofollow") 集市仓库
-                a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow") 路线图
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-weibo.svg" alt="")
-                    h3 微博
-                a(class="download__link" href="https://weibo.com/u/2778228501" target="_blank" rel="nofollow") B3log开源社区
+    include layout/community.pug

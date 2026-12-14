@@ -1,0 +1,38 @@
+- const forestEnglish = page.language === "en"
+-
+    const forestChapters = forestEnglish ? [
+        "Capture a passing thought",
+        "Find something new in an old note",
+        "Follow one idea to the next",
+        "Fold the details to see the outline",
+        "Your notes stay in your hands"
+    ] : [
+        "记下此刻的灵感",
+        "重读旧笔记，遇见新想法",
+        "从一个想法，走到另一个",
+        "收起细节，脉络渐清",
+        "把记忆留在自己手里"
+    ];
+mixin forestChapter(index)
+    section.forest-chapter(hidden data-chapter=index)
+        h2= forestChapters[index]
+mixin forestScene()
+    div.forest-chapter(hidden data-chapter="5" aria-hidden="true")
+    canvas.forest-scene(hidden aria-hidden="true")
+    button.forest-motion(hidden type="button" data-pause=forestEnglish ? "Pause background animation" : "暂停背景动画" data-play=forestEnglish ? "Play background animation" : "播放背景动画")
+        svg(width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true")
+            path.forest-pause(d="M5 4h3v12H5zm7 0h3v12h-3z")
+            path.forest-play(d="M5 3l12 7-12 7z")
+    script.
+        (() => {
+            const root = new URL(".", document.querySelector("link[rel=stylesheet][href*='base.css']").href);
+            const css = document.createElement("link");
+            css.rel = "stylesheet";
+            css.href = new URL("forest.css", root);
+            css.addEventListener("load", () => {
+                const script = document.createElement("script");
+                script.src = new URL("forest.js", root);
+                document.head.appendChild(script);
+            }, {once: true});
+            document.head.appendChild(css);
+        })();

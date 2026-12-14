@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <title>SiYuan Interactive Showcase</title>
     <script>
+        document.documentElement.toggleAttribute("data-embedded", window.self !== window.top);
         const platform = new URLSearchParams(location.search).get("platform");
         document.documentElement.dataset.platform = platform || (/Mac|iPhone|iPad/.test(navigator.platform) ? "macos" :
             /Linux/.test(navigator.platform) ? "linux" : "windows");
@@ -17,15 +18,17 @@
             --editor-bg: #ffffff;
             --surface: #f5f6f8;
             --surface-hover: rgb(40 55 80 / 6%);
-            --surface-selected: rgb(53 117 240 / 12%);
+            --surface-selected: rgb(66 107 188 / 12%);
+            --tab-border: rgb(66 107 188 / 38%);
+            --toolbar-hover: rgb(255 255 255 / 68%);
+            --focus: rgb(66 107 188 / 80%);
             --border: #e0e4ea;
             --border-strong: #c8ccd6;
             --text: #222222;
             --text-soft: #59616d;
             --text-soft-light: #69717e;
             --text-faint: #69717e;
-            --primary: #3575f0;
-            --primary-text: #2156b5;
+            --primary-text: #355b9f;
             --toolbar: #606a78;
             --block-ref-color: #7750c9;
             --link-color: #2966c2;
@@ -37,7 +40,8 @@
             --phone-border: #42454a;
             --phone-text: #dadada;
             --phone-soft: #abb1ba;
-            --radius-sm: 6px;
+            --layout-space: 4px;
+            --toolbar-height: 42px;
             --radius: 6px;
             --radius-large: 12px;
             --shadow-window: 0 0 0 1px rgb(40 55 80 / 10%), 0 8px 24px rgb(40 55 80 / 12%);
@@ -76,10 +80,8 @@
         }
 
         button:focus-visible {
-            box-shadow: 0 0 0 2px var(--editor-bg), 0 0 0 4px var(--primary);
-            outline: none;
-            position: relative;
-            z-index: 4;
+            outline: 2px solid var(--focus);
+            outline-offset: -2px;
         }
 
         .icon-sprite {
@@ -98,6 +100,7 @@
         }
 
         .siyuan-showcase {
+            --phone-width: min(20.5%, 286px);
             height: calc(100vh - 52px);
             max-width: 1800px;
             position: relative;
@@ -105,8 +108,9 @@
         }
 
         .desktop-window {
+            --preview-scale: .8;
             background: var(--app-bg);
-            border: 1px solid rgb(255 255 255 / 72%);
+            border: 1px solid var(--window-border, rgb(255 255 255 / 72%));
             border-radius: var(--radius-large);
             box-shadow: var(--shadow-window);
             height: 94%;
@@ -114,7 +118,9 @@
             overflow: hidden;
             position: absolute;
             top: 0;
-            width: 94%;
+            /* 手机只压住窗口右侧的一小段，留出关系图的主要节点。 */
+            width: calc(100% - var(--phone-width) + 78px / var(--preview-scale));
+            zoom: var(--preview-scale);
         }
 
         .titlebar {
@@ -201,7 +207,7 @@
         .rail-button,
         .phone-button {
             align-items: center;
-            border-radius: var(--radius-sm);
+            border-radius: var(--radius);
             color: var(--text-soft);
             display: inline-flex;
             justify-content: center;
@@ -226,9 +232,12 @@
         }
 
         .titlebar-button:hover,
-        .tool-button:hover,
         .rail-button:hover {
-            background: rgb(0 0 0 / 6%);
+            background: var(--toolbar-hover);
+        }
+
+        .tool-button:hover {
+            background: var(--surface-hover);
             color: var(--text);
         }
 
@@ -292,7 +301,7 @@
 
         .workspace {
             display: grid;
-            grid-template-columns: 42px 22% minmax(0, 1fr) 22% 42px;
+            grid-template-columns: 42px 20% minmax(0, 1fr) 20% 42px;
             grid-template-rows: minmax(0, 1fr);
             height: calc(100% - 38px);
             min-height: 0;
@@ -348,7 +357,9 @@
             width: 17.5px;
         }
 
-        .rail-button[aria-pressed="true"] {
+        .titlebar-button[aria-pressed="true"],
+        .rail-button[aria-pressed="true"],
+        .tool-button[aria-pressed="true"] {
             background: var(--surface-selected);
             color: var(--primary-text);
         }
@@ -358,7 +369,7 @@
             border-right: 0;
             display: grid;
             grid-template-rows: minmax(0, 2fr) minmax(150px, .58fr);
-            margin-right: 4px;
+            margin-right: var(--layout-space);
             min-height: 0;
         }
 
@@ -411,17 +422,12 @@
             width: 16px;
         }
 
-        .tool-button[aria-pressed="true"] {
-            background: var(--surface-selected);
-            color: var(--primary);
-        }
-
         .documents-scroll,
         .outline-list,
         .context-scroll {
             min-height: 0;
             overflow: auto;
-            scrollbar-color: rgb(0 0 0 / 20%) transparent;
+            scrollbar-color: var(--scroll-thumb, rgb(0 0 0 / 20%)) transparent;
             scrollbar-width: thin;
         }
 
@@ -623,10 +629,6 @@
             padding: 0 8px;
         }
 
-        .outline-text--marked {
-            background: #e1e2e4;
-        }
-
         .outline-button:hover {
             background: var(--surface-hover);
             color: var(--text);
@@ -647,7 +649,7 @@
         .editor-shell {
             background: var(--editor-bg);
             display: grid;
-            grid-template-rows: 42px 38px minmax(0, 1fr);
+            grid-template-rows: var(--toolbar-height) var(--toolbar-height) minmax(0, 1fr);
             min-height: 0;
             min-width: 0;
         }
@@ -655,6 +657,7 @@
         .tabs {
             align-items: center;
             border-bottom: 1px solid var(--border);
+            container: tabs / inline-size;
             display: flex;
             min-width: 0;
             padding: 0 8px;
@@ -694,24 +697,54 @@
         }
 
         .tab-button:hover {
-            background: rgb(255 255 255 / 72%);
-            box-shadow: 0 0 0 1px rgb(95 99 104 / 14%) inset;
+            background: var(--surface);
             color: var(--text);
         }
 
         .tab-button[aria-selected="true"] {
             background: var(--surface-selected);
-            box-shadow: 0 0 0 1px rgb(53 117 240 / 38%) inset;
+            box-shadow: 0 0 0 1px var(--tab-border) inset;
             color: var(--text);
         }
 
-        .tab-button[aria-selected="true"]:hover {
-            background: #dce7ff;
-            box-shadow: 0 0 0 1px rgb(53 117 240 / 48%) inset;
+        /* 演示中的长标题沿用桌面端的伸缩范围，短标题保留自然宽度。 */
+        .tab-button[data-document="navigate"] {
+            flex-shrink: 1;
+            min-width: 186px;
+            max-width: 220px;
         }
 
-        .tab-button[aria-selected="true"]::after {
-            display: none;
+        .tab-button[data-document="navigate"] .tab-label {
+            text-overflow: clip;
+            mask-image: linear-gradient(to left, transparent 6px, #000 18px);
+        }
+
+        .tab-spacer {
+            flex: 1;
+            min-width: 4px;
+        }
+
+        /* 窗口按钮和系统字体所占的宽度不同。先收窄页签间距，再隐藏非当前页签。 */
+        @container tabs (max-width: 606px) {
+            .tab-button {
+                margin-inline: 2px;
+            }
+
+            .tab-spacer {
+                min-width: 0;
+            }
+        }
+
+        @container tabs (max-width: 584px) {
+            .tab-button[data-document="navigate"]:not([aria-selected="true"]) {
+                display: none;
+            }
+        }
+
+        @container tabs (max-width: 396px) {
+            .tab-button:not([aria-selected="true"]) {
+                display: none;
+            }
         }
 
         .tab-icon {
@@ -741,15 +774,12 @@
         .tab-close .ui-icon {
             height: 14px;
             width: 14px;
+            opacity: 0;
         }
 
-        .tab-button:hover .tab-close {
-            color: var(--text);
-        }
-
-        .tab-spacer {
-            flex: 1;
-            min-width: 4px;
+        .tab-button:hover .tab-close .ui-icon,
+        .tab-button[aria-selected="true"] .tab-close .ui-icon {
+            opacity: .68;
         }
 
         .tab-bar-button {
@@ -767,7 +797,7 @@
         }
 
         .tab-bar-button:hover {
-            background: rgb(255 255 255 / 72%);
+            background: var(--surface-hover);
             color: var(--text);
         }
 
@@ -785,9 +815,9 @@
             color: var(--text-soft);
             display: flex;
             font-size: 12px;
-            gap: 6px;
+            gap: 4px;
             min-width: 0;
-            padding: 0 10px;
+            padding: 0 8px;
         }
 
         .breadcrumb {
@@ -808,20 +838,22 @@
         }
 
         .editor-scroll {
+            container: editor / inline-size;
             border-radius: 0 0 var(--radius-large) var(--radius-large);
             min-height: 0;
             overflow: auto;
             scroll-behavior: smooth;
-            scrollbar-color: #d0d2d7 transparent;
+            scrollbar-color: var(--scroll-thumb, #d0d2d7) transparent;
             scrollbar-width: thin;
             overflow-x: hidden;
         }
 
         .document-content {
+            --doc-gutter: clamp(24px, 5.5cqw, 36px);
             margin: 0;
             max-width: none;
             min-height: 100%;
-            padding: 8px 34px 527px;
+            padding: 8px var(--doc-gutter) 70vh;
         }
 
         .document-content.is-entering {
@@ -829,10 +861,9 @@
         }
 
         .doc-cover {
-            aspect-ratio: 3 / 1;
-            margin: -8px -34px 0;
+            height: clamp(128px, 26vh, 234px);
+            margin: -8px calc(-1 * var(--doc-gutter)) 0;
             overflow: hidden;
-            width: calc(100% + 68px);
         }
 
         .doc-cover img {
@@ -843,10 +874,7 @@
         }
 
         .document-content.has-cover .doc-emoji {
-            font-size: 60px;
-            height: 70px;
-            line-height: 70px;
-            margin: -35px 0 20px -6px;
+            margin-top: -.6em;
             position: relative;
             z-index: 1;
         }
@@ -864,19 +892,40 @@
         }
 
         .doc-emoji {
-            font-size: 68px;
-            height: 80px;
-            line-height: 80px;
-            margin: 0 0 52px;
+            /* 侧栏收起会拓宽文档，短窗口仍按题图高度约束图标大小。 */
+            font-size: clamp(38px, min(9cqw, 6.8vh), 46px);
+            font-variant-emoji: emoji;
+            line-height: 1.2;
+            margin-bottom: clamp(24px, 5.5cqw, 32px);
+            text-align: center;
+            width: 1.2em;
         }
 
         .doc-title {
-            color: #222222;
-            font-size: 32px;
+            color: var(--text);
+            font-size: clamp(28px, 6cqw, 32px);
             font-weight: 700;
             letter-spacing: 0;
-            line-height: 52px;
+            line-height: 1.57;
             margin: 0 0 18px;
+        }
+
+        .doc-title-line {
+            align-items: flex-start;
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+        }
+
+        .doc-ref-count {
+            background: var(--surface);
+            border-radius: var(--radius);
+            color: var(--text-soft);
+            display: block;
+            font-size: 12px;
+            line-height: 16px;
+            padding: 0 4px;
+            width: fit-content;
         }
 
         .doc-intro {
@@ -934,7 +983,7 @@
         }
 
         .guide-section h2 {
-            color: #292a2e;
+            color: var(--title-text, #292a2e);
             font-size: 24.8px;
             font-weight: 600;
             line-height: 1.35;
@@ -942,7 +991,7 @@
         }
 
         .guide-section h3 {
-            color: #292a2e;
+            color: var(--title-text, #292a2e);
             font-size: 18px;
             font-weight: 600;
             line-height: 1.4;
@@ -1055,7 +1104,7 @@
         }
 
         .doc-section h2 {
-            color: #292a2e;
+            color: var(--title-text, #292a2e);
             font-size: 22px;
             line-height: 1.3;
             margin: 0 0 14px;
@@ -1087,6 +1136,7 @@
             font-size: 80%;
             font-weight: normal;
             font-variant-emoji: text;
+            white-space: nowrap;
             line-height: 1;
             color: var(--text-soft);
             vertical-align: middle;
@@ -1122,7 +1172,7 @@
 
         .statusbar-button {
             align-items: center;
-            border-radius: var(--radius-sm);
+            border-radius: var(--radius);
             color: var(--text-soft-light);
             display: inline-flex;
             height: 22px;
@@ -1132,7 +1182,7 @@
         }
 
         .statusbar-button:hover {
-            background: rgb(255 255 255 / 68%);
+            background: var(--toolbar-hover);
             color: var(--text);
         }
 
@@ -1169,16 +1219,17 @@
         .context-panel {
             background: var(--panel-bg);
             border-left: 0;
+            container: references / inline-size;
             display: grid;
             grid-template-rows: minmax(230px, 0.68fr) minmax(200px, 1fr);
-            margin-left: 4px;
+            margin-left: var(--layout-space);
             min-height: 0;
         }
 
         .graph-panel {
             border-bottom: 1px solid var(--border);
             display: grid;
-            grid-template-rows: 42px minmax(0, 1fr);
+            grid-template-rows: var(--toolbar-height) minmax(0, 1fr);
             min-height: 0;
         }
 
@@ -1212,7 +1263,6 @@
 
         .reference-panel-heading .panel-heading-actions {
             gap: 0;
-            opacity: 1;
         }
 
         .reference-panel-heading .tool-button,
@@ -1221,7 +1271,11 @@
         }
 
         .reference-heading--mentions {
-            margin-top: 70px;
+            margin-top: 12px;
+        }
+
+        .reference-heading:not(:hover):not(:focus-within) .tool-button {
+            opacity: 0;
         }
 
         .reference-heading-title {
@@ -1233,11 +1287,38 @@
         }
 
         .reference-count {
-            color: var(--text-faint);
+            background: var(--surface-hover);
+            border-radius: var(--radius);
+            color: var(--text-soft);
+            display: inline-block;
+            font-size: 11px;
             font-weight: 400;
-            min-width: 24px;
-            padding-left: 4px;
+            line-height: 16px;
+            min-width: 16px;
+            padding: 0 4px;
             text-align: center;
+            vertical-align: middle;
+        }
+
+        .context-panel .panel-heading > span:first-child,
+        .reference-heading-title {
+            flex: none;
+            white-space: nowrap;
+        }
+
+        @container references (max-width: 278px) {
+            .reference-panel-heading .tool-button:nth-child(n+4):nth-child(-n+5),
+            .reference-heading .tool-button:nth-of-type(3),
+            .reference-heading .tool-button:nth-of-type(4) {
+                display: none;
+            }
+        }
+
+        @container references (max-width: 229px) {
+            .reference-panel-heading .tool-button:nth-child(-n+2),
+            .reference-heading .tool-button:nth-of-type(2) {
+                display: none;
+            }
         }
 
         .reference-tree {
@@ -1334,7 +1415,7 @@
 
         .reference-indicator {
             align-items: center;
-            background: #ededee;
+            background: var(--surface-mark, #ededee);
             border-radius: 6px;
             color: var(--text-soft);
             display: inline-flex;
@@ -1361,6 +1442,7 @@
         }
 
         .phone-window {
+            --focus: rgb(137 174 239 / 80%);
             background: var(--phone-bg);
             border: 1px solid var(--phone-border);
             border-radius: 28px;
@@ -1368,22 +1450,24 @@
             box-shadow: var(--shadow-window);
             color: var(--phone-text);
             display: grid;
-            grid-template-rows: 36px 42px minmax(0, 1fr);
+            container: handset / inline-size;
+            grid-template-rows: auto auto minmax(0, 1fr);
             height: 78%;
             overflow: hidden;
             position: absolute;
             right: 0;
-            width: 22%;
+            width: var(--phone-width);
             z-index: 8;
         }
 
         .phone-status {
             align-items: center;
             display: flex;
-            font-size: 11px;
+            font-size: clamp(10px, 3.9cqw, 13px);
             font-weight: 620;
+            height: clamp(25px, 11cqw, 36px);
             justify-content: space-between;
-            padding: 0 16px;
+            padding: 0 6cqw;
         }
 
         .phone-indicators {
@@ -1462,14 +1546,20 @@
             align-items: center;
             border-bottom: 1px solid var(--phone-border);
             display: grid;
-            grid-template-columns: 30px minmax(0, 1fr) 30px;
-            padding: 0 10px;
+            grid-template-columns: 10cqw minmax(0, 1fr) 10cqw;
+            height: max(34px, 13.33cqw);
+            padding: 0 2.78cqw;
         }
 
         .phone-button {
             color: var(--phone-soft);
-            height: 28px;
-            width: 28px;
+            height: max(28px, 10cqw);
+            width: 10cqw;
+        }
+
+        .phone-button .ui-icon {
+            height: max(13px, 5cqw);
+            width: max(13px, 5cqw);
         }
 
         .phone-button:hover {
@@ -1477,11 +1567,16 @@
             color: var(--phone-text);
         }
 
+        .phone-button[aria-pressed="true"] {
+            background: rgb(80 116 192 / 26%);
+            color: #a0bff2;
+        }
+
         .phone-title {
-            color: #c9c9cf;
-            font-size: 11px;
+            color: var(--phone-text);
+            font-size: max(12px, 4.72cqw);
             overflow: hidden;
-            padding: 0 5px;
+            padding: 0 3.89cqw;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
@@ -1489,8 +1584,78 @@
         .phone-scroll {
             min-height: 0;
             overflow: auto;
-            scrollbar-color: #4a4a4f transparent;
-            scrollbar-width: thin;
+            scrollbar-width: none;
+        }
+
+        /* 默认移动端底栏以 360px 屏宽下的 48px 按钮为基准。 */
+        .phone-bottom {
+            position: absolute;
+            inset: auto 0 8.89cqw;
+            margin: auto;
+            width: 80cqw;
+            height: 13.33cqw;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            place-items: center;
+            color: var(--phone-soft);
+            background: var(--phone-bg);
+            border: .5px solid var(--phone-border);
+            box-shadow: inset 0 .5px .5px .5px rgb(255 255 255 / 12%), 0 3px 8px rgb(0 0 0 / 30%);
+            border-radius: 7cqw;
+            pointer-events: none;
+            transition: opacity .18s, transform .18s;
+        }
+
+        .phone-bottom .ui-icon {
+            width: 5.55cqw;
+            height: 5.55cqw;
+        }
+
+        .phone-bottom svg:first-child {
+            transform: rotate(180deg);
+        }
+
+        .phone-bottom svg:nth-child(2) {
+            opacity: .38;
+        }
+
+        .phone-bottom span {
+            border: 1px solid currentColor;
+            border-radius: 1.11cqw;
+            font-size: max(7px, 2.78cqw);
+            line-height: 1;
+            display: grid;
+            place-items: center;
+        }
+
+        .phone-bottom span,
+        .phone-bottom .ui-icon:last-child {
+            width: 5cqw;
+            height: 5cqw;
+        }
+
+        .phone-scroll.is-reading + .phone-bottom {
+            opacity: 0;
+            transform: translateY(100%);
+        }
+
+        /* 预览静止时收在完整的一行，阅读时退去底栏，正文仍可滚到底。 */
+        .phone-scroll:not(.is-reading) {
+            --edge: calc(100% - var(--bottom-gap, 26cqw));
+            mask-image: linear-gradient(#000 calc(var(--edge) - 2cqw), transparent var(--edge));
+        }
+
+        /* 首页滚动经过演示窗口时继续浏览页面，点击或键盘进入演示后再滚动笔记。 */
+        [data-embedded]:not(:focus-within) .documents-scroll,
+        [data-embedded]:not(:focus-within) .outline-list,
+        [data-embedded]:not(:focus-within) .context-scroll,
+        [data-embedded]:not(:focus-within) .editor-scroll,
+        [data-embedded]:not(:focus-within) .phone-scroll {
+            overflow-y: hidden;
+        }
+
+        [data-embedded] .editor-scroll {
+            scrollbar-gutter: stable;
         }
 
         .phone-document {
@@ -1501,21 +1666,24 @@
             --surface: var(--phone-surface);
             --text-soft: var(--phone-soft);
             --kbd-border: rgb(230 230 230 / 10%);
-            padding: 5px 18px 52px;
+            --phone-gutter: 7.22cqw;
+            --phone-font: clamp(11px, 4.45cqw, 16px);
+            font-size: var(--phone-font);
+            padding: 0 var(--phone-gutter) 52px;
         }
 
         .phone-document-toolbar {
             align-items: center;
             display: flex;
             justify-content: space-between;
-            margin-bottom: 22px;
+            height: max(30px, 11.67cqw);
+            margin: 0 -5cqw 2.22cqw;
         }
 
         .phone-cover {
-            aspect-ratio: 3 / 1;
-            margin: 0 -18px;
+            height: min(55.56cqw, 24vh);
+            margin: 0 calc(-1 * var(--phone-gutter));
             overflow: hidden;
-            width: calc(100% + 36px);
         }
 
         .phone-cover img {
@@ -1530,24 +1698,85 @@
         }
 
         .phone-document.has-cover .phone-emoji {
-            margin: -28px 0 20px 8px;
+            margin-top: -.6em;
             position: relative;
             z-index: 1;
         }
 
+        /* 以 360px 屏宽为基准，保留 36px 触摸区，只有中间 24px 的标签着色。 */
         .phone-breadcrumb {
-            background: var(--phone-surface);
-            border-radius: 5px;
-            color: var(--phone-soft);
+            align-items: center;
             display: inline-flex;
-            font-size: 8px;
-            padding: 3px 5px;
+            min-height: max(22px, 10cqw);
+            min-width: 0;
+        }
+
+        .phone-breadcrumb span {
+            background: rgb(222 231 245 / 8%);
+            border-radius: 1.67cqw;
+            font-size: max(8px, 3.33cqw);
+            line-height: max(16px, 6.67cqw);
+            overflow: hidden;
+            padding: 0 1.11cqw;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .phone-breadcrumb[aria-expanded="true"] span {
+            background: rgb(80 116 192 / 26%);
+            color: #a0bff2;
+        }
+
+        .phone-path {
+            background: var(--phone-surface);
+            border-radius: 4cqw 4cqw 0 0;
+            bottom: 0;
+            box-shadow: 0 -6px 24px rgb(0 0 0 / 22%);
+            left: 0;
+            padding: 1.67cqw 4cqw 7cqw;
+            position: absolute;
+            right: 0;
+            z-index: 2;
+        }
+
+        .phone-path::before {
+            background: var(--phone-soft);
+            border-radius: 1cqw;
+            content: "";
+            display: block;
+            height: 1.11cqw;
+            margin: 0 auto 4cqw;
+            opacity: .5;
+            width: 9cqw;
+        }
+
+        .phone-path button {
+            align-items: center;
+            background: var(--phone-bg);
+            border-radius: 3cqw;
+            color: #a0bff2;
+            display: flex;
+            font-size: 4.45cqw;
+            gap: 3.33cqw;
+            line-height: 1.5;
+            min-height: 12cqw;
+            overflow-wrap: anywhere;
+            padding: 2.22cqw 3.33cqw;
+            text-align: left;
+            width: 100%;
+        }
+
+        .phone-path .ui-icon {
+            color: var(--phone-soft);
+            flex: none;
+            width: 1em;
+            height: 1em;
         }
 
         .phone-document-actions {
             align-items: center;
             display: flex;
-            gap: 5px;
+            flex: none;
         }
 
         .phone-doc-tool {
@@ -1555,9 +1784,9 @@
             border-radius: var(--radius);
             color: var(--phone-soft);
             display: inline-flex;
-            height: 26px;
+            height: max(26px, 10cqw);
             justify-content: center;
-            width: 26px;
+            width: max(22px, 10cqw);
         }
 
         .phone-doc-tool:hover {
@@ -1566,29 +1795,41 @@
         }
 
         .phone-doc-tool .ui-icon {
-            height: 16px;
-            width: 16px;
+            height: max(12px, 4.45cqw);
+            width: max(12px, 4.45cqw);
         }
 
         .phone-emoji {
-            font-size: 52px;
-            line-height: 1;
-            margin: 0 0 20px 8px;
+            font-size: clamp(32px, 15.5cqw, 44px);
+            line-height: 1.2;
+            font-variant-emoji: emoji;
+            width: 1.2em;
+            text-align: center;
+            margin: 0 0 2.22cqw;
         }
 
         .phone-meta-actions {
             align-items: center;
             display: flex;
-            gap: 18px;
-            margin: 0 0 26px 8px;
+            gap: 4.44cqw;
+            margin: 0 0 4.45cqw 1.66cqw;
+        }
+
+        .phone-document .doc-ref-count {
+            border-radius: 1.67cqw;
+            font-size: max(8px, 3.33cqw);
+            line-height: max(10px, 4.45cqw);
+            margin: 0 calc(-1 * var(--phone-gutter)) 2.78cqw auto;
+            padding: 0 1.11cqw;
         }
 
         .phone-meta-button {
             align-items: center;
             color: var(--phone-soft);
             display: inline-flex;
-            font-size: 11px;
-            gap: 5px;
+            font-size: max(10px, 3.89cqw);
+            gap: 1.11cqw;
+            min-height: 6cqw;
         }
 
         .phone-meta-button:hover {
@@ -1596,8 +1837,8 @@
         }
 
         .phone-meta-button .ui-icon {
-            height: 16px;
-            width: 16px;
+            height: 1.08em;
+            width: 1.08em;
         }
 
         .phone-document h1 {
@@ -1607,28 +1848,28 @@
         }
 
         .phone-callout {
-            border-left: 3px solid var(--green);
-            margin-bottom: 22px;
-            padding-left: 10px;
+            border-left: max(3px, 1.11cqw) solid var(--green);
+            margin-bottom: 1em;
+            padding: .25em .25em .25em .6em;
         }
 
         .phone-callout strong {
             color: var(--green);
             display: block;
-            font-size: 12px;
-            margin-bottom: 7px;
+            font-size: 1em;
+            font-weight: 500;
+            line-height: 1.625;
+            margin-bottom: .4em;
         }
 
         .phone-callout p,
         .phone-section p,
         .phone-section li {
-            font-size: 10px;
-            line-height: 1.55;
+            font-size: 1em;
+            line-height: 1.625;
         }
 
         .phone-callout p {
-            font-size: 12px;
-            line-height: 1.7;
             margin: 0;
         }
 
@@ -1636,20 +1877,15 @@
             margin-top: 23px;
         }
 
-        .phone-section h2 {
-            font-size: 17px;
-            line-height: 1.3;
-            margin: 0 0 10px;
-        }
-
         .phone-section p {
             margin: 0 0 7px;
         }
 
         .phone-section ul,
-        .phone-section ol {
+        .phone-section ol,
+        .phone-document .guide-section ul {
             margin: 5px 0 0;
-            padding-left: 17px;
+            padding-left: 2.125em;
         }
 
         .phone-document .guide-grid {
@@ -1663,33 +1899,33 @@
         }
 
         .phone-document .guide-section {
-            margin-top: 23px;
+            margin-top: 1.18em;
         }
 
+        .phone-section h2,
         .phone-document .guide-section h2 {
             color: var(--phone-text);
-            font-size: 17px;
+            font-size: 1.55em;
             line-height: 1.3;
-            margin: 0 0 10px;
+            margin: 0 0 1em;
         }
 
         .phone-document .guide-section h3 {
             color: var(--phone-text);
-            font-size: 15px;
-            margin: 15px 0 7px;
+            font-size: 1.23em;
+            margin: 1em 0 .45em;
         }
 
         .phone-document .guide-section p,
         .phone-document .guide-section li,
         .phone-document .guide-summary,
         .phone-document .guide-intro {
-            font-size: 12px;
-            line-height: 1.7;
+            font-size: var(--phone-font);
+            line-height: 1.625;
         }
 
-        .phone-document .guide-section ul {
-            margin: 5px 0 0;
-            padding-left: 17px;
+        .phone-document .guide-intro {
+            margin: 0;
         }
 
         .phone-document .guide-heading-note {
@@ -1703,15 +1939,16 @@
         }
 
         .desktop-window.is-top-fused {
+            /* SiYuan 工作空间名对应客户端默认的紫色高光。 */
             background:
-                radial-gradient(ellipse 45% 20% at 0 0, rgb(53 117 240 / 12%), transparent 100%),
+                radial-gradient(ellipse 45% 20% at 0 0, hsl(280 85% 48% / 12%), transparent 100%),
                 var(--app-bg);
         }
 
         .desktop-window.is-top-fused .titlebar {
             background: transparent;
             border-bottom: 0;
-            height: 42px;
+            height: var(--toolbar-height);
             inset: 0 0 auto;
             pointer-events: none;
             position: absolute;
@@ -1719,13 +1956,8 @@
             z-index: 5;
         }
 
-        .desktop-window.is-top-fused .titlebar-actions,
         .desktop-window.is-top-fused .titlebar button {
             pointer-events: auto;
-        }
-
-        .desktop-window.is-top-fused .titlebar-button:hover {
-            background: rgb(255 255 255 / 68%);
         }
 
         .desktop-window.is-top-fused .window-title {
@@ -1746,7 +1978,7 @@
         .desktop-window.is-top-fused .left-panel,
         .desktop-window.is-top-fused .context-panel,
         .desktop-window.is-top-fused .right-rail {
-            margin-top: 42px;
+            margin-top: var(--toolbar-height);
         }
 
         .desktop-window.is-top-fused .app-rail,
@@ -1762,7 +1994,7 @@
 
         .desktop-window.is-top-fused .editor-shell {
             background: transparent;
-            grid-template-rows: 42px 38px minmax(0, 1fr);
+            grid-template-rows: var(--toolbar-height) var(--toolbar-height) minmax(0, 1fr);
         }
 
         .desktop-window.is-top-fused .tabs {
@@ -1781,6 +2013,47 @@
             border-radius: var(--radius-large) var(--radius-large) 0 0;
         }
 
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --app-bg: #2b2e33;
+                --panel-bg: #242426;
+                --editor-bg: var(--phone-bg);
+                --surface: var(--phone-surface);
+                --surface-hover: rgb(222 231 245 / 8%);
+                --surface-selected: rgb(80 116 192 / 26%);
+                --tab-border: rgb(80 116 192 / 48%);
+                --toolbar-hover: rgb(255 255 255 / 8%);
+                --focus: rgb(137 174 239 / 80%);
+                --border: var(--phone-border);
+                --border-strong: #545454;
+                --text: var(--phone-text);
+                --text-soft: var(--phone-soft);
+                --text-soft-light: #b6bbc3;
+                --text-faint: #abb1ba;
+                --primary-text: #a0bff2;
+                --toolbar: #b6bbc3;
+                --block-ref-color: #bd9afa;
+                --link-color: #8ab4f8;
+                --code-bg: rgb(222 231 245 / 10%);
+                --kbd-border: rgb(230 230 230 / 10%);
+                --window-border: var(--border);
+                --surface-mark: rgb(230 230 230 / 10%);
+                --scroll-thumb: rgb(230 230 230 / 20%);
+                --title-text: var(--text);
+                --shadow-window: 0 0 0 1px rgb(0 0 0 / 32%), 0 8px 24px rgb(0 0 0 / 26%);
+            }
+
+            .graph-image {
+                mix-blend-mode: normal;
+            }
+        }
+
+        @media (min-width: 1081px) {
+            .statusbar {
+                padding-right: 120px;
+            }
+        }
+
         @media (max-width: 1080px) {
             .desktop-window {
                 height: 100%;
@@ -1788,7 +2061,7 @@
             }
 
             .workspace {
-                grid-template-columns: 40px 220px minmax(0, 1fr);
+                grid-template-columns: 42px min(220px, 29%) minmax(0, 1fr);
             }
 
             .context-panel,
@@ -1806,6 +2079,22 @@
             }
         }
 
+        @media (min-width: 681px) and (max-width: 900px) {
+            .titlebar-decoration,
+            .history-actions,
+            .titlebar-actions .titlebar-button:not(:last-of-type) {
+                display: none;
+            }
+
+            .desktop-window.is-top-fused .tabs {
+                margin-right: 144px;
+            }
+
+            html[data-platform="macos"] .desktop-window.is-top-fused .tabs {
+                margin-right: 48px;
+            }
+        }
+
         @media (max-width: 680px) {
             .desktop-window {
                 display: none;
@@ -1817,6 +2106,10 @@
                 margin: auto;
                 width: min(336px, 100%);
                 height: 100%;
+            }
+
+            .phone-scroll {
+                --bottom-gap: max(25.5cqw, 64px);
             }
         }
 
@@ -1948,11 +2241,11 @@
         <symbol id="iconFile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/>
         </symbol>
-        <symbol id="iconMenu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>
+        <symbol id="iconPanelLeft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
         </symbol>
-        <symbol id="iconSettings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>
+        <symbol id="iconPanelRight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
         </symbol>
     </svg>
     <main class="siyuan-showcase" aria-label="Interactive SiYuan desktop and mobile interface preview">
@@ -2009,7 +2302,7 @@
                                 <button class="tool-button" type="button" aria-label="More document actions"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
                             </span>
                         </header>
-                        <div class="documents-scroll">
+                        <div class="documents-scroll" tabindex="0">
                             <nav class="doc-list" id="documentTree" aria-label="User guide documents"></nav>
                         </div>
                     </section>
@@ -2018,7 +2311,7 @@
                         <header class="panel-heading">
                             <span id="outlineHeading">Outline</span>
                         </header>
-                        <nav class="outline-list" id="outlineList" aria-label="Current document outline"></nav>
+                        <nav class="outline-list" tabindex="0" id="outlineList" aria-label="Current document outline"></nav>
                     </section>
                 </aside>
 
@@ -2045,21 +2338,22 @@
                 <aside class="context-panel" aria-label="Document context">
                     <section class="graph-panel" aria-labelledby="graphHeading">
                         <header class="panel-heading">
-                            <span id="graphHeading">Graph View</span>
+                            <span id="graphHeading">Graph View <span class="reference-count">81</span></span>
                             <span class="panel-heading-actions">
                                 <button class="tool-button" type="button" aria-label="Refresh graph"><svg class="ui-icon" aria-hidden="true"><use href="#iconRefresh"></use></svg></button>
                                 <button class="tool-button" type="button" aria-label="Toggle graph fullscreen"><svg class="ui-icon" aria-hidden="true"><use href="#iconFullscreen"></use></svg></button>
                                 <button class="tool-button" type="button" aria-label="More graph actions"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
                             </span>
                         </header>
-                        <div class="graph-wrap">
+                        <picture class="graph-wrap">
+                            <source media="(prefers-color-scheme: dark)" srcset="./feature0-graph-dark.png">
                             <img class="graph-image" src="./feature0-graph.png" alt="Document relationship graph">
-                        </div>
+                        </picture>
                     </section>
 
                     <section class="panel-section" aria-labelledby="backlinksHeading">
                         <header class="panel-heading reference-panel-heading">
-                            <span id="backlinksHeading">Backlinks</span>
+                            <span id="backlinksHeading">Backlinks <span class="reference-count">3</span></span>
                             <span class="panel-heading-actions">
                                 <button class="tool-button" type="button" aria-label="Refresh backlinks"><svg class="ui-icon" aria-hidden="true"><use href="#iconRefresh"></use></svg></button>
                                 <button class="tool-button" type="button" aria-label="Filter backlinks"><svg class="ui-icon" aria-hidden="true"><use href="#iconFilter"></use></svg></button>
@@ -2067,10 +2361,9 @@
                                 <button class="tool-button" type="button" aria-label="Contract backlinks"><svg class="ui-icon" aria-hidden="true"><use href="#iconContract"></use></svg></button>
                                 <button class="tool-button" type="button" aria-label="Expand backlinks"><svg class="ui-icon" aria-hidden="true"><use href="#iconExpand"></use></svg></button>
                                 <button class="tool-button" type="button" aria-label="Minimize backlinks"><svg class="ui-icon" aria-hidden="true"><use href="#iconMin"></use></svg></button>
-                                <span class="reference-count">1</span>
                             </span>
                         </header>
-                        <div class="context-scroll" id="contextContent"></div>
+                        <div class="context-scroll" tabindex="0" id="contextContent"></div>
                     </section>
                 </aside>
 
@@ -2086,11 +2379,11 @@
             <footer class="statusbar">
                 <button class="statusbar-button toggle-action" type="button" aria-label="Toggle dock layout" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconHideDock"></use></svg></button>
                 <div class="statusbar-stats">
-                    <span class="statusbar-stat">Characters <strong id="characterCount">1662</strong></span>
-                    <span class="statusbar-stat">Words <strong id="wordCount">315</strong></span>
+                    <span class="statusbar-stat">Characters <strong id="characterCount">2163</strong></span>
+                    <span class="statusbar-stat">Words <strong id="wordCount">421</strong></span>
                     <span class="statusbar-stat">Links <strong id="linkCount">4</strong></span>
-                    <span class="statusbar-stat">Refs <strong id="referenceCount">68</strong></span>
-                    <span class="statusbar-stat">Blocks <strong>125</strong></span>
+                    <span class="statusbar-stat">Refs <strong id="referenceCount">81</strong></span>
+                    <span class="statusbar-stat">Blocks <strong>199</strong></span>
                     <span class="statusbar-help" aria-label="Status help">?</span>
                 </div>
             </footer>
@@ -2106,12 +2399,26 @@
                 </span>
             </div>
             <header class="phone-nav">
-                <button class="phone-button toggle-action" type="button" aria-label="Toggle mobile menu" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconMenu"></use></svg></button>
+                <button class="phone-button toggle-action" type="button" aria-label="Toggle left sidebar" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPanelLeft"></use></svg></button>
                 <div class="phone-title" id="phoneTitle">Please Start Here</div>
-                <button class="phone-button toggle-action" type="button" aria-label="Toggle mobile settings" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconSettings"></use></svg></button>
+                <button class="phone-button toggle-action" type="button" aria-label="Toggle right sidebar" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPanelRight"></use></svg></button>
             </header>
-            <div class="phone-scroll" id="phoneScroll">
+            <div class="phone-scroll" tabindex="0" id="phoneScroll">
                 <article class="phone-document" id="phoneDocument" aria-live="polite"></article>
+            </div>
+            <div class="phone-bottom" aria-hidden="true">
+                <svg class="ui-icon"><use href="#iconRight"></use></svg>
+                <svg class="ui-icon"><use href="#iconRight"></use></svg>
+                <svg class="ui-icon"><use href="#iconFiles"></use></svg>
+                <span>1</span>
+                <svg class="ui-icon"><use href="#iconSearch"></use></svg>
+                <svg class="ui-icon"><use href="#iconMore"></use></svg>
+            </div>
+            <div class="phone-path" id="phonePath" hidden>
+                <button type="button">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg>
+                    <span></span>
+                </button>
             </div>
         </aside>
     </main>
@@ -2125,15 +2432,15 @@
                 icon: "🎉",
                 cover: "./feature0-cover.webp",
                 depth: 0,
-                count: 2,
+                count: 3,
                 source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p.sy",
                 callout: {
                     title: "💡 Tip",
-                    body: "When you close SiYuan, the User Guide will be automatically deleted. You can click <kbd>Main Menu</kbd> - <kbd>User Guide</kbd> to view it again."
+                    body: "SiYuan removes this copy of the guide when you quit. To open it again, choose <kbd>Main Menu</kbd> - <kbd>User Guide</kbd>."
                 },
                 backlinks: ["Formatting elements", "Template snippet"],
                 mentions: ["Block Ref", "Community marketplace"],
-                metrics: [1662, 315, 4, 68]
+                metrics: [2163, 421, 4, 81]
             },
             {
                 id: "content-block",
@@ -2230,7 +2537,7 @@
                 title: "FAQ",
                 icon: "❓",
                 depth: 0,
-                count: 5,
+                count: 4,
                 source: "app/guide/20210808180117-6v0mkxr/20200923234731-h3zkwm2.sy",
                 sections: [
                     {
@@ -2256,8 +2563,7 @@
             },
             {
                 id: "navigate",
-                title: "Navigate in the Content Block",
-                shortTitle: "Navigate in the Content",
+                title: "Navigate between content blocks",
                 icon: "🧭",
                 tabIcon: "",
                 depth: 2,
@@ -2288,7 +2594,7 @@
             {
                 id: "security",
                 title: "Data Security",
-                icon: "✒️",
+                icon: "🔏",
                 depth: 0,
                 count: 1,
                 source: "app/guide/20210808180117-6v0mkxr/20210117215840-jcl17fx.sy",
@@ -2390,6 +2696,7 @@
                 id: "mobile-app",
                 title: "Mobile App",
                 icon: "📱",
+                count: 3,
                 source: "app/guide/20210808180117-6v0mkxr/20240113110040-7sgw8kl.sy",
                 sections: [
                     {
@@ -2548,16 +2855,17 @@
 
         const documentTreeItems = [
             {kind: "notebook", title: "SiYuan User Guide", icon: "📔", depth: 0, expanded: true},
-            {id: "start", title: "Please Start Here", icon: "🎉", depth: 1, hasChildren: true, expanded: true, count: 2},
+            {id: "start", title: "Please Start Here", icon: "🎉", depth: 1, hasChildren: true, expanded: true, count: 3},
             {id: "content-block", title: "Content Block", icon: "🍫", depth: 2, hasChildren: true},
             {id: "editor", title: "Editor", icon: "🍱", depth: 2, hasChildren: true},
             {id: "advanced-search", title: "Advanced search", icon: "🔍", depth: 2, hasChildren: true},
             {id: "custom-appearance", title: "Custom Appearance", icon: "🎨", depth: 2, hasChildren: true},
             {id: "general-operations", title: "General Operations", icon: "🚌", depth: 2, hasChildren: true},
             {id: "member-privileges", title: "Member's privileges", icon: "👑", depth: 2, hasChildren: true, count: 1},
-            {id: "mobile-app", title: "Mobile App", icon: "📱", depth: 1, count: 1},
-            {id: "faq", title: "FAQ", icon: "❓", depth: 1, count: 5},
-            {id: "security", title: "Data Security", icon: "✒️", depth: 1, hasChildren: true, count: 1},
+            {id: "mobile-app", title: "Mobile App", icon: "📱", depth: 1, count: 3},
+            {id: "external-connections", title: "External Connections", icon: "🔌", depth: 1, count: 1},
+            {id: "faq", title: "FAQ", icon: "❓", depth: 1, count: 4},
+            {id: "security", title: "Data Security", icon: "🔏", depth: 1, hasChildren: true, count: 1},
             {id: "glossary", title: "Glossary", icon: "🗂️", depth: 1, count: 1},
             {id: "performance", title: "Performance Optimization", icon: "🚀", depth: 1, count: 1},
             {id: "latest-updates", title: "Latest Updates", icon: "🛣️", depth: 1},
@@ -2566,7 +2874,7 @@
             {id: "acknowledgements", title: "Acknowledgements", icon: "🙏", depth: 1, count: 1}
         ];
 
-        const fixedTabs = ["start", "faq", "navigate", "security"];
+        const fixedTabs = ["navigate", "security", "start"];
         let activeDocumentId = "start";
 
         const documentTree = document.getElementById("documentTree");
@@ -2577,6 +2885,7 @@
         const contextContent = document.getElementById("contextContent");
         const phoneDocument = document.getElementById("phoneDocument");
         const phoneScroll = document.getElementById("phoneScroll");
+        const phonePath = document.getElementById("phonePath");
 
         function getDocument(documentId) {
             return documents.find((item) => item.id === documentId);
@@ -2641,7 +2950,7 @@
                 return `
                     <button class="tab-button" id="tab-${item.id}" type="button" role="tab" data-document="${item.id}" aria-controls="documentContent" aria-selected="${item.id === activeDocumentId}">
                         ${icon ? `<span class="tab-icon" aria-hidden="true">${icon}</span>` : ""}
-                        <span class="tab-label">${item.shortTitle || item.title}</span>
+                        <span class="tab-label" title="${item.title}">${item.shortTitle || item.title}</span>
                         <span class="tab-close" aria-label="Close ${item.shortTitle || item.title}">
                             <svg class="ui-icon" aria-hidden="true"><use href="#iconClose"></use></svg>
                         </span>
@@ -2655,14 +2964,15 @@
                 <button class="tab-bar-button" type="button" aria-label="Switcher"><svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg></button>
             `;
 
-            documentTabs.querySelectorAll("[role=\"tab\"]").forEach((button, index, tabs) => {
+            documentTabs.querySelectorAll("[role=\"tab\"]").forEach((button) => {
                 button.addEventListener("keydown", (event) => {
                     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
                         return;
                     }
                     event.preventDefault();
                     const offset = event.key === "ArrowRight" ? 1 : -1;
-                    const nextIndex = (index + offset + tabs.length) % tabs.length;
+                    const tabs = Array.from(documentTabs.querySelectorAll(".tab-button")).filter((tab) => tab.offsetWidth);
+                    const nextIndex = (tabs.indexOf(button) + offset + tabs.length) % tabs.length;
                     tabs[nextIndex].focus();
                 });
             });
@@ -2670,33 +2980,39 @@
 
         const guideLinkTargets = {
             "Acknowledgements": "siyuan://blocks/20201121224345-rc27qvo",
+            "Advanced search": "siyuan://blocks/20210808180303-l3qg72k",
             "Artificial Intelligence": "siyuan://blocks/20230304000547-ibldj1z",
             "Assets": "siyuan://blocks/20200924100744-br924ar",
             "Assets hosting": "siyuan://blocks/20210721160238-yvhbh0h",
+            "Block hyperlink": "siyuan://blocks/20210331201142-4g923es",
+            "Block selection, movement, and editing": "siyuan://blocks/20260830213256-fgl32qu",
             "Bookmark and Tag": "siyuan://blocks/20200924100635-ms0p9lb",
             "Cloud Services": "siyuan://blocks/20210808180303-v9awwp0",
             "Command Line Interface": "siyuan://blocks/20260612192252-sgw2paw",
+            "Connect to a Remote Kernel": "siyuan://blocks/20260903150000-s4hctea",
             "Connect with third-party cloud storage": "siyuan://blocks/20230805232018-hgrq0ju",
-            "Content Block Attribute": "siyuan://blocks/20210613191509-cbkxcbz",
+            "Content block attributes": "siyuan://blocks/20210613191509-cbkxcbz",
             "Content Block Type": "siyuan://blocks/20200924101225-k254i8g",
             "Content Statistics": "siyuan://blocks/20260613212028-gozdm4e",
             "Conversion of Document and Heading": "siyuan://blocks/20201210233038-3xr19g5",
+            "Custom Appearance": "siyuan://blocks/20210808180303-axh6q1d",
             "Daily notes": "siyuan://blocks/20210110181011-fbhoesf",
             "Data backup": "siyuan://blocks/20220708103401-mgydrfg",
             "Data history": "siyuan://blocks/20210615213222-vs5tzbd",
             "Data Security": "siyuan://blocks/20210117215840-jcl17fx",
             "Data sync": "siyuan://blocks/20210721112206-mhr9wxi",
             "Database": "siyuan://blocks/20240208172514-9dsv6na",
-            "Database table": "siyuan://blocks/20201222100339-i5hzcph",
             "Docker hosting": "siyuan://blocks/20201227201128-m1wrouw",
-            "Embed Content Block": "siyuan://blocks/20201117112518-dott91x",
-            "Extend development": "siyuan://blocks/20240317202444-5txwumu",
+            "Embed content blocks": "siyuan://blocks/20201117112518-dott91x",
+            "Encrypted Notebook": "siyuan://blocks/20260907120000-cryen01",
+            "Extension development": "siyuan://blocks/20240317202444-5txwumu",
+            "External Connections": "siyuan://blocks/20261126135802-v44o7n2",
             "FAQ": "siyuan://blocks/20200923234731-h3zkwm2",
             "Flashcards": "siyuan://blocks/20221223221636-ms2b4w9",
             "Formatting elements": "siyuan://blocks/20200924093441-ft2rhps",
             "Function Features": "siyuan://blocks/20230805231816-h1z9mpc",
             "Glossary": "siyuan://blocks/20230429115711-ejbts4s",
-            "Hyperlink": "siyuan://blocks/20210331201142-4g923es",
+            "Heading and list layout": "siyuan://blocks/20221016204105-qx2aq0g",
             "Icon": "siyuan://blocks/20200924100110-vcg96wy",
             "Ignore indexing": "siyuan://blocks/20240119211017-1vbbt95",
             "Ignore search": "siyuan://blocks/20240119212048-0huuevw",
@@ -2705,24 +3021,31 @@
             "Kernel API": "siyuan://blocks/20201227201751-gv0fpx2",
             "Kernel parameter": "siyuan://blocks/20200924100717-yzwzn64",
             "Limitations": "siyuan://blocks/20220105101227-n5zpr1a",
+            "LiuYun": "https://liuyun.io/",
             "Mobile App": "siyuan://blocks/20240113110040-7sgw8kl",
-            "Navigate in the Content Block": "siyuan://blocks/20200924101200-gss5vee",
-            "Navigate in the content block": "siyuan://blocks/20200924101200-gss5vee",
             "Network Proxy": "siyuan://blocks/20260614104204-staofnm",
+            "OIDC login": "siyuan://blocks/20260804190002-oidcen1",
             "Open source": "siyuan://blocks/20211129190925-mzmhh3v",
             "Optimize typography": "siyuan://blocks/20220628204454-hhxohv5",
-            "Outline by Heading and List": "siyuan://blocks/20221016204105-qx2aq0g",
+            "Origin": "https://ld246.com/article/1619868273581",
+            "Pause just one flashcard": "siyuan://blocks/20261201155052-aoy16s7",
+            "Pay to support development": "https://b3log.org/siyuan/en/pricing.html",
             "PDF annotation": "siyuan://blocks/20210127203829-qe2mzof",
             "Performance Optimization": "siyuan://blocks/20230405172236-pg3l9eu",
             "Plugins": "siyuan://blocks/20230506205948-yah52eb",
             "Privacy Policy and User Agreement": "siyuan://blocks/20200923234602-gy54e67",
             "Publish service": "siyuan://blocks/20240517031132-jmr5ihm",
             "Query syntax": "siyuan://blocks/20220415232231-pqcizol",
-            "Ref Content Block": "siyuan://blocks/20200924101256-f8b1sbi",
-            "Search asset content": "siyuan://blocks/20230805232134-3d6mx2k",
-            "Share document": "siyuan://blocks/20230104152135-1iei0xa",
+            "Recover a paragraph deleted yesterday": "siyuan://blocks/20261128140431-ceheg3j",
+            "Refer to a meeting decision in a project plan": "siyuan://blocks/20261024163828-j5aiqzx",
+            "Reference content blocks": "siyuan://blocks/20200924101256-f8b1sbi",
+            "Secrets and Variables": "siyuan://blocks/20260804185002-secvr03",
+            "Semantic Search": "siyuan://blocks/20260804171005-semnt03",
+            "Share a document to the community": "siyuan://blocks/20230104152135-1iei0xa",
             "Shortcuts": "siyuan://blocks/20200924100950-9op5xi1",
             "SiYuan": "siyuan://blocks/20230415111951-vt4y4gg",
+            "SQL index tables": "siyuan://blocks/20201222100339-i5hzcph",
+            "Standalone Markdown editor": "siyuan://blocks/20261101145217-38d4623",
             "Storage": "siyuan://blocks/20210721112159-9p645xm",
             "Template snippet": "siyuan://blocks/20201204184532-3qm9l8n",
             "Theme": "siyuan://blocks/20200924095938-a9p5450",
@@ -2733,8 +3056,8 @@
             "What is a Content Block": "siyuan://blocks/20200924101106-19z4kaa",
             "Widgets": "siyuan://blocks/20210824202056-udkf7wg",
             "Window and Tab": "siyuan://blocks/20200924100906-0u4zfq3",
-            "Window and tab": "siyuan://blocks/20200924100906-0u4zfq3",
-            "Workspace": "siyuan://blocks/20230106104821-9nfphwm"
+            "Workspace": "siyuan://blocks/20230106104821-9nfphwm",
+            "X": "https://x.com/siyuan_note"
         };
 
         function renderGuideLink(label, options = {}) {
@@ -2754,22 +3077,39 @@
         }
 
         function renderCompleteGuide() {
+            const nextSteps = [
+                "Refer to a meeting decision in a project plan",
+                "Recover a paragraph deleted yesterday",
+                "Pause just one flashcard",
+                "Block selection, movement, and editing",
+                "Window and Tab",
+                "Shortcuts"
+            ];
             const contentBlockLinks = [
                 "What is a Content Block",
                 "Content Block Type",
-                "Ref Content Block",
+                "Reference content blocks",
                 "Conversion of Document and Heading",
-                "Embed Content Block",
-                "Content Block Attribute"
+                "Embed content blocks",
+                "Content block attributes"
             ];
-            const editorLinks = ["Formatting elements", "Optimize typography", "Outline by Heading and List"];
-            const searchLinks = ["Query syntax", "Database table", "Type filtering", "Ignore indexing", "Ignore search"];
+            const editorLinks = ["Formatting elements", "Optimize typography", "Heading and list layout"];
+            const searchLinks = [
+                "Advanced search",
+                "Semantic Search",
+                "Query syntax",
+                "SQL index tables",
+                "Type filtering",
+                "Ignore indexing",
+                "Ignore search"
+            ];
             const basicLinks = [
                 "Workspace",
                 "Import and Export",
                 "Web Clipping",
                 "Content Statistics",
-                "Daily notes"
+                "Daily notes",
+                "Data history"
             ];
             const organizationLinks = [
                 "Bookmark and Tag",
@@ -2778,48 +3118,53 @@
                 "Template snippet",
                 "PDF annotation",
                 "Virtual reference",
-                "Hyperlink"
+                "Block hyperlink"
             ];
-            const learningLinks = [
-                "Data history",
-                "Flashcards",
-                "Artificial Intelligence"
-            ];
-            const appearanceLinks = ["Icon", "Theme", "Widgets", "Plugins"];
+            const learningLinks = ["Flashcards", "Artificial Intelligence", "External Connections"];
+            const appearanceLinks = ["Icon", "Custom Appearance", "Theme", "Widgets", "Plugins"];
             const publishLinks = [
+                "Connect to a Remote Kernel",
                 "Use on browser",
+                "OIDC login",
                 "Docker hosting",
                 "Kernel parameter",
                 "Kernel API",
-                "Share document",
+                "Share a document to the community",
                 "Publish service",
                 "Command Line Interface",
-                "Network Proxy"
+                "Network Proxy",
+                "Secrets and Variables"
             ];
             const helpLinks = [
                 "FAQ",
                 "Data Security",
+                "Encrypted Notebook",
                 "Glossary",
                 "Performance Optimization",
                 "Privacy Policy and User Agreement"
             ];
 
             return `
-                <p class="guide-intro">If you are using SiYuan for the first time, start with the steps below, then explore the rest of the guide as needed.</p>
+                <p class="guide-intro">New to SiYuan? Write a short note, then link to it from another document.</p>
                 <div class="guide-grid">
                     <section class="guide-section">
                         <h2>🚀 Quick Start</h2>
                         <ul>
-                            <li>Create a new notebook in the <kbd>More</kbd> menu of the doc panel, and create a new doc under the notebook</li>
-                            <li>Enter <code>/</code> in the editor to open the function menu</li>
-                            <li>Read ${renderGuideLink("Navigate in the Content Block")} to learn how to select, move, and edit content blocks</li>
-                            <li>Learn about ${renderGuideLink("Window and Tab")}</li>
-                            <li>Review ${renderGuideLink("Shortcuts")}</li>
+                            <li>Create a notebook from the <kbd>︙</kbd> menu in the document panel on desktop or from <kbd>Right Sidebar</kbd> - <kbd>Create</kbd> on mobile</li>
+                            <li>Create a document in the notebook, give it a title and write down something you want to remember</li>
+                            <li>To make a list, type <code>/</code> on desktop and choose a list type, or use the editing toolbar on mobile</li>
+                            <li>In a second document, type <code>((</code> followed by the first document’s title. Select it in the results</li>
+                            <li>Follow the reference to return to your first note</li>
                         </ul>
                     </section>
                     <section class="guide-section">
+                        <h2>Next steps</h2>
+                        ${renderGuideLinks(nextSteps)}
+                        <p>${["Database", "Flashcards", "Advanced search", "Data sync", "Data history", "Standalone Markdown editor", "Mobile App"].map((label) => renderGuideLink(label)).join(" · ")}</p>
+                    </section>
+                    <section class="guide-section">
                         <h2 class="guide-counted-heading">🍫 Core Concepts <span class="guide-heading-sparkle" aria-hidden="true">✨</span></h2>
-                        <p>${renderGuideLink("SiYuan")} uses content blocks as its basic units of organization. Paragraphs, headings, lists, and other content can be edited, referenced, and organized independently, making it easier to manage knowledge at block-level granularity and work with long-form content.</p>
+                        <p>In ${renderGuideLink("SiYuan")}, each paragraph, heading, or list is a content block. For example, you can move a paragraph to the top of your meeting notes or reference it directly from a project plan.</p>
                         ${renderGuideLinks(contentBlockLinks)}
                     </section>
                     <section class="guide-section">
@@ -2827,7 +3172,7 @@
                         ${renderGuideLinks(editorLinks)}
                     </section>
                     <section class="guide-section">
-                        <h2>🔍 Search and Databases</h2>
+                        <h2>🔍 Search and queries</h2>
                         ${renderGuideLinks(searchLinks)}
                     </section>
                     <section class="guide-section">
@@ -2836,7 +3181,7 @@
                         ${renderGuideLinks(basicLinks)}
                         <h3>Content Organization</h3>
                         ${renderGuideLinks(organizationLinks)}
-                        <h3>Learning and Review</h3>
+                        <h3>Learning and AI</h3>
                         ${renderGuideLinks(learningLinks)}
                     </section>
                     <section class="guide-section">
@@ -2853,7 +3198,7 @@
                         <h3>${renderGuideLink("Cloud Services")}</h3>
                         ${renderGuideLinks(["Storage", "Data sync", "Data backup", "Assets hosting", "Inbox", "Limitations"])}
                         <h3>${renderGuideLink("Function Features")}</h3>
-                        ${renderGuideLinks(["Connect with third-party cloud storage", "Search asset content"])}
+                        ${renderGuideLinks(["Connect with third-party cloud storage"])}
                     </section>
                     <section class="guide-section">
                         <h2>❓ Help and Security</h2>
@@ -2861,23 +3206,14 @@
                     </section>
                     <section class="guide-section">
                         <h2>🏘️ Community <span class="guide-heading-note">ⓒ Community</span></h2>
-                        ${renderGuideLinks([
-                            {label: "LiuYun", href: "https://liuyun.io/"},
-                            {label: "X", href: "https://x.com/b3logos"},
-                            {label: "Origin (in Chinese)", href: "https://ld246.com/article/1619868273581"}
-                        ])}
+                        ${renderGuideLinks(["LiuYun", "X", {label: "Origin", suffix: " (in Chinese)"}])}
                     </section>
                     <section class="guide-section">
                         <h2>💌 Contribute</h2>
-                        ${renderGuideLinks([
-                            "Open source",
-                            {label: "Pay to support development", href: "https://b3log.org/siyuan/en/pricing.html"},
-                            "Extend development",
-                            "Acknowledgements"
-                        ])}
+                        ${renderGuideLinks(["Open source", "Pay to support development", "Extension development", "Acknowledgements"])}
                     </section>
                 </div>
-                <p class="guide-summary">We hope that in the coming time, SiYuan can become an efficient tool for your life and study, helping you achieve more goals and plans🙏</p>
+                <p class="guide-summary">We hope SiYuan helps you capture ideas and find them when you need them.</p>
             `;
         }
 
@@ -2920,7 +3256,10 @@
             documentContent.innerHTML = `
                 ${cover}
                 ${emoji}
-                <h1 class="doc-title">${item.title}</h1>
+                <div class="doc-title-line">
+                    <h1 class="doc-title">${item.title}</h1>
+                    ${renderRefCount(item)}
+                </div>
                 ${intro}
                 ${callout}
                 ${content}
@@ -2937,7 +3276,7 @@
                         <svg class="ui-icon"><use href="#iconDown"></use></svg>
                     </span>
                     <span class="outline-level">${level}</span>
-                    <span class="doc-label"><span class="${options.marked ? "outline-text--marked" : options.reference ? "outline-reference" : ""}">${label}</span></span>
+                    <span class="doc-label"><span class="${options.reference ? "outline-reference" : ""}">${label}</span></span>
                     ${options.count ? `<span class="outline-count">${options.count}</span>` : ""}
                 </button>
             `;
@@ -2945,22 +3284,23 @@
                 <button class="outline-button outline-button--root" type="button">
                     <span aria-hidden="true">🎉</span>
                     <span class="doc-label">Please Start Here</span>
-                    <span class="outline-count">11</span>
+                    <span class="outline-count">12</span>
                 </button>
                 ${row("H2", "🚀 Quick Start")}
-                ${row("H2", "🍫 Core Concepts", {marked: true})}
-                ${row("H2", "✍️ Editing and Formatting", {marked: true})}
-                ${row("H2", "🔍 Search and Databases", {marked: true})}
-                ${row("H2", "🧭 Common Features", {marked: true, expanded: true, count: 3})}
+                ${row("H2", "Next steps")}
+                ${row("H2", "🍫 Core Concepts")}
+                ${row("H2", "✍️ Editing and Formatting")}
+                ${row("H2", "🔍 Search and queries")}
+                ${row("H2", "🧭 Common Features", {expanded: true, count: 3})}
                 ${row("H3", "Basic Operations")}
                 ${row("H3", "Content Organization")}
-                ${row("H3", "Learning and Review")}
-                ${row("H2", "🎨 Customize", {marked: true})}
-                ${row("H2", "🌐 Share & Deploy", {marked: true})}
-                ${row("H2", "☁️ Apps & Services", {marked: true, expanded: true, count: 2})}
+                ${row("H3", "Learning and AI")}
+                ${row("H2", "🎨 Customize")}
+                ${row("H2", "🌐 Share & Deploy")}
+                ${row("H2", "☁️ Apps & Services", {expanded: true, count: 2})}
                 ${row("H3", "Cloud Services", {reference: true})}
                 ${row("H3", "Function Features", {reference: true})}
-                ${row("H2", "❓ Help and Security", {marked: true})}
+                ${row("H2", "❓ Help and Security")}
                 ${row("H2", "🏘️ Community")}
                 ${row("H2", "💌 Contribute")}
             `;
@@ -2982,7 +3322,7 @@
                         <span class="chevron" aria-hidden="true"><svg class="ui-icon" style="transform: rotate(90deg)"><use href="#iconRight"></use></svg></span>
                         <span class="context-file-icon" aria-hidden="true"><svg class="ui-icon"><use href="#iconFile"></use></svg></span>
                         <span class="context-label">Formatting elements</span>
-                        <span class="context-item-count">1</span>
+                        <span class="context-item-count">2</span>
                     </button>
                     <button class="context-row context-row--heading" type="button">
                         <span class="outline-level">H2</span>
@@ -2993,15 +3333,20 @@
                     <button class="context-row context-row--reference" type="button">
                         <span class="block-ref">Block Ref</span>
                     </button>
+                    <button class="context-row context-row--heading" type="button">
+                        <span class="outline-level">H2</span>
+                        <span class="context-label">Embed block</span>
+                        <span class="chevron" aria-hidden="true"><svg class="ui-icon"><use href="#iconRight"></use></svg></span>
+                    </button>
+                    ${mentionRow("SiYuan User Guide", 1)}
                 </div>
                 <div class="reference-heading reference-heading--mentions">
-                    <span class="reference-heading-title">Mentions</span>
+                    <span class="reference-heading-title">Mentions <span class="reference-count">18</span></span>
                     <button class="tool-button" type="button" aria-label="Filter mentions"><svg class="ui-icon" aria-hidden="true"><use href="#iconFilter"></use></svg></button>
                     <button class="tool-button" type="button" aria-label="Sort mentions"><svg class="ui-icon" aria-hidden="true"><use href="#iconSort"></use></svg></button>
                     <button class="tool-button" type="button" aria-label="Contract mentions"><svg class="ui-icon" aria-hidden="true"><use href="#iconContract"></use></svg></button>
                     <button class="tool-button" type="button" aria-label="Expand mentions"><svg class="ui-icon" aria-hidden="true"><use href="#iconExpand"></use></svg></button>
                     <button class="tool-button" type="button" aria-label="Collapse mentions"><svg class="ui-icon" aria-hidden="true"><use href="#iconUp"></use></svg></button>
-                    <span class="reference-count">12</span>
                 </div>
                 <div class="reference-tree">
                     ${mentionRow("Template snippet", 1)}
@@ -3014,6 +3359,10 @@
             `;
         }
 
+        function renderRefCount(item) {
+            return item.count ? `<span class="doc-ref-count" title="Backlinks">${item.count}</span>` : "";
+        }
+
         function renderPhone(item) {
             const cover = item.cover ? `
                 <div class="phone-cover">
@@ -3023,8 +3372,8 @@
             const identity = `
                 <div class="phone-emoji" aria-hidden="true">${item.icon}</div>
                 <div class="phone-meta-actions">
-                    <button class="phone-meta-button" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#iconTags"></use></svg>Add Tag</button>
-                    <button class="phone-meta-button" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#iconImage"></use></svg>Add cover</button>
+                    <button class="phone-meta-button" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#iconTags"></use></svg>Add tag</button>
+                    ${item.cover ? "" : `<button class="phone-meta-button" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#iconImage"></use></svg>Add cover</button>`}
                 </div>
             `;
             const callout = item.callout ? `
@@ -3042,8 +3391,11 @@
             phoneDocument.classList.toggle("has-cover", Boolean(item.cover));
             phoneDocument.innerHTML = `
                 <div class="phone-document-toolbar">
-                    <span class="phone-breadcrumb">Breadcrumb</span>
+                    <button class="phone-breadcrumb" type="button" aria-expanded="false" aria-controls="phonePath">
+                        <span>Breadcrumb</span>
+                    </button>
                     <span class="phone-document-actions">
+                        <button class="phone-doc-tool" type="button" aria-label="Command panel"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
                         <button class="phone-doc-tool" type="button" aria-label="Toggle document lock"><svg class="ui-icon" aria-hidden="true"><use href="#iconLock"></use></svg></button>
                         <button class="phone-doc-tool" type="button" aria-label="Open document menu"><svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg></button>
                         <button class="phone-doc-tool" type="button" aria-label="More document actions"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
@@ -3051,9 +3403,12 @@
                 </div>
                 ${cover}
                 ${identity}
+                ${renderRefCount(item)}
                 ${callout}
                 ${item.id === "start" ? renderCompleteGuide() : renderSections(item, true)}
             `;
+            phonePath.hidden = true;
+            phonePath.querySelector("span").textContent = "SiYuan User Guide/" + item.title;
             phoneScroll.scrollTop = 0;
         }
 
@@ -3087,6 +3442,41 @@
                 }
             });
         });
+
+        function togglePhonePath(open, focus = true) {
+            const trigger = phoneDocument.querySelector(".phone-breadcrumb");
+            phonePath.hidden = !open;
+            trigger.setAttribute("aria-expanded", String(open));
+            if (focus) {
+                (open ? phonePath.querySelector("button") : trigger).focus({preventScroll: true});
+            }
+        }
+
+        document.addEventListener("click", (event) => {
+            if (event.target.closest(".phone-breadcrumb")) {
+                togglePhonePath(phonePath.hidden);
+            } else if (!phonePath.hidden) {
+                const selected = phonePath.contains(event.target);
+                if (selected) phoneScroll.scrollTop = 0;
+                togglePhonePath(false, selected);
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (!phonePath.hidden && event.key === "Escape") {
+                togglePhonePath(false);
+            }
+        });
+
+        phonePath.addEventListener("focusout", (event) => {
+            if (event.relatedTarget && !phonePath.contains(event.relatedTarget) && !event.relatedTarget.closest(".phone-breadcrumb")) {
+                togglePhonePath(false, false);
+            }
+        });
+
+        phoneScroll.addEventListener("scroll", () => {
+            phoneScroll.classList.toggle("is-reading", phoneScroll.scrollTop > 8);
+        }, {passive: true});
 
         createDocumentTree();
         createFixedTabs();

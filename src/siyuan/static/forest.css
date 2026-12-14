@@ -1,0 +1,324 @@
+.in-forest {
+    --forest-ink: #f9fbee;
+    --leaf: #b7efcf;
+    --mist: 250 254 251;
+    --veil: 8 30 24;
+    --shade-width: 50%;
+    isolation: isolate;
+}
+
+.in-forest .forest-scene {
+    position: fixed;
+    pointer-events: none;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+}
+
+.in-forest .navigation {
+    background: transparent;
+    border-bottom-color: transparent;
+}
+
+/* 渐变延伸到按钮下方，留出可点击、可滚动的正文区域。 */
+.in-forest .navigation::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -66px;
+    z-index: -1;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+    mask-image: linear-gradient(#000 36%, transparent 96%);
+}
+
+.in-forest .language-prompt {
+    background: rgb(var(--mist) / 0.9);
+}
+
+.in-forest .home {
+    position: relative;
+    background: none;
+}
+
+/* 标题衬底向上融入导航渐变，接缝处仍能看见连续的树冠。 */
+.in-forest .home::before {
+    content: "";
+    position: absolute;
+    inset: -36px 0 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, #000 62px);
+    background:
+        radial-gradient(ellipse 60% 355px at 50% 170px,
+            rgb(var(--veil) / 0.54) 12%, rgb(var(--veil) / 0.46) 44%,
+            rgb(var(--veil) / 0.14) 75%, transparent),
+        linear-gradient(rgb(var(--veil) / 0.15), transparent 380px);
+}
+.in-forest .home__slogan,
+.in-forest .home__intro,
+.in-forest .second__type,
+.in-forest .second__highlights,
+.in-forest .feature {
+    color: var(--forest-ink);
+    text-shadow:
+        0 1px 3px rgb(4 18 13 / 0.63),
+        0 3px 18px rgb(3 16 13 / 0.4);
+}
+.in-forest .home__slogan span {
+    color: var(--leaf);
+}
+
+.in-forest .second__caret {
+    background: var(--leaf);
+}
+
+/* 林间背景上的描边按钮保持不透明，交互颜色叠在底色上。 */
+.in-forest .home__download-all {
+    background-color: var(--canvas);
+    background-image: linear-gradient(var(--tint, transparent), var(--tint, transparent));
+}
+.in-forest .home__download-all:is(:hover, :focus-visible) {
+    --tint: var(--button-hover);
+}
+.in-forest .home__download-all:active {
+    --tint: var(--button-active);
+}
+
+.in-forest .forest-approach {
+    height: 262svh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .in-forest .forest-approach {
+        height: 92svh;
+    }
+}
+
+.in-forest .forest-approach + .wrapper {
+    max-width: min(1170px, 77vw);
+    position: relative;
+    padding-top: 2px;
+}
+
+.in-forest .feature {
+    max-width: none;
+    background: none;
+    overflow: clip visible;
+    --text: #fff;
+    --muted: var(--forest-ink);
+    --accent: var(--leaf);
+    --focus: white;
+    --shadow: 0 2px 6px #01150d1f, 0 14px 40px #01150d38;
+    --feature-padding: clamp(24px, 4.5vw, 70px);
+    padding-inline: calc(max(9%, 50% - 620px) + var(--feature-padding));
+}
+
+.in-forest .feature__info,
+.in-forest .feature__heading,
+.in-forest .feature > .fn__flex > .feature__title,
+.in-forest .feature__link .feature__desc {
+    position: relative;
+    isolation: isolate;
+}
+
+/* 标语和功能介绍共用一层渐淡的林荫，按各自的文字范围展开。 */
+.in-forest .forest-approach + .wrapper::before,
+.in-forest .feature__info::before,
+.in-forest .feature__heading::before,
+.in-forest .feature > .fn__flex > .feature__title::before,
+.in-forest .feature__link .feature__desc::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: -130px -12vw;
+    background: radial-gradient(ellipse var(--shade-width) 50% at center,
+        rgb(var(--veil) / 0.59) 12%, rgb(var(--veil) / 0.46) 43%,
+        rgb(var(--veil) / 0.15) 73%, transparent);
+}
+
+.in-forest .forest-approach + .wrapper::before {
+    --radius: clamp(232px, 17vw, 310px);
+    inset: calc(104px - var(--radius)) max(-7vw, -180px) auto;
+    height: calc(2 * var(--radius));
+}
+
+.in-forest .feature__link .feature__img {
+    border-radius: 12px;
+}
+
+.in-forest .feature--privacy .feature__img {
+    filter: drop-shadow(0 10px 16px rgb(3 21 17 / 25%));
+}
+.in-forest .theme-gallery__choices {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-inline: auto;
+    border-radius: 12px;
+    background: rgb(var(--mist) / 0.96);
+    padding: 6px;
+}
+.in-forest .forest-chapter {
+    text-align: center;
+    --extra: 0px;
+    --caption-y: max(131px, 16svh);
+    height: calc(100svh + 2 * var(--extra));
+    padding-top: calc(max(108px, 13svh) + var(--extra));
+    box-sizing: border-box;
+    color: #fffef6;
+    background: radial-gradient(
+        ellipse 48% var(--caption-y) at 50% calc(var(--caption-y) + var(--extra)),
+        rgb(7 20 16 / 0.47),
+        rgb(5 15 12 / 0.23) 46%,
+        transparent
+    );
+}
+@keyframes forest-arrive {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .in-forest .forest-scene {
+        animation: forest-arrive 720ms ease-out;
+    }
+    .in-forest .forest-chapter[data-chapter="1"] {
+        --extra: 54svh;
+    }
+    .in-forest .forest-chapter[data-chapter="5"] {
+        --extra: 39svh;
+    }
+}
+.forest-chapter h2 {
+    margin: 0 auto;
+    max-width: 72%;
+    text-wrap: balance;
+    font-size: clamp(25px, 3vw, 44px);
+    letter-spacing: 0.02em;
+    font-family: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+    text-shadow:
+        0 1px 3px #091813ad,
+        0 2px 15px #071d16a6;
+}
+.in-forest .forest-motion {
+    position: fixed;
+    z-index: 3;
+    right: max(12px, 2vw);
+    bottom: 22px;
+    color: var(--text);
+    background: rgb(var(--mist) / 0.86);
+    border-radius: 50%;
+    box-shadow: 0 1px 12px #061e2636;
+    border: 1px solid rgb(var(--mist) / 0.64);
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+    height: 44px;
+    width: 44px;
+}
+.forest-motion:hover {
+    background: var(--canvas);
+}
+.forest-motion.is-still .forest-pause,
+.forest-motion:not(.is-still) .forest-play {
+    display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    .in-forest {
+        --mist: var(--sidebar-rgb);
+        --veil: 9 21 29;
+        --forest-ink: #eff8fa;
+        --leaf: #a3e8c8;
+    }
+}
+@media (max-width: 900px) {
+    .in-forest {
+        --shade-width: 98%;
+    }
+    .in-forest .feature {
+        padding-inline: max(10%, 44px);
+    }
+    .in-forest .feature__info::before,
+    .in-forest .feature__heading::before,
+    .in-forest .feature > .fn__flex > .feature__title::before,
+    .in-forest .feature__link .feature__desc::before {
+        inset: -66px min(-10vw, -44px);
+    }
+    .in-forest .forest-approach + .wrapper {
+        max-width: none;
+        padding-inline: 6%;
+    }
+    .in-forest .home::before {
+        background: radial-gradient(ellipse 104% 332px at 50% 159px,
+            rgb(var(--veil) / 0.63) 12%, rgb(var(--veil) / 0.55) 46%,
+            rgb(var(--veil) / 0.2) 76%, transparent);
+    }
+    .in-forest .forest-chapter {
+        --caption-y: max(125px, 16svh);
+        background: radial-gradient(
+            ellipse 86% var(--caption-y) at 50% calc(var(--caption-y) + var(--extra)),
+            rgb(9 19 17 / 0.65) 4%,
+            rgb(9 20 18 / 0.37) 49%,
+            transparent
+        );
+    }
+    .in-forest .forest-motion {
+        right: clamp(0px, 10vw - 44px, 7px);
+        bottom: 8px;
+    }
+    .in-forest .forest-approach + .wrapper::before {
+        inset-inline: 0;
+    }
+}
+/* 按钮靠近屏幕边缘时缩小底色，保留完整的触摸范围和正文间隙。 */
+@media (max-width: 510px) {
+    .in-forest .feature__title {
+        font-size: clamp(22px, 7.4vw, 26px);
+    }
+    .in-forest .forest-motion {
+        border: 5px solid transparent;
+        background-clip: padding-box;
+        box-shadow: none;
+        filter: drop-shadow(0 1px 5px #061e2636);
+    }
+}
+@media (max-width: 760px) {
+    .in-forest .forest-chapter h2 {
+        max-width: 89%;
+        font-size: clamp(20px, 6vw, 26px);
+    }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+    .in-forest .forest-chapter {
+        --caption-y: max(102px, 17svh);
+        height: calc(110svh + 2 * var(--extra));
+        padding-top: calc(max(74px, 14svh) + var(--extra));
+    }
+    .in-forest .home::before {
+        background: linear-gradient(rgb(var(--veil) / 0.56) 138px, transparent 390px);
+    }
+}
+
+.in-forest .forest-chapter[aria-hidden="true"] {
+    background: none;
+    padding-top: 0;
+}
+
+@media print, (forced-colors: active) {
+    .in-forest .feature {
+        --text: inherit;
+        --muted: inherit;
+        --accent: inherit;
+        text-shadow: none;
+    }
+
+    .in-forest .feature__info::before,
+    .in-forest .feature__heading::before,
+    .in-forest .feature > .fn__flex > .feature__title::before,
+    .in-forest .feature__link .feature__desc::before {
+        content: none;
+    }
+}

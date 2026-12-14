@@ -1,0 +1,64 @@
+- var zh = page.language === "zh";
+-
+    // 只展示公开主页。抖音和今日头条图标来自 https://www.bytedance.com/products-services
+    // 哔哩哔哩、小红书、知乎和 YouTube 的图标路径来自 Simple Icons 16.41.0。
+    var card = siteRoot + "static/wechat-channels.jpg";
+    var channels = {
+        channels: {name: zh ? "微信视频号" : "WeChat Channels", account: "思源笔记-SiYuan", href: card},
+        bilibili: {name: zh ? "哔哩哔哩" : "Bilibili", href: "https://space.bilibili.com/1926167138"},
+        xiaohongshu: {name: zh ? "小红书" : "Xiaohongshu", href: "https://www.xiaohongshu.com/user/profile/55c48726c2bdeb631a62fa35"},
+        zhihu: {name: zh ? "知乎" : "Zhihu", href: "https://www.zhihu.com/people/dwb29c"},
+        douyin: {name: zh ? "抖音" : "Douyin", format: "png", href: "https://www.douyin.com/user/MS4wLjABAAAA_-4wPuq_7Zjn3_tA8V535nNSl8z-7HPwP1SjNypBZkaAOaNtlyy3Ayve9dTMbGbX"},
+        youtube: {name: "YouTube", account: "@SiYuan-x6x", href: "https://www.youtube.com/channel/UCAWYVSVjuRFdebBjAUrfnkw"},
+        x: {name: "X", account: "@"+xHandle, href: xProfile},
+        toutiao: {name: zh ? "今日头条" : "Toutiao", format: "png", href: "https://www.toutiao.com/c/user/92503221513/"},
+        weibo: {name: zh ? "微博" : "Weibo", href: weiboProfile}
+    };
+    var order = zh ? ["channels", "bilibili", "xiaohongshu", "douyin", "zhihu", "toutiao", "weibo", "youtube", "x"]
+                   : ["youtube", "x", "bilibili", "xiaohongshu", "douyin", "zhihu", "toutiao", "weibo", "channels"];
+main(class="page wrapper community")
+    h2(class="page__title")= zh ? "社区" : "Community"
+    div(class="community__resources")
+        a(class="community__resource community__link" href=zh ? "https://ld246.com/tag/siyuan" : "https://liuyun.io" target="_blank" rel="noopener")
+            img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="" width="48" height="48")
+            div
+                h3= zh ? "链滴" : "LiuYun"
+                span(class="download__link")= zh ? "用户论坛" : "User forum"
+        div(class="community__resource")
+            img(src="https://b3log.org/siyuan/static/logo-github.svg" alt="" width="48" height="48")
+            div
+                h3 GitHub
+                div(class="community__repositories")
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="nofollow noopener")= zh ? "SiYuan 仓库" : "SiYuan repo"
+                    a(class="download__link" href="https://github.com/siyuan-note/bazaar" target="_blank" rel="nofollow noopener")= zh ? "集市仓库" : "Marketplace repo"
+                    a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow noopener")= zh ? "路线图" : "Roadmap"
+    section(class="community__profiles" aria-label=zh ? "社交媒体" : "Social media")
+        each id in order
+            - var channel = channels[id];
+            - var showCard = id === "channels";
+            a(class="community__profile community__link" href=channel.href target="_blank" rel="nofollow noopener"
+                aria-haspopup=showCard ? "dialog" : null aria-controls=showCard ? "channel-card" : null)
+                img(src=siteRoot+"static/logo-"+id+"."+(channel.format || "svg") alt="" width="40" height="40")
+                span(class="community__account")
+                    strong= channel.name
+                    span(lang=channel.account && !showCard ? "en" : "zh-Hans")= channel.account || "思源笔记"
+
+dialog(id="channel-card" class="community__card" aria-label=zh ? "微信视频号名片" : "WeChat Channels profile")
+    img(src=card width="994" height="1291" alt=zh ? "使用微信扫码关注思源笔记-SiYuan" : "Scan with WeChat to follow SiYuan")
+    form(method="dialog")
+        button(type="submit" aria-label=zh ? "关闭" : "Close")
+            svg(width="20" height="20" viewBox="0 0 24 24" aria-hidden="true")
+                path(d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+script.
+    (() => {
+        const card = document.getElementById("channel-card");
+        if (!card.showModal) return;
+        document.querySelector('[aria-controls="channel-card"]').addEventListener("click", (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            card.showModal();
+        });
+        card.addEventListener("click", (event) => {
+            if (event.target === card) card.close();
+        });
+    })();
