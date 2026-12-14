@@ -124,14 +124,14 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 const screenshotPlatform = document.documentElement.dataset.screenshotPlatform;
                 const folder = ["macos", "linux"].includes(screenshotPlatform) ? screenshotPlatform + "/" : "";
                 document.querySelectorAll("img[data-screenshot]").forEach((image) => {
-                    image.dataset.src = assetRoot + folder + image.dataset.screenshot;
+                    image.dataset.src = assetRoot + (lang === "zh" ? "zh/" : "") + folder + image.dataset.screenshot;
                     image.style.aspectRatio = image.getAttribute("width") + " / " + image.getAttribute("height");
                 });
             script.
                 const indexScript = document.createElement("script");
-                indexScript.src = assetRoot + "index.js?v=2";
+                indexScript.src = assetRoot + "index.js?v=3";
                 indexScript.onerror = () => {
-                    document.querySelectorAll("img[data-screenshot]:not([aria-hidden=true])").forEach((image) => {
+                    document.querySelectorAll("img[data-screenshot]").forEach((image) => {
                         image.loading = "lazy";
                         image.src = image.dataset.src;
                     });

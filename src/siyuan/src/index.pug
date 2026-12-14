@@ -14,13 +14,11 @@ block content
       iframe(id="siyuanShowcase" data-local-src="../static/feature0.html" data-remote-src="https://b3log.org/siyuan/static/feature0.html" class="home__showcase" title="思源笔记交互演示")
       script.
         const siyuanShowcase = document.getElementById('siyuanShowcase')
-        siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
+        siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform + "&lang=" + lang;
   div.forest-approach(hidden aria-hidden="true")
   div(class="wrapper")
     div(id="slogan" class="second__type")
     p(class="second__highlights") 所见所得&emsp;双链块引&emsp;加密同步&emsp;隐私优先
-    div(class="feature__hr")
-    include layout/themes.pug
   div(class="feature__hr")
   nav(class="navigation" aria-label="功能介绍")
     div(class="navigation__warp wrapper")
@@ -64,7 +62,7 @@ block content
           span(class="feature__primary") 超大文档编辑亦可行云流水。
           | 通过动态加载技术，在配置普通的电脑上也能流畅编辑百万字级别的大文档。
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot="feature1-4.png" decoding="async" width="1480" height="946" alt="《战争与和平》全文的文档统计")
+        img(class="feature__img" data-screenshot="feature1-4.png" decoding="async" width="1480" height="946" alt="用《战争与和平》节选重复生成的百万字测试文档统计")
 
   +forestChapter(1)
   div(class="feature feature--2 wrapper" id="feature2")

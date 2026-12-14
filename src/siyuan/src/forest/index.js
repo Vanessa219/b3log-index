@@ -279,7 +279,7 @@ async function run(renderer, signal, stop) {
         let anchor;
         if (scrollY > 0) {
             const sections = document.querySelectorAll(
-                "#slogan, .theme-gallery, .theme-gallery__choices, .feature, .feature__two, .feature__link .feature__desc"
+                "#slogan, .feature, .feature__two, .feature__link .feature__desc"
             );
             for (const section of sections) {
                 if (section.getBoundingClientRect().top <= innerHeight * 0.36) anchor = section;

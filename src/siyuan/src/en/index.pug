@@ -14,13 +14,11 @@ block content
             iframe(id="siyuanShowcase" data-local-src="../../static/feature0.html" data-remote-src="https://b3log.org/siyuan/static/feature0.html" class="home__showcase" title="SiYuan interactive preview")
             script.
                 const siyuanShowcase = document.getElementById('siyuanShowcase')
-                siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
+                siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform + "&lang=" + lang;
     div.forest-approach(hidden aria-hidden="true")
     div(class="wrapper")
         div(id="slogan" class="second__type")
         p(class="second__highlights") WYSIWYG&emsp;Block Ref&emsp;E2EE Sync&emsp;Privacy-first
-        div(class="feature__hr")
-        include ../layout/themes.pug
     div(class="feature__hr")
     nav(class="navigation" aria-label="Features")
         div(class="navigation__warp wrapper")

@@ -57,79 +57,6 @@ const type = () => {
   })
 }
 
-const initThemeGallery = () => {
-  const gallery = document.querySelector(".theme-gallery");
-  if (!gallery) {
-    return;
-  }
-  const images = [...gallery.querySelectorAll("img")];
-  const buttons = gallery.querySelectorAll("button[aria-pressed]");
-  const toggle = gallery.querySelector(".theme-gallery__toggle");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let current = 0;
-  let paused = reducedMotion.matches;
-  let visible = false;
-  let timer;
-
-  // 只预取下一张。网络慢时保留当前画面，快速切换以最后一次操作为准。
-  const load = (index) => {
-    const image = images[index];
-    if (!image.hasAttribute("src") || (image.complete && !image.naturalWidth)) image.src = image.dataset.src;
-    return image;
-  };
-  let requested = 0;
-  const select = async (index) => {
-    requested = index;
-    const image = load(index);
-    try {
-      await image.decode();
-    } catch {
-      if (requested === index) schedule(index);
-      return;
-    }
-    if (requested !== index) return;
-    current = index;
-    images.forEach((image, i) => {
-      image.classList.toggle("is-revealed", i <= index && image.naturalWidth > 0);
-      image.setAttribute("aria-hidden", String(i !== index));
-      buttons[i].setAttribute("aria-pressed", String(i === index));
-    });
-    schedule();
-  };
-  const schedule = (from = current) => {
-    clearTimeout(timer);
-    if (visible && !paused && !document.hidden) {
-      const next = (from + 1) % images.length;
-      load(next);
-      timer = setTimeout(() => select(next), 4000);
-    }
-  };
-  const setPaused = (value) => {
-    paused = value;
-    toggle.classList.toggle("is-paused", paused);
-    toggle.title = paused ? toggle.dataset.play : toggle.dataset.pause;
-    toggle.setAttribute("aria-label", toggle.title);
-    schedule();
-  };
-
-  buttons.forEach((button, i) => button.addEventListener("click", () => {
-    clearTimeout(timer);
-    select(i);
-  }));
-  toggle.addEventListener("click", () => setPaused(!paused));
-  reducedMotion.addEventListener("change", () => setPaused(reducedMotion.matches));
-  document.addEventListener("visibilitychange", () => schedule());
-  setPaused(paused);
-  gallery.classList.add("is-ready");
-
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) load(current);
-    visible = entry.intersectionRatio >= 0.25;
-    schedule();
-  }, {threshold: [0, 0.25]});
-  observer.observe(gallery);
-};
-
 (function () {
   const bar = document.querySelector(".navigation");
   if (!bar) {
@@ -173,7 +100,6 @@ const initThemeGallery = () => {
   let activeLink = 0;
   let typing = false;
 
-  initThemeGallery();
   bar.classList.add("is-floating");
   const updateHome = () => {
     // 功能卡片进入视口中部后再显示导航，林间开场和湖面留给画面。

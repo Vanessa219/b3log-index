@@ -467,25 +467,48 @@ test("sitemap lists exactly the canonical pages", () => {
     assert.deepEqual(urls.sort(), Array.from(documents.keys()).sort());
 });
 
+test("the desktop and phone preview use the selected language and matching guide links", () => {
+    const html = fs.readFileSync(path.join(root, "static/feature0.html"), "utf8");
+    const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]);
+    for (const lang of ["zh", "en"]) {
+        const nodes = new Map();
+        const document = {
+            documentElement: {lang: "en", dataset: {}, toggleAttribute() {}},
+            querySelectorAll: () => [],
+            addEventListener() {},
+            getElementById(id) {
+                if (!nodes.has(id)) nodes.set(id, {
+                    addEventListener() {}, querySelectorAll: () => [], querySelector() { return this; },
+                    classList: {toggle() {}, add() {}, remove() {}},
+                });
+                return nodes.get(id);
+            },
+        };
+        const context = {document, window: {}, URLSearchParams, location: {search: "?platform=macos&lang=" + lang},
+            requestAnimationFrame() {}};
+        for (const script of scripts) vm.runInNewContext(script, context);
+        const zh = lang === "zh";
+        assert.equal(document.documentElement.lang, zh ? "zh-Hans" : "en");
+        assert.equal(document.documentElement.dataset.platform, "macos");
+        assert.equal(nodes.get("phoneTitle").textContent, zh ? "请从这里开始" : "Please Start Here");
+        for (const id of ["documentContent", "phoneDocument"]) {
+            const content = nodes.get(id).innerHTML;
+            assert.ok(content.includes(zh ? "快速开始" : "Quick Start"));
+            assert.ok(content.includes(zh ? "siyuan://blocks/20200813004931-q4cu8na" : "siyuan://blocks/20200924101106-19z4kaa"));
+            assert.ok(content.includes(siteRoot + (zh ? "" : "en/") + "pricing.html"));
+            assert.doesNotMatch(content, /undefined/);
+        }
+    }
+});
+
 test("both homepages select matching screenshots and window controls", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
         const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image)
             .map((image) => ({...image, name: image["data-screenshot"]}));
         assert.ok(screenshots.every((image) => !image.src));
-        assert.equal(new Set(screenshots.map(({name}) => name)).size, 20);
-        const themes = screenshots.filter(({name}) => /^(?:home-img|theme-[\w-]+)\.png$/.test(name));
-        assert.deepEqual(themes.map(({alt, name}) => [alt, name]), [
-            ["Neo", "home-img.png"],
-            ["Dark+", "theme-dark-plus.png"],
-            [url === siteRoot ? "砚笺" : "YanJian", "theme-yanjian.png"],
-            ["Whisper", "theme-whisper.png"],
-            ["Savor", "theme-flower.png"],
-            ["Tsundoku", "theme-tsundoku.png"],
-            ["VSCode Lite Edit", "theme-vscode-lite-edit.png"],
-        ]);
-        const choices = tags(html, "button").filter((button) => button["data-theme"]);
-        assert.deepEqual(choices.map((button) => button["data-theme"]), themes.map(({name}) => path.basename(name, ".png")));
+        assert.equal(new Set(screenshots.map(({name}) => name)).size, 13);
+        assert.doesNotMatch(html, /theme-gallery|data-theme=|home-img\.png/);
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
         for (const [platform, userAgent, folder] of [
             ["Win32", "Windows", ""], ["MacIntel", "Macintosh", "macos/"], ["Linux x86_64", "Linux", "linux/"],
@@ -507,11 +530,11 @@ test("both homepages select matching screenshots and window controls", () => {
             for (const script of scripts.filter((s) => s.includes("screenshotPlatform") || s.includes("function initDownload"))) {
                 vm.runInNewContext(script, context);
             }
-            assert.equal(iframe.src, "feature0.html?platform=" + (folder.slice(0, -1) || "windows"));
+            assert.equal(iframe.src, "feature0.html?platform=" + (folder.slice(0, -1) || "windows") + "&lang=" + context.lang);
             for (const {dataset, width, height, alt} of images) {
                 const src = dataset.src;
                 assert.ok(alt);
-                assert.equal(src, siteRoot + "static/" + folder + path.basename(src));
+                assert.equal(src, siteRoot + "static/" + (url === siteRoot ? "zh/" : "") + folder + path.basename(src));
                 const png = fs.readFileSync(path.join(root, src.slice(siteRoot.length)));
                 assert.equal(png.readUInt32BE(16), Number(width), src);
                 assert.equal(png.readUInt32BE(20), Number(height), src);
@@ -525,7 +548,7 @@ function downloadScript(html) {
         .filter((source) => source.includes("initDownload")).join("\n");
 }
 
-test("both homepages offer the matching installer before the gallery loads", async () => {
+test("both homepages offer the matching installer before screenshots load", async () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
         const card = tags(html, "a").find((link) => "data-home-download" in link);

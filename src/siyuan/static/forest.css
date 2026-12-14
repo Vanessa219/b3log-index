@@ -181,15 +181,6 @@
 .in-forest .feature--privacy .feature__img {
     filter: drop-shadow(0 10px 16px rgb(3 21 17 / 25%));
 }
-.in-forest .theme-gallery__choices {
-    width: fit-content;
-    max-width: 100%;
-    box-sizing: border-box;
-    margin-inline: auto;
-    border-radius: 12px;
-    background: rgb(var(--mist) / 0.96);
-    padding: 6px;
-}
 .in-forest .forest-chapter {
     text-align: center;
     --extra: 0px;
