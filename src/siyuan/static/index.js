@@ -30,16 +30,21 @@ const type = () => {
   }
   let time = 0
   texts.forEach((text, i) => {
+    const last = i === texts.length - 1
     for (let j = 0; j < text.length; j++) {
       time += 150
       setTimeout(() => {
-        typeElement.innerHTML = text.substr(0, j + 1) +
+        if (last && j === text.length - 1) {
+          typeElement.textContent = text
+          return
+        }
+        typeElement.innerHTML = text.slice(0, j + 1) +
           `<span class="second__caret" style="${(j === text.length - 1
             ? 'animation-name:flash'
             : '')}"></span>`
       }, time)
     }
-    if (i !== texts.length - 1) {
+    if (!last) {
       time += 2000
       for (let k = 0; k < text.length; k++) {
         time += 50
@@ -49,10 +54,6 @@ const type = () => {
             '<span class="second__caret"></span>'
         }, time)
       }
-    } else {
-      setTimeout(() => {
-        document.querySelector('.second__caret').style.animationName = 'flash'
-      }, time + 1)
     }
   })
 }
