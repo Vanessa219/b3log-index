@@ -12,7 +12,7 @@
 section.theme-gallery(aria-label=chinese ? "社区主题" : "Community themes")
     .theme-gallery__preview
         each theme, index in themes
-            img(src=siteRoot + "static/" + theme[1] + ".png" width="1600" height="990" loading="lazy" data-screenshot alt=theme[0] aria-hidden=index === 0 ? "false" : "true")
+            img(data-screenshot=theme[1] + ".png" width="1600" height="990" decoding="async" alt=theme[0] aria-hidden=index === 0 ? "false" : "true")
     .theme-gallery__choices
         each theme, index in themes
             button(type="button" data-theme=theme[1] aria-pressed=index === 0 ? "true" : "false")= theme[0]

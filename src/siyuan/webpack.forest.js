@@ -4,7 +4,7 @@ const webpack = require("webpack");
 
 module.exports = {
     entry: "./src/forest/index.js",
-    output: {path: path.resolve(__dirname, "static"), filename: "forest.js", chunkFilename: "[name].js"},
+    output: {path: path.resolve(__dirname, "static"), filename: "forest.js", chunkFilename: "[name].js?[contenthash:8]"},
     module: {rules: [{test: /\.(webp|bin)$/, type: "asset/inline"}]},
     optimization: {
         splitChunks: {

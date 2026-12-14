@@ -12,6 +12,7 @@ import {
     WebGLRenderTarget,
     MathUtils,
 } from "three";
+import {textures} from "./textures.js";
 import {materials} from "./materials.js";
 import {lake} from "./lake.js";
 import {walk, stops, approachZ, bridge} from "./route.js";
@@ -41,30 +42,9 @@ async function run(context) {
         frameSize: {value: new Vector2()},
         reflections: {value: reflection.texture},
     };
-    const [mat, {wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}] = await Promise.all([
-        materials(uniforms),
-        import(/* webpackChunkName: "forest-life" */ "./life.js"),
-        import(/* webpackChunkName: "forest-world" */ "./trail.js"),
-        import(/* webpackChunkName: "forest-world" */ "./terrain.js"),
-        import(/* webpackChunkName: "forest-range" */ "./range.js"),
-        import(/* webpackChunkName: "forest-botany" */ "./botany.js"),
-        import(/* webpackChunkName: "forest-woodland" */ "./stars.js"),
-    ]);
-    await yieldToPage();
-    const shadows = daylight(scene, renderer, uniforms);
-    const {water, sky} = lake(scene, uniforms, waterSurface());
-    const stars = starField(sky, uniforms);
-    const {trees, finish} = botany(scene, mat);
-    const vista = mountains(scene, uniforms, trees);
-    const photograph = lens(renderer, uniforms, camera, mat.depth);
-    const life = wildlife(scene, mat, uniforms);
-    await yieldToPage();
-    // 生成地形的同时预编译全部材质。溪水和倒影第一次进入视野时不再临时编译。
-    const programs = renderer.compileAsync(scene, camera);
-    const pathside = await trail(scene, mat, trees);
-    const land = await terrain(scene, mat, trees);
-    const shrubs = finish();
-    await programs;
+    // 优先请求构建场景需要的模块。地形生成和纹理解码并行，全部就绪后再展示画布。
+    const [world] = await Promise.all([buildWorld(scene, renderer, camera, uniforms), textures(uniforms)]);
+    const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs} = world;
     const body = document.body;
     let active = !reduced.matches;
     let anchors = [],
@@ -119,14 +99,11 @@ async function run(context) {
         } else if (to === -1) {
             goal = stops.length - 1;
         } else {
-            // 按可见窗口的高度安排步程。正文进入前走到桥心，最后一张卡片移开时才走出林缘。
+            // 只在过桥时提前移动镜头。最后五张插图之间也按滚动距离匀速走向湖边。
             const span = anchors[to] - anchors[to - 1];
             const t = (y - anchors[to - 1]) / span;
             const visible = Math.min(1, (0.89 * height) / span);
-            let progress = t;
-            if (to === 3) progress = lerp(t, smoothstep(t, 0, visible), 0.7);
-            if (to === 6) progress = lerp(t, smoothstep(t, 1 - visible, 1), 0.76);
-            goal = to - 1 + progress;
+            goal = to - 1 + (to === 3 ? lerp(t, smoothstep(t, 0, visible), 0.7) : t);
         }
         // 系统要求减少动态效果时，每一章保留一个静止视角。用户仍可显式开启动画。
         if (!active && reduced.matches) goal = goal < 0.5 ? (y < entry * 0.53 ? -1.12 : -0.64) : Math.round(goal);
@@ -330,9 +307,39 @@ async function run(context) {
     canvas.addEventListener("webglcontextrestored", start);
 }
 
+async function buildWorld(scene, renderer, camera, uniforms) {
+    const mat = materials(uniforms);
+    const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}] = await Promise.all([
+        import(/* webpackChunkName: "forest-life" */ "./life.js"),
+        import(/* webpackChunkName: "forest-world" */ "./trail.js"),
+        import(/* webpackChunkName: "forest-world" */ "./terrain.js"),
+        import(/* webpackChunkName: "forest-range" */ "./range.js"),
+        import(/* webpackChunkName: "forest-botany" */ "./botany.js"),
+        import(/* webpackChunkName: "forest-woodland" */ "./stars.js"),
+    ]);
+    await yieldToPage();
+    const shadows = daylight(scene, renderer, uniforms);
+    const {water, sky} = lake(scene, uniforms, waterSurface());
+    const stars = starField(sky, uniforms);
+    const {trees, finish} = botany(scene, mat);
+    await yieldToPage();
+    const vista = mountains(scene, uniforms, trees);
+    const photograph = lens(renderer, uniforms, camera, mat.depth);
+    await yieldToPage();
+    const life = await wildlife(scene, mat, uniforms);
+    await yieldToPage();
+    // 生成地形的同时预编译全部材质。溪水和倒影第一次进入视野时不再临时编译。
+    const programs = renderer.compileAsync(scene, camera);
+    const pathside = await trail(scene, mat, trees);
+    const land = await terrain(scene, mat, trees);
+    const shrubs = finish();
+    await programs;
+    return {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs};
+}
+
 // 首次创建画布时请求高性能，显卡仍由浏览器选择。设备不支持时再尝试默认配置。
 const context =
     canvas?.getContext("webgl2", {antialias: false, powerPreference: "high-performance"}) ||
     canvas?.getContext("webgl2", {antialias: false});
-// 纹理或着色器不可用时保留普通主页和原有导航。
+// 纹理或着色器不可用时保留静态背景和原有导航。
 if (context) run(context).catch((error) => console.warn("Forest", error));

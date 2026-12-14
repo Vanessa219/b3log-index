@@ -422,4 +422,3 @@ export class Patch {
         return center;
     }
 }
-export const clamp01 = (x) => Math.min(1, Math.max(x, 0));

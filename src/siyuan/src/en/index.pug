@@ -10,152 +10,11 @@ block content
             div(class="home__side")
                 h2(class="home__slogan") From thought to insight, #[span with agents]
                 p(class="home__intro") SiYuan is an open-source, local-first, privacy-first note-taking app with Markdown, block references, bidirectional links, databases, and multi-device sync
-                div(class="home__download-wrap")
-                    a(
-                        class="home__download-card"
-                        data-home-download
-                        href=siyuanRelease("-win.exe")
-                        target="_blank"
-                        rel="nofollow"
-                        data-windows-href=siyuanRelease("-win.exe")
-                        data-windows-platform="Available for Windows"
-                        data-windows-amd64-href=siyuanRelease("-win.exe")
-                        data-windows-amd64-platform="Available for Windows"
-                        data-windows-arm64-href=siyuanRelease("-win-arm64.exe")
-                        data-windows-arm64-platform="Available for Windows"
-                        data-macos-href="download.html#download"
-                        data-macos-platform="Available for macOS"
-                        data-macos-amd64-href=siyuanRelease("-mac.dmg")
-                        data-macos-amd64-platform="Available for macOS"
-                        data-macos-arm64-href=siyuanRelease("-mac-arm64.dmg")
-                        data-macos-arm64-platform="Available for macOS"
-                        data-android-href=siyuanRelease(".apk")
-                        data-android-platform="Available for Android"
-                        data-linux-href=siyuanRelease("-linux.AppImage")
-                        data-linux-platform="Available for Linux"
-                        data-linux-amd64-href=siyuanRelease("-linux.AppImage")
-                        data-linux-amd64-platform="Available for Linux"
-                        data-linux-arm64-href=siyuanRelease("-linux-arm64.AppImage")
-                        data-linux-arm64-platform="Available for Linux"
-                        data-ios-href="https://apps.apple.com/cn/app/siyuan/id1583226508"
-                        data-ios-platform="Available for iOS"
-                    )
-                        img(data-home-download-icon src="https://b3log.org/siyuan/static/logo-windows.svg" alt="Windows")
-                        span(class="home__download-card-content")
-                            strong Download SiYuan
-                            small(data-home-download-platform) Available for Windows
-                    a(class="home__download-all" href="download.html") View all downloads
-                script.
-                    (() => {
-                        const homeDownloadElement = document.querySelector("[data-home-download]");
-                        if (!homeDownloadElement) {
-                            return;
-                        }
-                        const userAgent = window.navigator.userAgent;
-                        const platform = window.navigator.platform || "";
-                        const userAgentData = window.navigator.userAgentData;
-                        const userAgentDataPlatform = userAgentData?.platform || "";
-                        const platformInfo = `${platform} ${userAgentDataPlatform}`;
-                        let os = "Windows";
-                        if (/iPhone|iPad|iPod/.test(userAgent) ||
-                            (platform === "MacIntel" && window.navigator.maxTouchPoints > 1)) {
-                            os = "iOS";
-                        } else if (/Android/.test(userAgent)) {
-                            os = "Android";
-                        } else if (/Win|Windows/.test(platformInfo) || /Windows/.test(userAgent)) {
-                            os = "Windows";
-                        } else if (/Mac|Macintosh/.test(platformInfo) || /Macintosh/.test(userAgent)) {
-                            os = "macOS";
-                        } else if (/X11|Linux/.test(platformInfo) || /Linux/.test(userAgent)) {
-                            os = "Linux";
-                        }
-                        document.documentElement.dataset.screenshotPlatform = os === "macOS" || os === "iOS" ? "macos" : os === "Linux" ? "linux" : "windows";
-                        const baseDownload = {
-                            Windows: {
-                                href: homeDownloadElement.dataset.windowsHref,
-                                platform: homeDownloadElement.dataset.windowsPlatform,
-                            },
-                            macOS: {
-                                href: homeDownloadElement.dataset.macosHref,
-                                platform: homeDownloadElement.dataset.macosPlatform,
-                            },
-                            Android: {
-                                href: homeDownloadElement.dataset.androidHref,
-                                platform: homeDownloadElement.dataset.androidPlatform,
-                            },
-                            Linux: {
-                                href: homeDownloadElement.dataset.linuxHref,
-                                platform: homeDownloadElement.dataset.linuxPlatform,
-                            },
-                            iOS: {
-                                href: homeDownloadElement.dataset.iosHref,
-                                platform: homeDownloadElement.dataset.iosPlatform,
-                            },
-                        }[os];
-                        if (!baseDownload) {
-                            return;
-                        }
-                        const applyDownload = (architecture) => {
-                            const architectureKey = architecture === "arm64" ? "Arm64" : "Amd64";
-                            const architectureDownload = ["Windows", "macOS", "Linux"].includes(os) && architecture
-                                ? {
-                                      href: homeDownloadElement.dataset[`${os.toLowerCase()}${architectureKey}Href`],
-                                      platform: homeDownloadElement.dataset[`${os.toLowerCase()}${architectureKey}Platform`],
-                                  }
-                                : null;
-                            const download = architectureDownload?.href
-                                ? { ...baseDownload, ...architectureDownload }
-                                : baseDownload;
-                            const isLocalAssetPreview = window.location.protocol === "file:" ||
-                                ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-                            const isNestedAssetPage = window.location.pathname.includes("/en/") ||
-                                window.location.pathname.includes("/distributors/");
-                            const staticAssetPrefix = isLocalAssetPreview
-                                ? (isNestedAssetPage ? "../../static/" : "../static/")
-                                : "https://b3log.org/siyuan/static/";
-                            const iconFile = os === "Windows"
-                                ? "logo-windows.svg"
-                                : `logo-${os.toLowerCase()}.svg`;
-                            homeDownloadElement.href = download.href;
-                            homeDownloadElement.querySelector("[data-home-download-icon]").src =
-                                `${staticAssetPrefix}${iconFile}`;
-                            homeDownloadElement.querySelector("[data-home-download-icon]").alt = os;
-                            homeDownloadElement.querySelector("[data-home-download-platform]").textContent = download.platform;
-                        };
-                        const getArchitecture = async () => {
-                            const architectureInfo = `${userAgent} ${platform}`;
-                            if (/arm64|aarch64/i.test(architectureInfo)) {
-                                return "arm64";
-                            }
-                            if (/x86_64|x86-64|Win64|WOW64|amd64/i.test(architectureInfo)) {
-                                return "amd64";
-                            }
-                            if (userAgentData?.getHighEntropyValues) {
-                                try {
-                                    const highEntropyValues = await userAgentData.getHighEntropyValues(["architecture", "bitness"]);
-                                    if (/arm/i.test(highEntropyValues.architecture)) {
-                                        return "arm64";
-                                    }
-                                    if (/x86|amd/i.test(highEntropyValues.architecture) || highEntropyValues.bitness === "64") {
-                                        return "amd64";
-                                    }
-                                } catch {
-                                    return null;
-                                }
-                            }
-                            return null;
-                        };
-                        applyDownload();
-                        homeDownloadElement.dataset.homeDownloadInitialized = "true";
-                        if (["Windows", "macOS", "Linux"].includes(os)) {
-                            getArchitecture().then(applyDownload);
-                        }
-                    })();
+                include ../layout/home-download.pug
             iframe(id="siyuanShowcase" data-local-src="../../static/feature0.html" data-remote-src="https://b3log.org/siyuan/static/feature0.html" class="home__showcase" title="SiYuan interactive preview")
             script.
                 const siyuanShowcase = document.getElementById('siyuanShowcase')
-                const isLocalPreview = window.location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(window.location.hostname)
-                siyuanShowcase.src = (isLocalPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
+                siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
     div.forest-approach(hidden aria-hidden="true")
     div(class="wrapper")
         div(id="slogan" class="second__type")
@@ -181,7 +40,7 @@ block content
                     span(class="feature__primary")  The content block can be formed through the formatting format, so that we can organize our thoughts and knowledge at the block-level granularity, and it is also convenient for reading and outputting long content.
         div(class="feature__hr")
         div(class="feature__imgs animate animate__scale")
-            img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-1.png" width="1560" height="980" alt="Preview a content block in search results")
+            img(class="feature__img" data-screenshot="feature1-1.png" decoding="async" width="1560" height="980" alt="Preview a content block in search results")
         div(class="feature__hr")
         div(class="feature__two")
             div(class="feature__info animate animate__left")
@@ -189,11 +48,11 @@ block content
                 h3(class="feature__desc") Built-in 20+ types of block-level elements and 10+ span-level elements.
                     span(class="feature__primary")  Rich elements meet common typesetting needs, and more specialized needs can be extended through widget blocks.
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-2.png" width="449" height="622" alt="Insert blocks from the slash menu")
+                img(class="feature__img" data-screenshot="feature1-2.png" decoding="async" width="449" height="622" alt="Insert blocks from the slash menu")
         div(class="feature__hr")
         div(class="feature__two")
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-3.png" width="1423" height="435" alt="Focus on a single block")
+                img(class="feature__img" data-screenshot="feature1-3.png" decoding="async" width="1423" height="435" alt="Focus on a single block")
             div(class="feature__info animate animate__left")
                 h2(class="feature__title feature__accent") Zoom-in
                 h3(class="feature__desc") Going into block focus, let's focus more on the content of the current block.
@@ -206,7 +65,7 @@ block content
                     span(class="feature__primary") Editing of large documents is also possible.
                     |  Through dynamic loading technology, large documents with millions of words can be edited smoothly on ordinary computers.
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-4.png" width="1480" height="946" alt="Document statistics for War and Peace")
+                img(class="feature__img" data-screenshot="feature1-4.png" decoding="async" width="1480" height="946" alt="Document statistics for War and Peace")
     +forestChapter(1)
     div(class="feature feature--2 wrapper" id="feature2")
         div(class="fn__flex")
@@ -224,7 +83,7 @@ block content
                     |&nbsp;By effectively reviewing what you have learned, you can discover your own progress and achievements, and then enhance your
                     em confidence and self-identity.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-4.png" width="1200" height="651" alt="Review a flashcard and rate recall")
+                img(class="feature__img animate__scale animate" data-screenshot="feature2-4.png" decoding="async" width="1200" height="651" alt="Review a flashcard and rate recall")
         div(class="feature__hr")
         div(class="fn__flex")
             div(class="feature__info")
@@ -239,7 +98,7 @@ block content
                     |&nbsp;Rollup knowledge,&nbsp;
                     em stay on top of things.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-5.png" width="942" height="798" alt="Table and gallery views of a book database")
+                img(class="feature__img animate__scale animate" data-screenshot="feature2-5.png" decoding="async" width="942" height="798" alt="Table and gallery views of a book database")
         div(class="feature__hr")
         div(class="fn__flex")
             div(class="feature__info")
@@ -255,7 +114,7 @@ block content
                     |&nbsp;Answer any interesting questions,&nbsp;
                     em efficient assistance.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-3.png" width="1004" height="614" alt="AI menu for a selected passage")
+                img(class="feature__img animate__scale animate" data-screenshot="feature2-3.png" decoding="async" width="1004" height="614" alt="AI menu for a selected passage")
 
     +forestChapter(2)
     div(class="feature wrapper" id="feature3")
@@ -268,17 +127,17 @@ block content
                 h3(class="feature__desc") Documentation page are also blocks, reducing mental load.
                     span(class="feature__primary")  All content exists on a block basis, and documentation pages are no exception. Blocks can be converted to each other, splitting, reorganizing and moving do not affect existing links.
                 div(class="feature__img")
-                    img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-1.png" width="1540" height="962" alt="Insert a reference to a document or block")
+                    img(data-screenshot="feature3-1.png" decoding="async" width="1540" height="962" alt="Insert a reference to a document or block")
             div(class="feature__link")
                 h3(class="feature__desc") Backlinks reflect bidirectional link value.
                     span(class="feature__primary")  Discover potential knowledge associations through backlink mentions, and convert mentions into links to solidify the association structure. The backlink panel supports filtering and searching, making the connection of knowledge easier and more efficient.
                 div(class="feature__img")
-                    img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-2.png" width="1580" height="960" alt="Backlinks with their surrounding text")
+                    img(data-screenshot="feature3-2.png" decoding="async" width="1580" height="960" alt="Backlinks with their surrounding text")
             div(class="feature__link")
                 h3(class="feature__desc") Explore the link graph.
                     span(class="feature__primary")  A bird's-eye view of the knowledge structure distribution through a global relationship graph, and a focus on knowledge link paths through a block-level focused relationship graph. Visualize the growth of knowledge, and watch the decompression in your spare time, which is pleasing to the eye.
                 div(class="feature__img")
-                    img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-3.png" width="1580" height="960" alt="Local graph of linked documents")
+                    img(data-screenshot="feature3-3.png" decoding="async" width="1580" height="960" alt="Local graph of linked documents")
 
     +forestChapter(3)
     div(class="feature feature--2 wrapper" id="feature4")
@@ -292,14 +151,14 @@ block content
                     span(class="feature__black") This outline is not that outline.
                     |  List outlines are mostly used to quickly organize knowledge with logical levels, which are simple, efficient, and intuitive.
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-1.png" width="1260" height="986" alt="Organize a reading group with a nested outline")
+                img(class="feature__img" data-screenshot="feature4-1.png" decoding="async" width="1260" height="986" alt="Organize a reading group with a nested outline")
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
             div(class="feature__info animate__left animate")
                 h2(class="feature__title feature__accent") Folding
                 h3(class="feature__desc") Folding is one of the core operations of the list outline. It hides details and outlines by folding. In SiYuan, the title block also has the same powerful folding, and the document outline and the list outline complement each other.
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-2.png" width="1260" height="778" alt="Collapse lists to see the main points")
+                img(class="feature__img" data-screenshot="feature4-2.png" decoding="async" width="1260" height="778" alt="Collapse lists to see the main points")
         div(class="feature__hr")
         div(class="feature__two")
             div(class="feature__info animate__left animate")
@@ -307,7 +166,7 @@ block content
                     span(class="feature__black") The list outline can also have rich typography.
                     |  Documented records can be made under each outline item, so that the document and the outline can be fully integrated, and the knowledge structure can be carried out to the end.
             div(class="feature__imgs fn__flex-1 animate__scale animate")
-                img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-3.png" width="1360" height="1010" alt="Paragraphs and code nested in list items")
+                img(class="feature__img" data-screenshot="feature4-3.png" decoding="async" width="1360" height="1010" alt="Paragraphs and code nested in list items")
 
     +forestChapter(4)
     div(id="feature5" class="feature feature--privacy wrapper")
@@ -330,7 +189,7 @@ block content
                     | Even if there is no network, even if the cloud service is down, it can still be used locally without restrictions.&nbsp;
                     em No offline, no notes.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature2-1.svg" width="1011" height="727")
+                img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature2-1.svg" width="1011" height="727")
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
             div(class="feature__info")
@@ -340,7 +199,7 @@ block content
                     em Personal privacy and knowledge wealth cannot be coveted by others.
             div(class="feature__imgs fn__flex-1")
                 img(class="feature__img animate__scale animate"
-                    src="https://b3log.org/siyuan/static/feature2-2.svg" width="840" height="600" alt="Notes are encrypted on the sending device and decrypted on the receiving device")
+                    loading="lazy" src="https://b3log.org/siyuan/static/feature2-2.svg" width="840" height="600" alt="Notes are encrypted on the sending device and decrypted on the receiving device")
         div(class="feature__hr")
 
         div(class="fn__flex")
@@ -353,7 +212,7 @@ block content
                     span(class="feature__primary") End-to-end encrypted data sync&nbsp;
                     | End-to-end encryption technology ensures privacy and security, and incremental sync technology saves traffic and improves data sync efficiency.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-1.svg" width="1056" height="774")
+                img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature5-1.svg" width="1056" height="774")
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
             div(class="feature__info")
@@ -361,7 +220,7 @@ block content
                     span(class="feature__primary") Mobile server&nbsp;
                     | Not just an app, it can also be used as a mobile server, as long as the computer and mobile phone are in a local area network, you can directly use SiYuan on the mobile phone through the computer browser.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-2.svg" width="840" height="600" alt="Open a note hosted on a phone in a computer browser on the same Wi-Fi network")
+                img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature5-2.svg" width="840" height="600" alt="Open a note hosted on a phone in a computer browser on the same Wi-Fi network")
         div(class="feature__hr")
         div(class="feature__two feature__two--row")
             div(class="feature__info")
@@ -369,5 +228,5 @@ block content
                     span(class="feature__primary") Docker server&nbsp;
                     | Deploy SiYuan on the server through the Docker image to build your own cloud notes, and control the access rights through the lock screen password, which is convenient for multiple people to collaborate.
             div(class="feature__imgs fn__flex-1")
-                img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-3.svg" width="916" height="762")
+                img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature5-3.svg" width="916" height="762")
     +forestScene()

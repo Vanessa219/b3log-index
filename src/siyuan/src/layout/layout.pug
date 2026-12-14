@@ -54,14 +54,28 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         link(rel="icon", type="image/png", href="https://b3log.org/images/brand/siyuan-128.png")
         link(rel="shortcut icon", type="image/x-icon", href="https://b3log.org/images/brand/siyuan-128.png")
         script.
-            (() => {
-                const isLocalBaseCssPreview = window.location.protocol === "file:" || ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-                const isEnglishPage = window.location.pathname.includes("/en/");
-                const isDistributorPage = window.location.pathname.includes("/distributors/");
-                const localBaseCss = isEnglishPage || isDistributorPage ? "../../static/base.css" : "../static/base.css";
-                const baseCss = isLocalBaseCssPreview ? localBaseCss : "https://b3log.org/siyuan/static/base.css";
-                document.write(`<link rel="stylesheet" type="text/css" href="${baseCss}">`);
-            })();
+            const localPreview = location.protocol === "file:" || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
+            const assetRoot = localPreview ? "!{relativeRoot}../static/" : "!{siteRoot}static/";
+            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css">'];
+        if section === "index"
+            script.
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=2">');
+                (() => {
+                    const preload = (file, as, priority) => {
+                        const link = document.createElement("link");
+                        link.rel = "preload";
+                        link.as = as;
+                        link.fetchPriority = priority;
+                        link.href = assetRoot + file;
+                        document.head.appendChild(link);
+                    };
+                    const portrait = matchMedia("(orientation: portrait)").matches;
+                    const night = matchMedia("(prefers-color-scheme: dark)").matches;
+                    preload("scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp", "image", "high");
+                    preload("forest.js?v=2", "script", "low");
+                })();
+        script.
+            document.write(styles.join(""));
     body(class=section === "index" ? "homepage" : "subpage" data-scenery=section === "index" ? null : scenery)
         include language.pug
         script.
@@ -70,28 +84,36 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
             include header-en.pug
         else
             include header.pug
+        if section === "index" || section === "download"
+            include platform.pug
         block content
+        if section === "download"
+            script.
+                initDownload((os, architecture) => {
+                    let primary = true;
+                    document.querySelectorAll("#download a").forEach((item) => {
+                        const arch = item.dataset.architecture;
+                        const matches = !arch || arch === architecture || (!architecture && (os === "macOS" || arch === "amd64"));
+                        const visible = item.dataset.os === os && matches;
+                        item.style.display = visible ? "inline-block" : "none";
+                        if (visible) {
+                            item.classList.toggle("download__button--outline", !primary);
+                            primary = false;
+                        }
+                    });
+                });
         if page.language === "en"
             include footer-en.pug
         else
             include footer.pug
         script.
-            const isLocalAssetPreview = window.location.protocol === "file:" || ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-            const screenshotPlatform = document.documentElement.dataset.screenshotPlatform;
-            if (screenshotPlatform === "macos" || screenshotPlatform === "linux") {
-                document.querySelectorAll("img[data-screenshot]").forEach((image) => {
-                    image.src = image.src.replace("/siyuan/static/", "/siyuan/static/" + screenshotPlatform + "/");
-                });
-            }
-            if (isLocalAssetPreview) {
-                const isNestedAssetPage = window.location.pathname.includes("/en/") || window.location.pathname.includes("/distributors/");
-                const localStaticRoot = isNestedAssetPage ? "../../static/" : "../static/";
+            if (localPreview) {
                 const remoteStaticRoot = "https://b3log.org/siyuan/static/";
                 document.querySelectorAll("[src], [href]").forEach((element) => {
                     const attribute = element.hasAttribute("src") ? "src" : "href";
                     const resource = element.getAttribute(attribute);
                     if (resource && resource.startsWith(remoteStaticRoot)) {
-                        element.setAttribute(attribute, localStaticRoot + resource.slice(remoteStaticRoot.length));
+                        element.setAttribute(attribute, assetRoot + resource.slice(remoteStaticRoot.length));
                     }
                 });
                 document.querySelectorAll("a[href]").forEach((element) => {
@@ -101,11 +123,21 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                     }
                 });
             }
-        script.
-            const isLocalIndexPreview = window.location.protocol === "file:" || ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-            const isEnglishIndexPage = window.location.pathname.includes("/en/");
-            const isDistributorIndexPage = window.location.pathname.includes("/distributors/");
-            const localIndexScript = isEnglishIndexPage || isDistributorIndexPage ? "../../static/index.js" : "../static/index.js";
-            const indexScript = document.createElement("script");
-            indexScript.src = isLocalIndexPreview ? localIndexScript : "https://b3log.org/siyuan/static/index.js";
-            document.body.appendChild(indexScript);
+        if section === "index"
+            script.
+                const screenshotPlatform = document.documentElement.dataset.screenshotPlatform;
+                const folder = ["macos", "linux"].includes(screenshotPlatform) ? screenshotPlatform + "/" : "";
+                document.querySelectorAll("img[data-screenshot]").forEach((image) => {
+                    image.dataset.src = assetRoot + folder + image.dataset.screenshot;
+                    image.style.aspectRatio = image.getAttribute("width") + " / " + image.getAttribute("height");
+                });
+            script.
+                const indexScript = document.createElement("script");
+                indexScript.src = assetRoot + "index.js?v=2";
+                indexScript.onerror = () => {
+                    document.querySelectorAll("img[data-screenshot]:not([aria-hidden=true])").forEach((image) => {
+                        image.loading = "lazy";
+                        image.src = image.dataset.src;
+                    });
+                };
+                document.body.appendChild(indexScript);

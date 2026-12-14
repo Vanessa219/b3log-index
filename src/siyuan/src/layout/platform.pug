@@ -1,0 +1,45 @@
+script.
+    // 先按系统显示默认下载项，获取架构后再选择对应安装包。
+    async function initDownload(apply) {
+        const userAgent = window.navigator.userAgent;
+        const platform = window.navigator.platform || "";
+        const userAgentData = window.navigator.userAgentData;
+        const userAgentDataPlatform = userAgentData?.platform || "";
+        const platformInfo = `${platform} ${userAgentDataPlatform}`;
+        let os = "Windows";
+        if (/iPhone|iPad|iPod/.test(userAgent) ||
+            (platform === "MacIntel" && window.navigator.maxTouchPoints > 1)) {
+            os = "iOS";
+        } else if (/Android/.test(userAgent)) {
+            os = "Android";
+        } else if (/Win|Windows/.test(platformInfo) || /Windows/.test(userAgent)) {
+            os = "Windows";
+        } else if (/Mac|Macintosh/.test(platformInfo) || /Macintosh/.test(userAgent)) {
+            os = "macOS";
+        } else if (/X11|Linux/.test(platformInfo) || /Linux/.test(userAgent)) {
+            os = "Linux";
+        }
+        apply(os);
+        if (!["Windows", "macOS", "Linux"].includes(os)) return;
+
+        const architectureInfo = `${userAgent} ${platform}`;
+        if (/arm64|aarch64/i.test(architectureInfo)) {
+            return apply(os, "arm64");
+        }
+        if (/x86_64|x86-64|Win64|WOW64|amd64/i.test(architectureInfo)) {
+            return apply(os, "amd64");
+        }
+        if (!userAgentData?.getHighEntropyValues) return;
+        let info;
+        try {
+            info = await userAgentData.getHighEntropyValues(["architecture", "bitness"]);
+        } catch {
+            // 浏览器未授权读取架构时保留默认下载项。
+            return;
+        }
+        if (/arm/i.test(info.architecture)) {
+            apply(os, "arm64");
+        } else if (/x86|amd/i.test(info.architecture) || info.bitness === "64") {
+            apply(os, "amd64");
+        }
+    }

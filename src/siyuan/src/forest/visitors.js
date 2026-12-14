@@ -69,6 +69,110 @@ function companions(scene, mat, day) {
     };
 }
 
+// 坐姿时肘部收在胸侧，腕部在肘前。肩背一带的毛色延伸到上臂，爪尖沿石面错开。
+function foreleg(cat, mat, ginger, s, coatColor, cream, stripe) {
+    const leg = new Patch(302 + s, Surface.pelt, 19);
+    const x = s * 0.043;
+    const floor = ginger ? 0.004 : -0.008;
+    const reach = 0.119 + (ginger ? -s : s) * 0.009;
+    const shoulder = v(s * 0.048, 0.266, 0.081);
+    const elbow = v(s * 0.049, 0.164, 0.072);
+    const wrist = v(x, floor + 0.05, reach);
+    coat(
+        leg,
+        [
+            [floor + 0.014, reach + 0.007, 0.016, 0.015, x],
+            [floor + 0.031, reach, 0.023, 0.021, x],
+            [wrist.y, reach, 0.02, 0.019, x],
+            [0.093, reach - 0.011, 0.024, 0.026, s * 0.044],
+            [0.134, 0.091, 0.027, 0.031, s * 0.047],
+            [elbow.y, 0.079, 0.03, 0.036, elbow.x],
+            [0.206, 0.071, 0.032, 0.041, s * 0.05],
+            [0.251, 0.065, 0.035, 0.045, s * 0.045],
+            [0.285, 0.062, 0.031, 0.038, s * 0.038],
+            [0.315, 0.063, 0.013, 0.021, s * 0.039],
+        ],
+        (p, front) => {
+            const bib = 0.24 + 0.45 * smoothstep(p.y, 0.12, 0.23) + 5 * s * (p.x - x);
+            if (p.y < floor + 0.077 + 0.013 * front || front > bib) return cream;
+            if (ginger && cos(144 * p.y + 11 * p.z + s) > 0.46) return stripe;
+            return coatColor;
+        },
+        20,
+        11500
+    );
+    const foot = leg.solid.xyz.length / 3;
+    leg.oval(v(x, floor + 0.02, reach + 0.016), 0.031, 0.021, 0.038, cream, 0, 15);
+    for (let j = -1; j <= 1; j++) {
+        leg.oval(v(x + j * 0.014, floor + 0.013, reach + 0.043 - abs(j) * 0.004), 0.012, 0.014, 0.016, cream, 0, 11);
+    }
+    const mesh = leg.mesh(mat);
+    cat.add(mesh);
+    if (!ginger || s < 0) return;
+
+    // 同一张皮毛网格按距肘、腕的距离混合骨骼变换。抬起时先屈肘收爪，再伸向同伴。
+    const geo = mesh.geometry;
+    const {position, normal} = geo.attributes;
+    const rest = position.clone(),
+        restNormal = normal.clone();
+    position.setUsage(DynamicDrawUsage);
+    normal.setUsage(DynamicDrawUsage);
+    geo.boundingSphere = new Sphere(v(0.05, 0.17, 0.15), 0.32);
+    const arm = new Quaternion(),
+        forearm = new Quaternion(),
+        pad = new Quaternion();
+    const hinge = v(1, 0, 0);
+    const upper = v(),
+        lower = v(),
+        palm = v(),
+        a = v(),
+        b = v();
+    // 只需计算一次蒙皮权重，脚掌和趾尖随腕关节一起运动。
+    const split = new Uint8Array(rest.count);
+    const weights = new Float32Array(rest.count);
+    for (let i = 0; i < rest.count; i++) {
+        const y = rest.getY(i);
+        if (i >= foot) {
+            split[i] = 1;
+            weights[i] = 1;
+        } else if (y < 0.091) {
+            split[i] = 1;
+            weights[i] = 1 - smoothstep(y, wrist.y - 0.021, wrist.y + 0.028);
+        } else {
+            weights[i] = 1 - smoothstep(y, elbow.y - 0.042, elbow.y + 0.042);
+        }
+    }
+    let previous = 0;
+    return (tap) => {
+        if (previous === tap) return;
+        previous = tap;
+        const fold = sin(Math.PI * tap);
+        arm.setFromAxisAngle(hinge, -0.565 * tap + 0.08 * fold);
+        forearm.setFromAxisAngle(hinge, -1.88 * tap - 0.16 * fold);
+        pad.setFromAxisAngle(hinge, -0.12 * tap + 0.5 * fold);
+        upper.copy(shoulder).applyQuaternion(arm).negate().add(shoulder);
+        upper.z += 0.012 * tap;
+        upper.y += 0.009 * tap;
+        lower.copy(elbow).applyQuaternion(arm).add(upper).sub(a.copy(elbow).applyQuaternion(forearm));
+        palm.copy(wrist).applyQuaternion(forearm).add(lower).sub(a.copy(wrist).applyQuaternion(pad));
+        for (let i = 0; i < rest.count; i++) {
+            const distal = split[i];
+            const weight = weights[i];
+            const q0 = distal ? forearm : arm,
+                q1 = distal ? pad : forearm;
+            a.fromBufferAttribute(rest, i).applyQuaternion(q0).add(distal ? lower : upper);
+            b.fromBufferAttribute(rest, i).applyQuaternion(q1).add(distal ? palm : lower);
+            a.lerp(b, weight);
+            position.setXYZ(i, a.x, a.y, a.z);
+            a.fromBufferAttribute(restNormal, i).applyQuaternion(q0);
+            b.fromBufferAttribute(restNormal, i).applyQuaternion(q1);
+            a.lerp(b, weight).normalize();
+            normal.setXYZ(i, a.x, a.y, a.z);
+        }
+        position.needsUpdate = normal.needsUpdate = true;
+    };
+}
+
 function kitten(family, mat, ginger) {
     const cat = new Group();
     const coatColor = ginger ? 0xe2984f : 0x21212a;
@@ -93,20 +197,20 @@ function kitten(family, mat, ginger) {
             [0.001 - 2 * slope, -0.096, 0.026, 0.064],
             [0.027 - 1.2 * slope, -0.081, 0.093, 0.115],
             [0.085, -0.061, 0.102, 0.143],
-            [0.161, -0.056, 0.092, 0.14],
-            [0.243, -0.006, 0.079, 0.103],
-            [0.3, 0.047, 0.065, 0.077],
-            [0.355, 0.087, 0.056, 0.062],
+            [0.161, -0.039, 0.096, 0.149],
+            [0.243, 0.004, 0.084, 0.108],
+            [0.3, 0.043, 0.074, 0.086],
+            [0.355, 0.079, 0.06, 0.065],
             [0.4, 0.088, 0.043, 0.046],
             [0.417, 0.093, 0.014, 0.025],
         ],
         (p, c, t) => {
-            if (c > 0.45 + 0.18 * cos(t * 7) && p.y > 0.079) return cream;
+            if (c > 0.59 + 0.12 * cos(t * 7) && p.y > 0.082) return cream;
             return ginger && cos(49 * p.z + 12 * p.y + sin(34 * p.y)) > 0.56 ? stripe : coatColor;
         },
         32
     );
-    let paw;
+    let lift;
     const eyes = [],
         ears = [];
     const head = new Group();
@@ -133,33 +237,24 @@ function kitten(family, mat, ginger) {
         40
     );
     for (const s of [-1, 1]) {
-        const x = s * 0.038;
-        body.oval(v(s * 0.061, 0.088 - 2 * slope, -0.081), 0.058, 0.097, 0.093, coatColor, 0, 18, 0.027);
-        body.oval(v(s * 0.073, 0.014 - 0.51 * slope, -0.002), 0.032, 0.025, 0.064, cream, 0, 13);
-        const lifts = ginger && s === 1;
-        const leg = lifts ? new Patch(302, Surface.pelt, 19) : body;
-        leg.tube(
+        // 后腿折回腹侧，跗部接着脚掌，避免脚趾像单独摆在石头上。
+        coat(
+            body,
             [
-                v(x, 0.274, 0.062),
-                v(x, 0.207, 0.086),
-                v(x, 0.146, 0.104),
-                v(x, 0.079 + slope * 0.5, 0.116),
-                v(x, 0.011 + slope, 0.131),
+                [0.002 - slope, -0.057, 0.019, 0.057, s * 0.068],
+                [0.035 - slope, -0.062, 0.048, 0.091, s * 0.071],
+                [0.088 - slope, -0.074, 0.058, 0.105, s * 0.061],
+                [0.147 - slope, -0.069, 0.048, 0.088, s * 0.057],
+                [0.19 - slope, -0.051, 0.023, 0.052, s * 0.055],
+                [0.213 - slope, -0.042, 0.012, 0.027, s * 0.041],
             ],
-            [0.035, 0.032, 0.026, 0.021, 0.025],
-            ginger ? 0xf2ae66 : cream,
-            14,
-            14
+            (p) => ginger && cos(79 * p.y + 24 * p.z) > 0.64 ? stripe : coatColor,
+            20,
+            10900
         );
-        leg.oval(v(x, 0.01 + slope, 0.145), 0.032, 0.024, 0.043, cream, 0, 14, 0.014);
-        for (let j = -1; j <= 1; j++)
-            leg.oval(v(x + j * 0.013, 0.006 + slope * 0.77, 0.175), 0.012, 0.015, 0.018, cream, 0, 9);
-        if (lifts) {
-            paw = leg.mesh(mat);
-            paw.position.set(x, 0.26, 0.069);
-            paw.geometry.translate(-x, -0.26, -0.069);
-            cat.add(paw);
-        }
+        body.oval(v(s * 0.079, 0.036 - slope, -0.033), 0.035, 0.042, 0.064, coatColor, 0, 16);
+        body.oval(v(s * 0.081, 0.018 - 0.66 * slope, 0.018), 0.03, 0.023, 0.049, cream, 0, 16);
+        lift = foreleg(cat, mat, ginger, s, coatColor, cream, stripe) || lift;
         const ear = new Patch(38, Surface.pelt, 19);
         coat(
             ear,
@@ -260,10 +355,7 @@ function kitten(family, mat, ginger) {
         head.position.y = 0.381 + 0.0024 * sin(2.84 * t + phase) + (ginger ? 0.018 : -0.032) * nuzzle;
         head.position.x = (ginger ? 0.002 : -0.025) * nuzzle;
         head.position.z = 0.105 + (ginger ? 0.044 : 0.009) * nuzzle;
-        if (paw) {
-            paw.position.z = 0.069 + 0.016 * tap;
-            paw.rotation.set(-1.43 * tap, -0.33 * tap, 0.43 * sin(Math.PI * tap), "YXZ");
-        }
+        lift?.(tap);
         tail.rotation.set(0.105 * sin(1.84 * t + phase), 0.142 * sin(1.37 * t + phase), 0.034 * cos(1.13 * t));
         for (let i = 0; i < 2; i++) {
             const blink = 1 - 0.96 * exp(-(((((t + phase) % 4.72) - 2.62) * 18) ** 2));

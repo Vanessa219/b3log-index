@@ -1,6 +1,5 @@
 import {airGLSL, windGLSL, sunGLSL, coverageGLSL, ditherGLSL} from "./sun.js";
 import {ShaderMaterial, DoubleSide} from "three";
-import {textures} from "./textures.js";
 import {forestGLSL} from "./lake.js";
 
 const vertexShader = `
@@ -427,8 +426,7 @@ const fragmentShader = (canopy) => `
     }
 `;
 
-export async function materials(uniforms) {
-    await textures(uniforms);
+export function materials(uniforms) {
     const props = {side: DoubleSide, uniforms, vertexShader};
     return {
         depth: new ShaderMaterial({

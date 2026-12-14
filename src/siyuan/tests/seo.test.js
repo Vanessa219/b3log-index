@@ -247,8 +247,8 @@ test("the forest is confined to the homepages and adds no empty sections without
     for (const [url, {html}] of documents) {
         const home = url === siteRoot || url === siteRoot + "en/";
         const forest = tags(html, "(?:div|canvas|button|section)").filter((tag) => tag.class?.startsWith("forest-"));
-        assert.equal(html.includes('"forest.js"'), home, url);
-        assert.equal(html.includes('"forest.css"'), home, url);
+        assert.equal(html.includes("forest.js?"), home, url);
+        assert.equal(html.includes("forest.css?"), home, url);
         assert.ok(forest.every((tag) => "hidden" in tag), url);
         if (!home) {
             assert.equal(forest.length, 0, url);
@@ -270,6 +270,34 @@ test("the forest is confined to the homepages and adds no empty sections without
         const motion = forest.find((tag) => tag.class === "forest-motion");
         assert.ok(motion["data-play"] && motion["data-pause"]);
         assert.notEqual(motion["data-play"], motion["data-pause"]);
+    }
+});
+
+test("the homepage preloads only the opening frame that matches the viewport and color scheme", () => {
+    const css = fs.readFileSync(path.join(root, "static/forest.css"), "utf8");
+    const preview = fs.readFileSync(path.join(root, "static/feature0.html"), "utf8");
+    const cover = tags(preview, "link").find((link) => link.as === "image" && link.rel === "preload");
+    assert.ok(cover && preview.includes(`cover: "${cover.href}"`));
+    assert.ok(fs.statSync(path.join(root, "static", cover.href)).size < 125000);
+    for (const url of [siteRoot, siteRoot + "en/"]) {
+        const {html} = documents.get(url);
+        const script = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (m) => m[1])
+            .find((text) => text.includes("scenery/meadow"));
+        for (const portrait of [true, false]) {
+            for (const night of [true, false]) {
+                const links = [];
+                vm.runInNewContext(script, {
+                    assetRoot: siteRoot + "static/",
+                    styles: [],
+                    matchMedia: (query) => ({matches: query.includes("portrait") ? portrait : night}),
+                    document: {createElement: () => ({}), head: {appendChild: (link) => links.push(link)}},
+                });
+                const name = "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
+                assert.deepEqual(links.filter((l) => l.as === "image").map((l) => l.href), [siteRoot + "static/" + name]);
+                assert.ok(css.includes(name));
+                assert.ok(fs.statSync(path.join(root, "static", name)).size < 110000);
+            }
+        }
     }
 });
 
@@ -370,10 +398,12 @@ test("sitemap lists exactly the canonical pages", () => {
 test("both homepages select matching screenshots and window controls", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
-        const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image);
-        assert.equal(new Set(screenshots.map(({src}) => src)).size, 20);
-        const themes = screenshots.filter(({src}) => /\/(?:home-img|theme-[\w-]+)\.png$/.test(src));
-        assert.deepEqual(themes.map(({alt, src}) => [alt, path.basename(src)]), [
+        const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image)
+            .map((image) => ({...image, name: image["data-screenshot"]}));
+        assert.ok(screenshots.every((image) => !image.src));
+        assert.equal(new Set(screenshots.map(({name}) => name)).size, 20);
+        const themes = screenshots.filter(({name}) => /^(?:home-img|theme-[\w-]+)\.png$/.test(name));
+        assert.deepEqual(themes.map(({alt, name}) => [alt, name]), [
             ["Neo", "home-img.png"],
             ["Dark+", "theme-dark-plus.png"],
             [url === siteRoot ? "砚笺" : "YanJian", "theme-yanjian.png"],
@@ -383,16 +413,17 @@ test("both homepages select matching screenshots and window controls", () => {
             ["VSCode Lite Edit", "theme-vscode-lite-edit.png"],
         ]);
         const choices = tags(html, "button").filter((button) => button["data-theme"]);
-        assert.deepEqual(choices.map((button) => button["data-theme"]), themes.map(({src}) => path.basename(src, ".png")));
+        assert.deepEqual(choices.map((button) => button["data-theme"]), themes.map(({name}) => path.basename(name, ".png")));
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
         for (const [platform, userAgent, folder] of [
             ["Win32", "Windows", ""], ["MacIntel", "Macintosh", "macos/"], ["Linux x86_64", "Linux", "linux/"],
             ["iPhone", "iPhone", "macos/"], ["Linux armv8l", "Android", ""],
         ]) {
-            const images = screenshots.map((item) => ({...item}));
+            const images = screenshots.map((item) => ({...item, dataset: {screenshot: item.name}, style: {}, getAttribute: (key) => item[key]}));
             const iframe = {dataset: {remoteSrc: "feature0.html"}};
             const download = {dataset: {}, querySelector: () => ({})};
             const context = {
+                assetRoot: siteRoot + "static/", localPreview: false, lang: url === siteRoot ? "zh" : "en",
                 document: {
                     documentElement: {dataset: {}},
                     getElementById: () => iframe,
@@ -401,11 +432,12 @@ test("both homepages select matching screenshots and window controls", () => {
                 },
                 window: {navigator: {platform, userAgent}, location: new URL(url)},
             };
-            for (const script of scripts.filter((s) => s.includes("screenshotPlatform"))) {
+            for (const script of scripts.filter((s) => s.includes("screenshotPlatform") || s.includes("function initDownload"))) {
                 vm.runInNewContext(script, context);
             }
             assert.equal(iframe.src, "feature0.html?platform=" + (folder.slice(0, -1) || "windows"));
-            for (const {src, width, height, alt} of images) {
+            for (const {dataset, width, height, alt} of images) {
+                const src = dataset.src;
                 assert.ok(alt);
                 assert.equal(src, siteRoot + "static/" + folder + path.basename(src));
                 const png = fs.readFileSync(path.join(root, src.slice(siteRoot.length)));
@@ -416,10 +448,47 @@ test("both homepages select matching screenshots and window controls", () => {
     }
 });
 
+function downloadScript(html) {
+    return Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1])
+        .filter((source) => source.includes("initDownload")).join("\n");
+}
+
+test("both homepages offer the matching installer before the gallery loads", async () => {
+    for (const url of [siteRoot, siteRoot + "en/"]) {
+        const {html} = documents.get(url);
+        const card = tags(html, "a").find((link) => "data-home-download" in link);
+        const dataset = Object.fromEntries(Object.entries(card).filter(([key]) => key.startsWith("data-"))
+            .map(([key, value]) => [key.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase()), value]));
+        const script = downloadScript(html);
+        for (const [platform, userAgent, os, suffix] of [
+            ["Win32", "Windows", "Windows", "-win.exe"],
+            ["Win32", "Windows ARM64", "Windows", "-win-arm64.exe"],
+            ["MacIntel", "Macintosh", "macOS", "download.html#download"],
+            ["MacIntel", "Macintosh x86_64", "macOS", "-mac.dmg"],
+            ["MacIntel", "Macintosh arm64", "macOS", "-mac-arm64.dmg"],
+            ["Linux x86_64", "Linux", "Linux", "-linux.AppImage"],
+            ["Linux aarch64", "Linux", "Linux", "-linux-arm64.AppImage"],
+            ["iPhone", "iPhone", "iOS", "id1583226508"],
+            ["Linux armv8l", "Android", "Android", ".apk"],
+        ]) {
+            const icon = {}, label = {};
+            const button = {href: card.href, dataset, querySelector: (s) => s === "[data-home-download-icon]" ? icon : label};
+            await vm.runInNewContext(script, {
+                assetRoot: siteRoot + "static/", lang: url === siteRoot ? "zh" : "en",
+                document: {querySelector: () => button, documentElement: {dataset: {}}},
+                window: {navigator: {platform, userAgent}},
+            });
+            assert.ok(button.href.endsWith(suffix), button.href);
+            assert.equal(icon.src, siteRoot + "static/logo-" + os.toLowerCase() + ".svg");
+            assert.equal(label.textContent, (url === siteRoot ? "适用于 " : "Available for ") + os);
+        }
+    }
+});
+
 test("download pages highlight one matching package for each platform", async () => {
-    const script = fs.readFileSync(path.join(root, "static/index.js"), "utf8");
     for (const name of ["download.html", "en/download.html"]) {
         const html = fs.readFileSync(path.join(output, name), "utf8");
+        const script = downloadScript(html);
         for (const [platform, userAgent, suffixes] of [
             ["Win32", "Windows", ["-win.exe", "9p7hpmxp73k4"]],
             ["Win32", "Windows ARM64", ["-win-arm64.exe", "9p7hpmxp73k4"]],

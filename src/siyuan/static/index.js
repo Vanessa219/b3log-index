@@ -71,18 +71,37 @@ const initThemeGallery = () => {
   let visible = false;
   let timer;
 
-  const select = (index) => {
+  // 只预取下一张。网络慢时保留当前画面，快速切换以最后一次操作为准。
+  const load = (index) => {
+    const image = images[index];
+    if (!image.hasAttribute("src") || (image.complete && !image.naturalWidth)) image.src = image.dataset.src;
+    return image;
+  };
+  let requested = 0;
+  const select = async (index) => {
+    requested = index;
+    const image = load(index);
+    try {
+      await image.decode();
+    } catch {
+      if (requested === index) schedule(index);
+      return;
+    }
+    if (requested !== index) return;
     current = index;
     images.forEach((image, i) => {
-      image.classList.toggle("is-revealed", i <= index);
+      image.classList.toggle("is-revealed", i <= index && image.naturalWidth > 0);
       image.setAttribute("aria-hidden", String(i !== index));
       buttons[i].setAttribute("aria-pressed", String(i === index));
     });
+    schedule();
   };
-  const schedule = () => {
-    clearInterval(timer);
+  const schedule = (from = current) => {
+    clearTimeout(timer);
     if (visible && !paused && !document.hidden) {
-      timer = setInterval(() => select((current + 1) % images.length), 4000);
+      const next = (from + 1) % images.length;
+      load(next);
+      timer = setTimeout(() => select(next), 4000);
     }
   };
   const setPaused = (value) => {
@@ -94,174 +113,38 @@ const initThemeGallery = () => {
   };
 
   buttons.forEach((button, i) => button.addEventListener("click", () => {
+    clearTimeout(timer);
     select(i);
-    schedule();
   }));
   toggle.addEventListener("click", () => setPaused(!paused));
   reducedMotion.addEventListener("change", () => setPaused(reducedMotion.matches));
-  document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("visibilitychange", () => schedule());
   setPaused(paused);
   gallery.classList.add("is-ready");
 
   const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) {
-      // 被裁切的图片可能不会触发原生懒加载，进入视口后提前加载后续主题。
-      images.forEach((image) => { image.loading = "eager"; });
-    }
+    if (entry.isIntersecting) load(current);
     visible = entry.intersectionRatio >= 0.25;
     schedule();
   }, {threshold: [0, 0.25]});
   observer.observe(gallery);
 };
 
-const getOS = () => {
-  const userAgent = window.navigator.userAgent
-  const platform = window.navigator.platform || ''
-  const userAgentDataPlatform = window.navigator.userAgentData?.platform || ''
-  const platformInfo = `${platform} ${userAgentDataPlatform}`
-  if (/iPhone|iPad|iPod/.test(userAgent) ||
-    (platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)) {
-    return 'iOS'
-  }
-  if (/Android/.test(userAgent)) {
-    return 'Android'
-  }
-  if (/Win|Windows/.test(platformInfo) || /Windows/.test(userAgent)) {
-    return 'Windows'
-  }
-  if (/Mac|Macintosh/.test(platformInfo) || /Macintosh/.test(userAgent)) {
-    return 'macOS'
-  }
-  if (/X11|Linux/.test(platformInfo) || /Linux/.test(userAgent)) {
-    return 'Linux'
-  }
-  return 'Windows'
-}
-
-const getArchitecture = async () => {
-  const userAgent = window.navigator.userAgent
-  const platform = window.navigator.platform || ''
-  const architectureInfo = `${userAgent} ${platform}`
-  if (/arm64|aarch64/i.test(architectureInfo)) {
-    return 'arm64'
-  }
-  if (/x86_64|x86-64|Win64|WOW64|amd64/i.test(architectureInfo)) {
-    return 'amd64'
-  }
-  const userAgentData = window.navigator.userAgentData
-  if (userAgentData?.getHighEntropyValues) {
-    try {
-      const highEntropyValues = await userAgentData.getHighEntropyValues(['architecture', 'bitness'])
-      if (/arm/i.test(highEntropyValues.architecture)) {
-        return 'arm64'
-      }
-      if (/x86|amd/i.test(highEntropyValues.architecture) || highEntropyValues.bitness === '64') {
-        return 'amd64'
-      }
-    } catch {
-      return null
-    }
-  }
-  return null
-}
-
-const getStaticAssetPrefix = () => {
-  const isLocalAssetPreview = window.location.protocol === 'file:' ||
-    ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)
-  if (!isLocalAssetPreview) {
-    return 'https://b3log.org/siyuan/static/'
-  }
-  const isNestedAssetPage = window.location.pathname.includes('/en/') ||
-    window.location.pathname.includes('/distributors/')
-  return isNestedAssetPage ? '../../static/' : '../static/'
-}
-
 (function () {
-  const staticAssetPrefix = getStaticAssetPrefix()
-  const homeDownloadElement = document.querySelector('[data-home-download]')
-  if (homeDownloadElement && !homeDownloadElement.dataset.homeDownloadInitialized) {
-    homeDownloadElement.dataset.homeDownloadInitialized = 'true'
-    const os = getOS()
-    const baseHomeDownload = {
-      Windows: {
-        href: homeDownloadElement.dataset.windowsHref,
-        icon: `${staticAssetPrefix}logo-windows.svg`,
-        platform: homeDownloadElement.dataset.windowsPlatform,
-      },
-      macOS: {
-        href: homeDownloadElement.dataset.macosHref,
-        icon: `${staticAssetPrefix}logo-macos.svg`,
-        platform: homeDownloadElement.dataset.macosPlatform,
-      },
-      Android: {
-        href: homeDownloadElement.dataset.androidHref,
-        icon: `${staticAssetPrefix}logo-android.svg`,
-        platform: homeDownloadElement.dataset.androidPlatform,
-      },
-      Linux: {
-        href: homeDownloadElement.dataset.linuxHref,
-        icon: `${staticAssetPrefix}logo-linux.svg`,
-        platform: homeDownloadElement.dataset.linuxPlatform,
-      },
-      iOS: {
-        href: homeDownloadElement.dataset.iosHref,
-        icon: `${staticAssetPrefix}logo-ios.svg`,
-        platform: homeDownloadElement.dataset.iosPlatform,
-      },
-    }[os]
-    const applyHomeDownload = (architecture) => {
-      if (!baseHomeDownload) {
-        return
-      }
-      const architectureKey = architecture === 'arm64' ? 'Arm64' : 'Amd64'
-      const architectureDownload = ['Windows', 'macOS', 'Linux'].includes(os) && architecture
-        ? {
-            href: homeDownloadElement.dataset[`${os.toLowerCase()}${architectureKey}Href`],
-            platform: homeDownloadElement.dataset[`${os.toLowerCase()}${architectureKey}Platform`],
-          }
-        : null
-      const homeDownload = architectureDownload?.href
-        ? { ...baseHomeDownload, ...architectureDownload }
-        : baseHomeDownload
-      homeDownloadElement.href = homeDownload.href
-      homeDownloadElement.querySelector('[data-home-download-icon]').src = homeDownload.icon
-      homeDownloadElement.querySelector('[data-home-download-icon]').alt = os
-      homeDownloadElement.querySelector('[data-home-download-platform]').textContent = homeDownload.platform
-    }
-    applyHomeDownload()
-    if (['Windows', 'macOS', 'Linux'].includes(os)) {
-      getArchitecture().then(applyHomeDownload)
-    }
-  }
-
-  const downloadElements = document.querySelectorAll('#download a')
-  if (downloadElements.length > 0) {
-    const os = getOS()
-    const applyDownloadFilter = (architecture) => {
-      let primary = true
-      downloadElements.forEach(item => {
-        const itemArchitecture = item.dataset.architecture
-        const matchesOS = item.dataset.os === os
-        const matchesArchitecture = !itemArchitecture || itemArchitecture === architecture ||
-          (!architecture && (os === 'macOS' || itemArchitecture === 'amd64'))
-        const visible = matchesOS && matchesArchitecture
-        item.style.display = visible ? 'inline-block' : 'none'
-        if (visible) {
-          item.classList.toggle('download__button--outline', !primary)
-          primary = false
-        }
-      })
-    }
-    applyDownloadFilter()
-    if (['Windows', 'macOS', 'Linux'].includes(os)) {
-      getArchitecture().then(applyDownloadFilter)
-    }
-  }
-
   const bar = document.querySelector(".navigation");
   if (!bar) {
     return
   }
+
+  // 原生懒加载会在森林初始化前预取多屏截图，限制为即将出现在视口中的功能。
+  const previews = new IntersectionObserver((entries) => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      target.src = target.dataset.src;
+      previews.unobserve(target);
+    }
+  }, {rootMargin: "480px 0px"});
+  document.querySelectorAll(".feature img[data-screenshot]").forEach((image) => previews.observe(image));
 
   const observer = new IntersectionObserver((e) => {
     e.forEach(item => {

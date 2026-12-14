@@ -53,7 +53,7 @@ async function scan(source) {
     const map = new Texture(image);
     map.anisotropy = 2;
     map.needsUpdate = true;
-    return {value: map};
+    return map;
 }
 
 export async function textures(uniforms) {
@@ -61,18 +61,20 @@ export async function textures(uniforms) {
         fungi: import(/* webpackChunkName: "forest-world" */ "./maps/fungi.webp"),
         hare: import(/* webpackChunkName: "forest-life" */ "./maps/hare.webp"),
         coat: import(/* webpackChunkName: "forest-life" */ "./maps/roe.webp"),
-        wood: import(/* webpackChunkName: "forest-wood" */ "./maps/wood.webp"),
-        woodRelief: import(/* webpackChunkName: "forest-wood-relief" */ "./maps/wood-relief.webp"),
-        soil: import(/* webpackChunkName: "forest-soil" */ "./maps/soil.webp"),
-        soilRelief: import(/* webpackChunkName: "forest-soil-relief" */ "./maps/soil-relief.webp"),
-        flora: import(/* webpackChunkName: "forest-flora" */ "./maps/flora.webp"),
-        leaves: import(/* webpackChunkName: "forest-plants" */ "./maps/plants.webp"),
-        woodland: import(/* webpackChunkName: "forest-woodland" */ "./maps/woodland.webp"),
+        wood: import(/* webpackChunkName: "forest-wood", webpackFetchPriority: "low" */ "./maps/wood.webp"),
+        woodRelief: import(/* webpackChunkName: "forest-wood-relief", webpackFetchPriority: "low" */ "./maps/wood-relief.webp"),
+        soil: import(/* webpackChunkName: "forest-soil", webpackFetchPriority: "low" */ "./maps/soil.webp"),
+        soilRelief: import(/* webpackChunkName: "forest-soil-relief", webpackFetchPriority: "low" */ "./maps/soil-relief.webp"),
+        flora: import(/* webpackChunkName: "forest-flora", webpackFetchPriority: "low" */ "./maps/flora.webp"),
+        leaves: import(/* webpackChunkName: "forest-plants", webpackFetchPriority: "low" */ "./maps/plants.webp"),
+        woodland: import(/* webpackChunkName: "forest-woodland", webpackFetchPriority: "low" */ "./maps/woodland.webp"),
     };
     uniforms.grain = {value: grainTexture()};
     await Promise.all(
         Object.entries(maps).map(async ([id, source]) => {
-            uniforms[id] = await scan(source);
+            // 阴影材质会在图片解码前引用这些槽位，保持引用稳定。
+            uniforms[id] = {value: null};
+            uniforms[id].value = await scan(source);
         })
     );
     uniforms.coat.value.flipY = false;

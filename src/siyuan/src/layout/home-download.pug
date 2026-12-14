@@ -1,0 +1,33 @@
+- const zhDownload = page.language === "zh"
+.home__download-wrap
+    a.home__download-card(
+        data-home-download
+        href=siyuanRelease("-win.exe")
+        target="_blank"
+        rel="nofollow"
+        data-windows-arm64-href=siyuanRelease("-win-arm64.exe")
+        data-macos-href="download.html#download"
+        data-macos-amd64-href=siyuanRelease("-mac.dmg")
+        data-macos-arm64-href=siyuanRelease("-mac-arm64.dmg")
+        data-android-href=siyuanRelease(".apk")
+        data-linux-href=siyuanRelease("-linux.AppImage")
+        data-linux-arm64-href=siyuanRelease("-linux-arm64.AppImage")
+        data-ios-href="https://apps.apple.com/cn/app/siyuan/id1583226508"
+    )
+        img(data-home-download-icon src=siteRoot+"static/logo-windows.svg" alt="Windows")
+        span.home__download-card-content
+            strong= zhDownload ? "下载思源笔记" : "Download SiYuan"
+            small(data-home-download-platform)= zhDownload ? "适用于 Windows" : "Available for Windows"
+    a.home__download-all(href="download.html")= zhDownload ? "查看全部下载" : "View all downloads"
+script.
+    initDownload((os, architecture) => {
+        const card = document.querySelector("[data-home-download]");
+        const key = os.toLowerCase();
+        const suffix = architecture === "arm64" ? "Arm64" : architecture === "amd64" ? "Amd64" : "";
+        card.href = card.dataset[key + suffix + "Href"] || card.dataset[key + "Href"] || card.href;
+        const icon = card.querySelector("[data-home-download-icon]");
+        icon.src = assetRoot + "logo-" + key + ".svg";
+        icon.alt = os;
+        card.querySelector("[data-home-download-platform]").textContent = (lang === "zh" ? "适用于 " : "Available for ") + os;
+        document.documentElement.dataset.screenshotPlatform = os === "macOS" || os === "iOS" ? "macos" : os === "Linux" ? "linux" : "windows";
+    });

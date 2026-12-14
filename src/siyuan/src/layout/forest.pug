@@ -25,14 +25,11 @@ mixin forestScene()
             path.forest-play(d="M5 3l12 7-12 7z")
     script.
         (() => {
-            const root = new URL(".", document.querySelector("link[rel=stylesheet][href*='base.css']").href);
-            const css = document.createElement("link");
-            css.rel = "stylesheet";
-            css.href = new URL("forest.css", root);
-            css.addEventListener("load", () => {
-                const script = document.createElement("script");
-                script.src = new URL("forest.js", root);
-                document.head.appendChild(script);
-            }, {once: true});
-            document.head.appendChild(css);
+            const style = document.getElementById("forestStyle");
+            if (!style.sheet) return;
+            document.body.classList.add("in-forest");
+            const script = document.createElement("script");
+            script.fetchPriority = "low";
+            script.src = new URL("forest.js?v=2", style.href);
+            document.head.appendChild(script);
         })();

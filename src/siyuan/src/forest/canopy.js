@@ -167,7 +167,7 @@ export function squirrelTree(at) {
 
 function oldTree(patch, at, side, z, offset, radius, reach, high, rich) {
     const shape = trunkShape(at, side, z, offset, radius, reach, high);
-    const {trunk, foot, x, elbow, sway} = shape;
+    const {trunk, x, elbow, sway} = shape;
     const r = patch.rand;
     trunkMesh(patch, shape, rich);
     if (rich) {

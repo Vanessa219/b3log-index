@@ -336,6 +336,7 @@ export async function trail(scene, mat, grove) {
         lowerBough(field, start);
         tiles.push(field.plant(scene, mat));
         if (start >= -70) {
+            await yieldToPage();
             const part = new Patch(11294 + start * 43, Surface.plain, 21);
             litter(part, start, start + 5);
             for (const side of [-1, 1]) verge(part, start, start + 5, side);

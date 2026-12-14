@@ -10,152 +10,11 @@ block content
       div(class="home__side")
         h2(class="home__slogan") 从思考到洞见，#[span 与智能体同行]
         p(class="home__intro") 思源笔记是一款开源、本地优先、隐私优先的笔记软件，#[span 支持 Markdown、块级引用、双向链接、数据库和多设备同步]
-        div(class="home__download-wrap")
-          a(
-            class="home__download-card"
-            data-home-download
-            href=siyuanRelease("-win.exe")
-            target="_blank"
-            rel="nofollow"
-            data-windows-href=siyuanRelease("-win.exe")
-            data-windows-platform="适用于 Windows"
-            data-windows-amd64-href=siyuanRelease("-win.exe")
-            data-windows-amd64-platform="适用于 Windows"
-            data-windows-arm64-href=siyuanRelease("-win-arm64.exe")
-            data-windows-arm64-platform="适用于 Windows"
-            data-macos-href="download.html#download"
-            data-macos-platform="适用于 macOS"
-            data-macos-amd64-href=siyuanRelease("-mac.dmg")
-            data-macos-amd64-platform="适用于 macOS"
-            data-macos-arm64-href=siyuanRelease("-mac-arm64.dmg")
-            data-macos-arm64-platform="适用于 macOS"
-            data-android-href=siyuanRelease(".apk")
-            data-android-platform="适用于 Android"
-            data-linux-href=siyuanRelease("-linux.AppImage")
-            data-linux-platform="适用于 Linux"
-            data-linux-amd64-href=siyuanRelease("-linux.AppImage")
-            data-linux-amd64-platform="适用于 Linux"
-            data-linux-arm64-href=siyuanRelease("-linux-arm64.AppImage")
-            data-linux-arm64-platform="适用于 Linux"
-            data-ios-href="https://apps.apple.com/cn/app/siyuan/id1583226508"
-            data-ios-platform="适用于 iOS"
-          )
-            img(data-home-download-icon src="https://b3log.org/siyuan/static/logo-windows.svg" alt="Windows")
-            span(class="home__download-card-content")
-              strong 下载思源笔记
-              small(data-home-download-platform) 适用于 Windows
-          a(class="home__download-all" href="download.html") 查看全部下载
-        script.
-          (() => {
-            const homeDownloadElement = document.querySelector("[data-home-download]");
-            if (!homeDownloadElement) {
-              return;
-            }
-            const userAgent = window.navigator.userAgent;
-            const platform = window.navigator.platform || "";
-            const userAgentData = window.navigator.userAgentData;
-            const userAgentDataPlatform = userAgentData?.platform || "";
-            const platformInfo = `${platform} ${userAgentDataPlatform}`;
-            let os = "Windows";
-            if (/iPhone|iPad|iPod/.test(userAgent) ||
-              (platform === "MacIntel" && window.navigator.maxTouchPoints > 1)) {
-              os = "iOS";
-            } else if (/Android/.test(userAgent)) {
-              os = "Android";
-            } else if (/Win|Windows/.test(platformInfo) || /Windows/.test(userAgent)) {
-              os = "Windows";
-            } else if (/Mac|Macintosh/.test(platformInfo) || /Macintosh/.test(userAgent)) {
-              os = "macOS";
-            } else if (/X11|Linux/.test(platformInfo) || /Linux/.test(userAgent)) {
-              os = "Linux";
-            }
-            document.documentElement.dataset.screenshotPlatform = os === "macOS" || os === "iOS" ? "macos" : os === "Linux" ? "linux" : "windows";
-            const baseDownload = {
-              Windows: {
-                href: homeDownloadElement.dataset.windowsHref,
-                platform: homeDownloadElement.dataset.windowsPlatform,
-              },
-              macOS: {
-                href: homeDownloadElement.dataset.macosHref,
-                platform: homeDownloadElement.dataset.macosPlatform,
-              },
-              Android: {
-                href: homeDownloadElement.dataset.androidHref,
-                platform: homeDownloadElement.dataset.androidPlatform,
-              },
-              Linux: {
-                href: homeDownloadElement.dataset.linuxHref,
-                platform: homeDownloadElement.dataset.linuxPlatform,
-              },
-              iOS: {
-                href: homeDownloadElement.dataset.iosHref,
-                platform: homeDownloadElement.dataset.iosPlatform,
-              },
-            }[os];
-            if (!baseDownload) {
-              return;
-            }
-            const applyDownload = (architecture) => {
-              const architectureKey = architecture === "arm64" ? "Arm64" : "Amd64";
-              const architectureDownload = ["Windows", "macOS", "Linux"].includes(os) && architecture
-                ? {
-                    href: homeDownloadElement.dataset[`${os.toLowerCase()}${architectureKey}Href`],
-                    platform: homeDownloadElement.dataset[`${os.toLowerCase()}${architectureKey}Platform`],
-                  }
-                : null;
-              const download = architectureDownload?.href
-                ? { ...baseDownload, ...architectureDownload }
-                : baseDownload;
-              const isLocalAssetPreview = window.location.protocol === "file:" ||
-                ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
-              const isNestedAssetPage = window.location.pathname.includes("/en/") ||
-                window.location.pathname.includes("/distributors/");
-              const staticAssetPrefix = isLocalAssetPreview
-                ? (isNestedAssetPage ? "../../static/" : "../static/")
-                : "https://b3log.org/siyuan/static/";
-              const iconFile = os === "Windows"
-                ? "logo-windows.svg"
-                : `logo-${os.toLowerCase()}.svg`;
-              homeDownloadElement.href = download.href;
-              homeDownloadElement.querySelector("[data-home-download-icon]").src =
-                `${staticAssetPrefix}${iconFile}`;
-              homeDownloadElement.querySelector("[data-home-download-icon]").alt = os;
-              homeDownloadElement.querySelector("[data-home-download-platform]").textContent = download.platform;
-            };
-            const getArchitecture = async () => {
-              const architectureInfo = `${userAgent} ${platform}`;
-              if (/arm64|aarch64/i.test(architectureInfo)) {
-                return "arm64";
-              }
-              if (/x86_64|x86-64|Win64|WOW64|amd64/i.test(architectureInfo)) {
-                return "amd64";
-              }
-              if (userAgentData?.getHighEntropyValues) {
-                try {
-                  const highEntropyValues = await userAgentData.getHighEntropyValues(["architecture", "bitness"]);
-                  if (/arm/i.test(highEntropyValues.architecture)) {
-                    return "arm64";
-                  }
-                  if (/x86|amd/i.test(highEntropyValues.architecture) || highEntropyValues.bitness === "64") {
-                    return "amd64";
-                  }
-                } catch {
-                  return null;
-                }
-              }
-              return null;
-            };
-            applyDownload();
-            homeDownloadElement.dataset.homeDownloadInitialized = "true";
-            if (["Windows", "macOS", "Linux"].includes(os)) {
-              getArchitecture().then(applyDownload);
-            }
-          })();
+        include layout/home-download.pug
       iframe(id="siyuanShowcase" data-local-src="../static/feature0.html" data-remote-src="https://b3log.org/siyuan/static/feature0.html" class="home__showcase" title="思源笔记交互演示")
       script.
         const siyuanShowcase = document.getElementById('siyuanShowcase')
-        const isLocalPreview = window.location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(window.location.hostname)
-        siyuanShowcase.src = (isLocalPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
+        siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanShowcase.dataset.remoteSrc) + "?platform=" + document.documentElement.dataset.screenshotPlatform;
   div.forest-approach(hidden aria-hidden="true")
   div(class="wrapper")
     div(id="slogan" class="second__type")
@@ -180,7 +39,7 @@ block content
           span(class="feature__primary") 通过排版格式即可形成内容块，这样我们就能在块级粒度上对思绪和知识进行整理，同时也能方便长文阅读和输出。
     div(class="feature__hr")
     div(class="feature__imgs animate animate__scale")
-      img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-1.png" width="1560" height="980" alt="在搜索结果中预览内容块")
+      img(class="feature__img" data-screenshot="feature1-1.png" decoding="async" width="1560" height="980" alt="在搜索结果中预览内容块")
     div(class="feature__hr")
     div(class="feature__two")
       div(class="feature__info animate animate__left")
@@ -188,11 +47,11 @@ block content
         h3(class="feature__desc") 内置 20+ 种类型的块元素和 10+ 种行级元素。
           span(class="feature__primary") 丰富的元素满足常用排版需要，更多特性化的需求可通过挂件块进行扩展。
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-2.png" width="449" height="622" alt="通过斜杠菜单插入块元素")
+        img(class="feature__img" data-screenshot="feature1-2.png" decoding="async" width="449" height="622" alt="通过斜杠菜单插入块元素")
     div(class="feature__hr")
     div(class="feature__two")
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-3.png" width="1423" height="435" alt="聚焦到单个内容块")
+        img(class="feature__img" data-screenshot="feature1-3.png" decoding="async" width="1423" height="435" alt="聚焦到单个内容块")
       div(class="feature__info animate animate__left")
         h2(class="feature__title feature__accent") 聚焦
         h3(class="feature__desc") 进入到块中聚焦，让我们更专注于当前块的内容。
@@ -205,7 +64,7 @@ block content
           span(class="feature__primary") 超大文档编辑亦可行云流水。
           | 通过动态加载技术，在配置普通的电脑上也能流畅编辑百万字级别的大文档。
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature1-4.png" width="1480" height="946" alt="《战争与和平》全文的文档统计")
+        img(class="feature__img" data-screenshot="feature1-4.png" decoding="async" width="1480" height="946" alt="《战争与和平》全文的文档统计")
 
   +forestChapter(1)
   div(class="feature feature--2 wrapper" id="feature2")
@@ -224,7 +83,7 @@ block content
           | 通过有效的回顾所学内容，发现自己的进步和成就，进而增强
           em 自信和自我认同。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-4.png" width="1200" height="651" alt="复习闪卡并为记忆程度评分")
+        img(class="feature__img animate__scale animate" data-screenshot="feature2-4.png" decoding="async" width="1200" height="651" alt="复习闪卡并为记忆程度评分")
     div(class="feature__hr")
     div(class="fn__flex")
       div(class="feature__info")
@@ -239,7 +98,7 @@ block content
           | 汇总知识，
           em 掌控动态。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-5.png" width="942" height="798" alt="图书数据库的表格和卡片视图")
+        img(class="feature__img animate__scale animate" data-screenshot="feature2-5.png" decoding="async" width="942" height="798" alt="图书数据库的表格和卡片视图")
     div(class="feature__hr")
     div(class="fn__flex")
       div(class="feature__info")
@@ -255,7 +114,7 @@ block content
           | 回答任何有趣的问题，
           em 高效助力。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature2-3.png" width="1004" height="614" alt="选中文本后打开 AI 菜单")
+        img(class="feature__img animate__scale animate" data-screenshot="feature2-3.png" decoding="async" width="1004" height="614" alt="选中文本后打开 AI 菜单")
 
   +forestChapter(2)
   div(class="feature wrapper" id="feature3")
@@ -268,17 +127,17 @@ block content
         h3(class="feature__desc") 文档页面也是块，降低心智负担。
           span(class="feature__primary") 所有内容都以块为基础存在，文档页面也不例外。块之间可以相互转换，拆分、重组和移动都不影响已有链接。
         div(class="feature__img")
-          img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-1.png" width="1540" height="962" alt="插入文档或内容块引用")
+          img(data-screenshot="feature3-1.png" decoding="async" width="1540" height="962" alt="插入文档或内容块引用")
       div(class="feature__link")
         h3(class="feature__desc") 反向链接体现双链价值。
           span(class="feature__primary") 通过反向链接的提及发现潜在的知识关联，将提及转换为链接来固化关联结构。反链面板支持过滤搜索，让知识的连接更简单和高效。
         div(class="feature__img")
-          img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-2.png" width="1580" height="960" alt="反向链接及引用上下文")
+          img(data-screenshot="feature3-2.png" decoding="async" width="1580" height="960" alt="反向链接及引用上下文")
       div(class="feature__link")
         h3(class="feature__desc") 探索链接关系图。
           span(class="feature__primary") 通过全局关系图鸟瞰知识结构分布，通过块级聚焦关系图专注知识链接路径。可视化知识的增长，闲暇之余观赏减压，赏心悦目。
         div(class="feature__img")
-          img(data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature3-3.png" width="1580" height="960" alt="文档的局部关系图")
+          img(data-screenshot="feature3-3.png" decoding="async" width="1580" height="960" alt="文档的局部关系图")
 
   +forestChapter(3)
   div(class="feature feature--2 wrapper" id="feature4")
@@ -292,14 +151,14 @@ block content
           span(class="feature__black") 此大纲非彼大纲。
           | 列表大纲多用于快速组织具有逻辑层次的知识，简单、高效且直观。
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-1.png" width="1260" height="986" alt="用多级列表组织读书会大纲")
+        img(class="feature__img" data-screenshot="feature4-1.png" decoding="async" width="1260" height="986" alt="用多级列表组织读书会大纲")
     div(class="feature__hr")
     div(class="feature__two feature__two--row")
       div(class="feature__info animate__left animate")
         h2(class="feature__title feature__accent") 折叠
         h3(class="feature__desc") 折叠是列表大纲最核心的操作之一，通过折叠隐藏细节、提纲挈领。在思源里，标题块也有着同样强大的折叠，文档大纲和列表大纲优势互补。
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-2.png" width="1260" height="778" alt="折叠列表以查看要点")
+        img(class="feature__img" data-screenshot="feature4-2.png" decoding="async" width="1260" height="778" alt="折叠列表以查看要点")
     div(class="feature__hr")
     div(class="feature__two")
       div(class="feature__info animate__left animate")
@@ -307,7 +166,7 @@ block content
           span(class="feature__black") 列表大纲下也可以拥有丰富的排版。
           | 每条大纲条目下都能进行文档式记录，让文档与大纲充分融合，将知识的结构化进行到底。
       div(class="feature__imgs fn__flex-1 animate__scale animate")
-        img(class="feature__img" data-screenshot loading="lazy" src="https://b3log.org/siyuan/static/feature4-3.png" width="1360" height="1010" alt="在列表条目下记录段落和代码")
+        img(class="feature__img" data-screenshot="feature4-3.png" decoding="async" width="1360" height="1010" alt="在列表条目下记录段落和代码")
 
   +forestChapter(4)
   div(id="feature5" class="feature feature--privacy wrapper")
@@ -330,7 +189,7 @@ block content
           | 即使没有网络、即使云端服务宕机，依然可以在本地不受限制使用。
           em 无离线，不笔记。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature2-1.svg" width="1011" height="727")
+        img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature2-1.svg" width="1011" height="727")
     div(class="feature__hr")
     div(class="feature__two feature__two--row")
       div(class="feature__info")
@@ -340,7 +199,7 @@ block content
           em 个人隐私、知识财富不容他人觊觎。
       div(class="feature__imgs fn__flex-1")
         img(class="feature__img animate__scale animate"
-          src="https://b3log.org/siyuan/static/feature2-2.svg" width="840" height="600" alt="笔记在发送设备上加密，在接收设备上解密")
+          loading="lazy" src="https://b3log.org/siyuan/static/feature2-2.svg" width="840" height="600" alt="笔记在发送设备上加密，在接收设备上解密")
 
     div(class="feature__hr")
     div(class="fn__flex")
@@ -353,7 +212,7 @@ block content
           span(class="feature__primary") 端到端加密同步&nbsp;
           | 通过端到端加密技术确保隐私安全，通过增量同步技术节省流量，提升数据同步效率。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-1.svg" width="1056" height="774")
+        img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature5-1.svg" width="1056" height="774")
     div(class="feature__hr")
     div(class="feature__two feature__two--row")
       div(class="feature__info")
@@ -361,7 +220,7 @@ block content
           span(class="feature__primary") 移动端伺服&nbsp;
           | 不仅仅是一个 App，它还能作为移动服务器端使用，只要电脑和手机在一个局域网里就能通过电脑浏览器直接使用手机上的思源。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-2.svg" width="840" height="600" alt="在同一局域网内用电脑浏览器访问手机上的思源笔记")
+        img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature5-2.svg" width="840" height="600" alt="在同一局域网内用电脑浏览器访问手机上的思源笔记")
     div(class="feature__hr")
     div(class="feature__two feature__two--row")
       div(class="feature__info")
@@ -369,5 +228,5 @@ block content
           span(class="feature__primary") Docker 部署&nbsp;
           | 通过 Docker 镜像将思源部署在服务器上来搭建自己的云端笔记，通过锁屏密码控制访问权限，方便多人协作。
       div(class="feature__imgs fn__flex-1")
-        img(class="feature__img animate__scale animate" src="https://b3log.org/siyuan/static/feature5-3.svg" width="916" height="762")
+        img(class="feature__img animate__scale animate" loading="lazy" src="https://b3log.org/siyuan/static/feature5-3.svg" width="916" height="762")
   +forestScene()

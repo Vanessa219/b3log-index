@@ -1,6 +1,6 @@
 import {Group, Points, ShaderMaterial, BufferGeometry, Float32BufferAttribute} from "three";
 import {Patch, v} from "./geometry.js";
-import {random} from "./math.js";
+import {random, yieldToPage} from "./math.js";
 import {beach, bend, bridge, clearing, span, streamWidth, streamZ, trailWidth} from "./route.js";
 import {ground} from "./ground.js";
 import {nocturnal} from "./nocturnal.js";
@@ -145,17 +145,21 @@ function driftingLights(scene, uniforms) {
     };
 }
 
-export function wildlife(scene, mat, uniforms) {
+export async function wildlife(scene, mat, uniforms) {
     const day = new Group();
     const night = new Group();
     scene.add(day, night);
     const graze = grazers(day, mat);
+    await yieldToPage();
     const pause = visitors(scene, mat, day);
+    await yieldToPage();
     const swing = monkeys(scene, mat, day);
     const gulls = lakeBirds(day, mat);
     const flock = Array.from({length: 3}, () => swallow(day, mat));
+    await yieldToPage();
     const visit = insects(scene, mat, uniforms);
     const swim = school(day, uniforms);
+    await yieldToPage();
     const forage = nocturnal(scene, mat, night);
     const lights = driftingLights(scene, uniforms);
     return (t, z, arrival) => {

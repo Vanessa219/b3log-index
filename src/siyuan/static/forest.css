@@ -7,6 +7,31 @@
     isolation: isolate;
 }
 
+/* 首帧与相机起点一致。画布淡入前、WebGL 不可用时，正文仍可直接阅读。 */
+.in-forest::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    background: #243c32 url("scenery/meadow-day.webp") center / cover;
+}
+@media (orientation: portrait) {
+    .in-forest::before { background-image: url("scenery/meadow-portrait-day.webp"); }
+}
+@media (prefers-color-scheme: dark) {
+    .in-forest::before { background-image: url("scenery/meadow-night.webp"); }
+}
+@media (orientation: portrait) and (prefers-color-scheme: dark) {
+    .in-forest::before { background-image: url("scenery/meadow-portrait-night.webp"); }
+}
+.homepage img[data-screenshot]:not([src]) {
+    visibility: hidden;
+}
+.in-forest .forest-motion[hidden] {
+    display: none;
+}
+
 .in-forest .forest-scene {
     position: fixed;
     pointer-events: none;
@@ -86,12 +111,12 @@
 }
 
 .in-forest .forest-approach {
-    height: 262svh;
+    height: 132svh;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .in-forest .forest-approach {
-        height: 92svh;
+        height: 54svh;
     }
 }
 
@@ -146,6 +171,11 @@
 
 .in-forest .feature__link .feature__img {
     border-radius: 12px;
+}
+
+/* 分开连续的插图，标题两侧保留较短的段落间距。 */
+.in-forest .feature--privacy .feature__two + .feature__hr + .feature__two {
+    margin-top: clamp(30px, 6svh, 74px);
 }
 
 .in-forest .feature--privacy .feature__img {

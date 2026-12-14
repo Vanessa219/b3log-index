@@ -288,6 +288,49 @@ test("each handover carries the body forward until the monkey springs down into 
     }
 });
 
+test("the kittens keep their supporting feet planted and bend the raised wrist before reaching", () => {
+    const day = new Group();
+    const visit = visitors(new Group(), mat, day);
+    const [tuxedo, tabby] = day.children[0].children;
+    const supports = [tuxedo.children[1], tuxedo.children[2], tabby.children[1]];
+    const fixed = supports.map((leg) => leg.geometry.attributes.position.array.slice());
+    const {position, normal} = tabby.children[2].geometry.attributes;
+    const rest = position.clone();
+    const tip = new Vector3(), elbow = new Vector3(), shoulder = new Vector3();
+    function nearest(x, y, z) {
+        const p = new Vector3(x, y, z), sample = new Vector3();
+        let best = Infinity, index;
+        for (let i = 0; i < rest.count; i++) {
+            const d = sample.fromBufferAttribute(rest, i).distanceToSquared(p);
+            if (d < best) {
+                best = d;
+                index = i;
+            }
+        }
+        return index;
+    }
+    const toe = nearest(0.043, 0.017, 0.169);
+    const joint = nearest(0.079, 0.164, 0.079);
+    const top = nearest(0.043, 0.266, 0.105);
+    const previous = new Vector3().fromBufferAttribute(rest, toe);
+    for (let i = 0; i <= 120; i++) {
+        visit(1.5 + i / 60, -28);
+        tip.fromBufferAttribute(position, toe);
+        elbow.fromBufferAttribute(position, joint);
+        shoulder.fromBufferAttribute(position, top);
+        assert.ok(tip.distanceTo(previous) < 0.021, "paw motion should be continuous");
+        assert.ok(tip.y > 0.009, "toes should clear the stone");
+        if (i === 45) {
+            assert.ok(tip.z > 0.26 && tip.y > 0.17);
+            assert.ok(elbow.y < Math.min(tip.y, shoulder.y) - 0.025, "the elbow should stay below the paw");
+            assert.ok(Math.abs(new Vector3().fromBufferAttribute(normal, toe).length() - 1) < 1e-5);
+        }
+        previous.copy(tip);
+    }
+    supports.forEach((leg, i) => assert.deepEqual(leg.geometry.attributes.position.array, fixed[i]));
+    assert.deepEqual(position.array, rest.array);
+});
+
 test("the squirrel keeps climbing across each foothold while its supporting paws stay put", () => {
     const day = new Group();
     const animate = visitors(new Group(), mat, day);
