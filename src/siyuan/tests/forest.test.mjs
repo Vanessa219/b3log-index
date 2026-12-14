@@ -22,6 +22,9 @@ const hooks = registerHooks({
 });
 const {grove} = await import("../src/forest/grove.js");
 const {Surface} = await import("../src/forest/geometry.js");
+const {materials} = await import("../src/forest/materials.js");
+const {lakeBirds} = await import("../src/forest/gulls.js");
+const {mountains} = await import("../src/forest/range.js");
 const {grazers} = await import("../src/forest/grazers.js");
 const {insects} = await import("../src/forest/insects.js");
 const {ground} = await import("../src/forest/ground.js");
@@ -54,6 +57,37 @@ test("the stream and lake meet the banks without gaps and follow the shallows", 
         }
         ray.ray.origin.set(x, 1, -43);
         assert.equal(ray.intersectObject(water).length, 0);
+    }
+});
+
+test("the entire gull flock clears the far slope and treetops on every turn", () => {
+    const range = new Group();
+    // 按一米网格记录实际山体顶点和树梢，检查鸟身周围的余量，覆盖翼展和采样间隔。
+    const heights = new Map();
+    function record(x, y, z) {
+        const key = `${Math.round(x)},${Math.round(z)}`;
+        if (y > (heights.get(key) ?? 0)) heights.set(key, y);
+    }
+    mountains(range, {}, {pine: (p, height) => record(p.x, p.y + height, p.z)});
+    const {position} = range.children[0].geometry.attributes;
+    for (let i = 0; i < position.count; i++) record(position.getX(i), position.getY(i), position.getZ(i));
+
+    const day = new Group();
+    const fly = lakeBirds(day, materials({}));
+    const body = day.children[0].children[0];
+    const bird = new Vector3();
+    for (let frame = 0; frame <= 900; frame++) {
+        fly(frame / 10, -64);
+        for (let i = 0; i < body.count; i++) {
+            bird.fromArray(body.instanceMatrix.array, 16 * i + 12);
+            let top = 0;
+            for (let z = Math.round(bird.z) - 2; z <= Math.round(bird.z) + 2; z++) {
+                for (let x = Math.round(bird.x) - 2; x <= Math.round(bird.x) + 2; x++) {
+                    top = Math.max(top, heights.get(`${x},${z}`) ?? 0);
+                }
+            }
+            assert.ok(bird.y > top + 1.5, `gull ${i} at ${frame / 10}s: ${bird.y} above obstacle at ${top}`);
+        }
     }
 });
 

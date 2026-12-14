@@ -72,7 +72,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                     const portrait = matchMedia("(orientation: portrait)").matches;
                     const night = matchMedia("(prefers-color-scheme: dark)").matches;
                     preload("scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp", "image", "high");
-                    preload("forest.js?v=2", "script", "low");
+                    preload("forest.js?v=3", "script", "low");
                 })();
         script.
             document.write(styles.join(""));

@@ -18,7 +18,7 @@ function wing(side, outer) {
             const p = v(x - width * a, height, side * (t - offset) * 0.554);
             const normal = v(0.15 - 0.49 * a, 1, side * (t - 0.48) * 0.58);
             const color = t > 0.79 + 0.11 * a ? 0x343848 : i === 3 ? white : 0xdbe3ed;
-            const k = patch.solid.vertex(p, normal, a, t, color, 1, 0, 0, 0);
+            const k = patch.solid.vertex(p, normal, a, t, color, 1, t, 0, 0);
             if (j && i) patch.solid.quad(k - 5, k - 4, k - 1, k);
         }
     }
@@ -41,7 +41,7 @@ export function lakeBirds(day, mat) {
         [-11.54, 1.28, 0.37],
     ];
     function instances(patch) {
-        const mesh = new InstancedMesh(patch.solid.geometry(), mat.solid, flock.length);
+        const mesh = new InstancedMesh(patch.solid.geometry(), mat.gulls, flock.length);
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
         mesh.frustumCulled = false;
         mesh.layers.enable(2);
@@ -77,9 +77,10 @@ export function lakeBirds(day, mat) {
         for (let i = 0; i < flock.length; i++) {
             const [lead, elevation, depth] = flock[i];
             const a = 0.145 * t - 0.72 + lead / 58;
-            const radius = 36 + depth + 0.93 * sin(0.76 * t + i);
+            // 近端仍在 z=-105，远端收回到 z=-155，给队尾横向偏移和山脚林冠留出空间。
+            const radius = 25 + depth + 0.93 * sin(0.76 * t + i);
             const h = 8.26 - 3.71 * cos(a) + elevation + 0.39 * sin(1.24 * t + 3.1 * i);
-            bird.position.set(58 * sin(a) + 0.48 * sin(i + t), h, -141 + radius * cos(a));
+            bird.position.set(58 * sin(a) + 0.48 * sin(i + t), h, -130 + radius * cos(a));
             const heading = Math.atan2(radius * sin(a), 58 * cos(a));
             bird.rotation.set(0.27 + 0.29 * sin(t * 0.85 + i), heading, 0.069 * cos(i + 1.24 * t), "YZX");
             bird.scale.setScalar(1.18 + 0.087 * sin(3.91 * i));

@@ -184,7 +184,7 @@ const fragmentShader = (canopy) => `
         vec4 pattern=texture2D(grain,p.xz*.44+p.y*vec2(.31,.29));
         #ifdef CANOPY
             foliage(color,n,scatter,cavity,kind-16.,pattern.rgb,distanceToEye);
-        #else
+        #elif !defined(GULL)
             if(kind==1.||kind==8.) {
                 bool bark=kind==1.;
                 bool oak=bark && variant<.68;
@@ -422,7 +422,14 @@ const fragmentShader = (canopy) => `
             vec3 distant=treeline(-v)*mix(vec3(1.),vec3(.2,.29,.42),night);
             image=mix(distant,image,visiblePart/opacity);
         }
-        gl_FragColor=vec4(image,1.);
+        float alpha=1.;
+        #ifdef GULL
+            // 镜像相机在水下。越高的鸟影越容易被波纹打散，先淡去细窄的翼尖。
+            if(cameraPosition.y<0.){
+                alpha=mix(.32,.045,smoothstep(3.,11.,p.y))*(1.-smoothstep(.28,.91,variant));
+            }
+        #endif
+        gl_FragColor=vec4(image,alpha);
     }
 `;
 
@@ -450,6 +457,13 @@ export function materials(uniforms) {
         `,
         }),
         solid: new ShaderMaterial({...props, fragmentShader: fragmentShader(false)}),
+        gulls: new ShaderMaterial({
+            ...props,
+            fragmentShader: fragmentShader(false),
+            defines: {GULL: 1},
+            transparent: true,
+            forceSinglePass: true,
+        }),
         foliage: new ShaderMaterial({...props, fragmentShader: fragmentShader(true), defines: {CANOPY: 1}}),
         // 薄翅沿用身体的风场，只有掠射角下的天光反射比较明显。
         wings: new ShaderMaterial({
