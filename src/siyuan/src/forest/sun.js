@@ -125,8 +125,9 @@ export function daylight(scene, renderer, uniforms) {
     });
     let last = Infinity,
         stamp = -1;
-    return (z, force, shrubs) => {
-        if (!force && Math.abs(last - z) < 0.86 && uniforms.clock.value - stamp < 0.092) return false;
+    return (z, force, shrubs, economical) => {
+        const near = Math.abs(last - z) < (economical ? 1.25 : 0.86);
+        if (!force && near && uniforms.clock.value - stamp < (economical ? 0.18 : 0.092)) return false;
         stamp = uniforms.clock.value;
         last = z;
         focus.set(0, focusY, z - forward);

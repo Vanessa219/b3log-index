@@ -273,6 +273,77 @@ test("the forest is confined to the homepages and adds no empty sections without
     }
 });
 
+test("static homepages avoid the 3D bundle and allow an explicit retry after a slow session", () => {
+    for (const url of [siteRoot, siteRoot + "en/"]) {
+        const {html} = documents.get(url);
+        const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (m) => m[1]);
+        const loader = scripts.find((s) => s.includes("failIfMajorPerformanceCaveat"));
+        for (const reason of ["unavailable", "software", "reduced", "slow", "blocked storage"]) {
+            let play, contexts = 0, released = 0, stored = reason === "slow" ? "1" : null;
+            const scripts = [];
+            const button = {
+                hidden: true, dataset: {play: "Play"}, classList: {add() {}}, style: {},
+                setAttribute() {}, addEventListener(event, fn) { if (event === "click") play = fn; },
+            };
+            const gl = {
+                isContextLost: () => false,
+                getParameter: () => reason === "software" ? "ANGLE (Google, Vulkan, SwiftShader Device)" : "WebGL",
+                getExtension: (name) => name === "WEBGL_lose_context" ? {loseContext() { released++; }} : null,
+            };
+            const canvas = {
+                getContext(name, options) {
+                    contexts++;
+                    assert.equal(name, "webgl2");
+                    assert.equal(options.failIfMajorPerformanceCaveat, true);
+                    return reason === "unavailable" ? null : gl;
+                },
+                cloneNode() { return {}; }, replaceWith() {},
+            };
+            const window = {};
+            vm.runInNewContext(loader, {
+                window, URL,
+                sessionStorage: {
+                    getItem() { if (reason === "blocked storage") throw new Error(); return stored; },
+                    setItem(key, value) { stored = value; },
+                    removeItem() { stored = null; },
+                },
+                matchMedia: () => ({matches: reason === "reduced"}),
+                document: {
+                    body: {classList: {add() {}}},
+                    getElementById: () => ({sheet: {}, href: siteRoot + "static/forest.css"}),
+                    querySelector: (s) => s === ".forest-motion" ? button : canvas,
+                    createElement: () => ({remove() {}}),
+                    head: {appendChild: (s) => scripts.push(s)},
+                },
+            });
+            if (reason === "unavailable" || reason === "software") {
+                assert.equal(released, reason === "software" ? 1 : 0);
+                assert.equal(contexts, 1);
+                assert.equal(scripts.length, 0);
+                continue;
+            }
+            if (reason !== "blocked storage") {
+                assert.equal(contexts, 0);
+                assert.equal(scripts.length, 0);
+                assert.equal(button.hidden, false);
+                play();
+            }
+            assert.equal(scripts.length, 1);
+            let stop;
+            window.SiYuanForest = {start(context, fallback) { stop = fallback; }};
+            scripts[0].onload();
+            stop(true);
+            assert.equal(stored, "1");
+            assert.equal(released, 1);
+            assert.equal(button.hidden, false);
+            play();
+            assert.equal(stored, null);
+            assert.equal(contexts, 2);
+            assert.equal(scripts.length, 1);
+        }
+    }
+});
+
 test("the homepage preloads only the opening frame that matches the viewport and color scheme", () => {
     const css = fs.readFileSync(path.join(root, "static/forest.css"), "utf8");
     const preview = fs.readFileSync(path.join(root, "static/feature0.html"), "utf8");
@@ -293,6 +364,7 @@ test("the homepage preloads only the opening frame that matches the viewport and
                     document: {createElement: () => ({}), head: {appendChild: (link) => links.push(link)}},
                 });
                 const name = "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
+                assert.equal(links.length, 1);
                 assert.deepEqual(links.filter((l) => l.as === "image").map((l) => l.href), [siteRoot + "static/" + name]);
                 assert.ok(css.includes(name));
                 assert.ok(fs.statSync(path.join(root, "static", name)).size < 110000);

@@ -22,6 +22,7 @@ const hooks = registerHooks({
 });
 const {grove} = await import("../src/forest/grove.js");
 const {Surface} = await import("../src/forest/geometry.js");
+const {frameBudget} = await import("../src/forest/performance.js");
 const {materials} = await import("../src/forest/materials.js");
 const {lakeBirds} = await import("../src/forest/gulls.js");
 const {mountains} = await import("../src/forest/range.js");
@@ -58,6 +59,42 @@ test("the stream and lake meet the banks without gaps and follow the shallows", 
         ray.ray.origin.set(x, 1, -43);
         assert.equal(ray.intersectObject(water).length, 0);
     }
+});
+
+test("forest measures warm frames, reduces resolution and effects, then recovers gradually", () => {
+    const budget = frameBudget();
+    function window(ms) {
+        let result;
+        for (let t = 0; t < 500; t += ms) result = budget.sample(ms);
+        return result;
+    }
+    for (let i = 0; i < 3; i++) assert.equal(budget.sample(500), undefined);
+    assert.equal(window(16), "ready");
+    assert.equal(budget.scale, 1);
+    assert.equal(window(25), "ready");
+    assert.equal(budget.scale, 0.84);
+    assert.equal(budget.economical, false);
+    assert.equal(window(33), "ready");
+    assert.equal(budget.economical, true);
+    assert.equal(budget.scale, 0.68);
+    for (let i = 0; i < 4; i++) window(16);
+    assert.equal(budget.scale, 0.84);
+    for (let i = 0; i < 4; i++) window(16);
+    assert.equal(budget.scale, 1);
+});
+
+test("only sustained slow frames disable the scene, even on very slow devices", () => {
+    for (const ms of [50, 250]) {
+        const budget = frameBudget();
+        const frames = 500 / Math.min(ms, 125);
+        for (let i = 0; i < 3 + 2 * frames; i++) assert.equal(budget.sample(ms), undefined);
+        budget.reset();
+        budget.sample(10000);
+        for (let i = 0; i < 2 + 3 * frames - 1; i++) assert.equal(budget.sample(ms), undefined);
+        assert.equal(budget.sample(ms), "stop");
+    }
+    const budget = frameBudget();
+    for (let i = 0; i < 100; i++) assert.notEqual(budget.sample(i === 10 ? 1200 : 16), "stop");
 });
 
 test("the entire gull flock clears the far slope and treetops on every turn", () => {

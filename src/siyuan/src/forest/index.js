@@ -1,3 +1,4 @@
+import {frameBudget} from "./performance.js";
 import {lens} from "./lens.js";
 import {yieldToPage} from "./math.js";
 import {daylight} from "./sun.js";
@@ -18,15 +19,37 @@ import {lake} from "./lake.js";
 import {walk, stops, approachZ, bridge} from "./route.js";
 
 const approach = document.querySelector(".forest-approach");
-const canvas = document.querySelector(".forest-scene");
 const chapters = [...document.querySelectorAll(".forest-chapter")];
 const motion = document.querySelector(".forest-motion");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const {lerp, clamp, smoothstep} = MathUtils;
 
-async function run(context) {
-    const renderer = new WebGLRenderer({canvas, context, antialias: false, alpha: false});
+export async function start(context, fallback) {
+    const controller = new AbortController();
+    const {signal} = controller;
+    let renderer;
+    function stop(slow = false) {
+        if (signal.aborted) return;
+        controller.abort();
+        renderer?.dispose();
+        fallback(slow);
+    }
+    context.canvas.addEventListener("webglcontextlost", () => stop(), {signal});
+    reduced.addEventListener("change", () => {
+        if (reduced.matches) stop();
+    }, {signal});
+    try {
+        renderer = new WebGLRenderer({canvas: context.canvas, context, antialias: false, alpha: false});
+        await run(renderer, signal, stop);
+    } catch (error) {
+        console.warn("Forest", error);
+        stop();
+    }
+}
+
+async function run(renderer, signal, stop) {
+    const canvas = renderer.domElement;
     // 着色器直接输出画面色值。主画面和水面倒影共用同一套程序，避免走出树林时临时编译。
     renderer.outputColorSpace = LinearSRGBColorSpace;
     const scene = new Scene();
@@ -44,9 +67,10 @@ async function run(context) {
     };
     // 优先请求构建场景需要的模块。地形生成和纹理解码并行，全部就绪后再展示画布。
     const [world] = await Promise.all([buildWorld(scene, renderer, camera, uniforms), textures(uniforms)]);
+    if (signal.aborted) return;
     const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs} = world;
-    const body = document.body;
-    let active = !reduced.matches;
+    const budget = frameBudget();
+    let probing = true, measureNextFrame = false, active = true;
     let anchors = [],
         entry = 0,
         clock = 0,
@@ -56,24 +80,22 @@ async function run(context) {
         pointerY = 0;
     let shadowDirty = true;
     let swinging = false;
-    let motionScale = 1,
-        slowFrames = 0,
-        fastFrames = 0,
-        resolution = 1;
+    let resolution = 1;
     let velocity = 0;
     let px = 0,
         py = 0,
         lastMirror = -1,
-        path = 0,
-        goal = 0;
+        path = -1.12,
+        goal = -1.12;
     let width,
         height,
         footerEdge = Infinity;
     const footer = document.querySelector(".footer");
     const request = () => {
-        if (!pending && !document.hidden && !context.isContextLost()) pending = requestAnimationFrame(draw);
+        if (!pending && !document.hidden && !signal.aborted) pending = requestAnimationFrame(draw);
     };
     function measure() {
+        if (probing) return;
         const y = window.scrollY;
         footerEdge = footer.getBoundingClientRect().top + y - innerHeight;
         const frame = approach.getBoundingClientRect();
@@ -92,6 +114,7 @@ async function run(context) {
         scroll();
     }
     function scroll() {
+        if (probing) return;
         const y = Math.max(0, scrollY);
         const to = anchors.findIndex((n) => n > y);
         if (to === 0) {
@@ -126,9 +149,14 @@ async function run(context) {
         renderer.getDrawingBufferSize(uniforms.frameSize.value);
         lastMirror = -1;
         shadowDirty = true;
-        resolution = motionScale = 1;
-        slowFrames = fastFrames = 0;
+        resetTiming();
         measure();
+    }
+    function resetTiming() {
+        budget.reset();
+        measureNextFrame = false;
+        lastTime = 0;
+        request();
     }
     function setMotion(enabled) {
         active = enabled;
@@ -139,35 +167,41 @@ async function run(context) {
             px = py = pointerX = pointerY = velocity = 0;
             path = goal;
         }
-        lastTime = 0;
+        resetTiming();
         if (anchors.length) scroll();
-        request();
     }
     function draw(now) {
         pending = 0;
-        if (context.isContextLost()) return;
+        if (signal.aborted || document.hidden) return;
+        try {
+            render(now);
+        } catch (error) {
+            console.warn("Forest", error);
+            stop();
+        }
+    }
+    function render(now) {
+        // 在静态背景后试绘真实场景，确认流畅后才插入漫游段落。
+        if (measureNextFrame) {
+            const result = budget.sample(now - lastTime);
+            measureNextFrame = false;
+            if (result === "stop") return stop(true);
+            if (probing && result === "ready") {
+                probing = false;
+                showScene(true);
+                measure();
+                path = goal;
+                lastTime = 0;
+            }
+        }
         const dt = lastTime ? Math.min(0.12, (now - lastTime) / 1000) : 0;
         const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
-        // 停下脚步观看时，快速换手仍按运动帧率绘制。
         const moving = active && (swinging || turning || Math.abs(path - goal) > 0.00014);
-        if (active && lastTime && dt < (moving ? 0.0145 : 0.029)) {
+        if (!probing && active && lastTime && dt < (moving ? 0.0145 : 0.029)) {
             request();
             return;
         }
-        // 依据当前设备实测的帧间距调整运动中的采样密度。偶发长帧、切换标签页和首帧不参与判断。
-        if (active && dt > 0 && dt < 0.118) {
-            if (dt > 0.042) slowFrames++;
-            else slowFrames = Math.max(0, slowFrames - 1);
-            if (moving && dt < 0.026) fastFrames++;
-            else fastFrames = 0;
-            if (slowFrames >= 4) {
-                motionScale = Math.max(0.68, motionScale - 0.08);
-                slowFrames = 0;
-            } else if (fastFrames >= 24) {
-                motionScale = Math.min(1, motionScale + 0.08);
-                fastFrames = 0;
-            }
-        }
+        measureNextFrame = active;
         lastTime = now;
         if (active) {
             clock += dt;
@@ -185,7 +219,7 @@ async function run(context) {
             const follow = 1 - Math.exp(-dt * 5.5);
             px = lerp(px, pointerX, follow);
             py = lerp(py, pointerY, follow);
-            resolution = lerp(resolution, moving ? motionScale : 1, 1 - Math.exp(-dt * 4.3));
+            resolution = lerp(resolution, budget.scale, 1 - Math.exp(-dt * 6));
         }
         const segment = clamp(Math.floor(path), 0, stops.length - 2);
         const z = path < 0 ? approachZ(-path) : lerp(stops[segment], stops[segment + 1], path - segment);
@@ -209,14 +243,14 @@ async function run(context) {
         land(z);
         vista(z);
         swinging = life(clock, z, arrival);
-        const shadowUpdated = shadows(z, shadowDirty || !active, shrubs);
+        const shadowUpdated = shadows(z, shadowDirty || !active, shrubs, budget.economical);
         shadowDirty = false;
         // 桥头两侧留出转头和后退的余量。上坡后可从树隙看到湖面，需在林中提前更新湖光。
         water.visible = (z < bridge + 19 && z > bridge - 7) || z < -36;
         if (!water.visible) lastMirror = -1;
         const distance = z < -36 ? Math.max(0, z + 65) : Math.max(0, z + 17);
         // 低帧率滚动时，利用上一次倒影的投影矩阵重用相邻视点。停下或转头仍及时更新。
-        const reuse = moving && motionScale < 0.85;
+        const reuse = budget.economical;
         const shifted =
             Math.abs(z - reflected.position.z) > (reuse ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
             Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x) > 0.013 + 0.0018 * distance;
@@ -240,7 +274,7 @@ async function run(context) {
         if (active) request();
     }
     const elements = [motion, canvas, approach, ...chapters];
-    // 场景加载或恢复时，用户可能已经滚到正文。插入或移除林间段落时把阅读位置留在原处。
+    // 场景启用或降级时，用户可能已经滚到正文。插入或移除林间段落时把阅读位置留在原处。
     function showScene(visible) {
         let anchor;
         if (scrollY > 0) {
@@ -253,22 +287,18 @@ async function run(context) {
             if (footer.getBoundingClientRect().top < innerHeight) anchor = footer;
         }
         const top = anchor?.getBoundingClientRect().top;
-        body.classList.toggle("in-forest", visible);
         for (const el of elements) el.hidden = !visible;
         if (anchor) window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: "instant"});
     }
-    const start = () => {
-        showScene(true);
-        setMotion(active);
-        resize();
-        path = goal;
-        velocity = 0;
-    };
-    start();
     const layout = new ResizeObserver(measure);
-    layout.observe(body);
-    window.addEventListener("scroll", scroll, {passive: true});
-    window.addEventListener("resize", resize);
+    signal.addEventListener("abort", () => {
+        cancelAnimationFrame(pending);
+        layout.disconnect();
+        if (!probing) showScene(false);
+    }, {once: true});
+    layout.observe(document.body);
+    window.addEventListener("scroll", scroll, {passive: true, signal});
+    window.addEventListener("resize", resize, {signal});
     function aim(t) {
         const u = clamp((Math.abs(t) - 0.025) / 0.975, 0, 1);
         return Math.sign(t) * u * (0.69 + 0.31 * u * u);
@@ -276,35 +306,26 @@ async function run(context) {
     function recenter() {
         pointerX = pointerY = 0;
     }
-    document.documentElement.addEventListener("pointerleave", recenter);
-    window.addEventListener("blur", recenter);
+    document.documentElement.addEventListener("pointerleave", recenter, {signal});
+    window.addEventListener("blur", recenter, {signal});
     window.addEventListener(
         "pointermove",
         (event) => {
-            if (event.pointerType !== "mouse" || !active) return;
+            if (probing || event.pointerType !== "mouse" || !active) return;
             pointerX = aim((event.clientX / width) * 2 - 1);
             pointerY = aim(1 - (event.clientY / height) * 2);
         },
-        {passive: true}
+        {passive: true, signal}
     );
-    document.addEventListener("visibilitychange", () => {
-        lastTime = 0;
-        request();
-    });
-    motion.addEventListener("click", () => setMotion(!active));
+    document.addEventListener("visibilitychange", resetTiming, {signal});
+    motion.addEventListener("click", () => setMotion(!active), {signal});
     dark.addEventListener("change", () => {
         shadowDirty = true;
         lastMirror = -1;
-        request();
-    });
-    reduced.addEventListener("change", () => setMotion(!reduced.matches));
-    canvas.addEventListener("webglcontextlost", (e) => {
-        e.preventDefault();
-        cancelAnimationFrame(pending);
-        pending = 0;
-        showScene(false);
-    });
-    canvas.addEventListener("webglcontextrestored", start);
+        resetTiming();
+    }, {signal});
+    setMotion(true);
+    resize();
 }
 
 async function buildWorld(scene, renderer, camera, uniforms) {
@@ -336,10 +357,3 @@ async function buildWorld(scene, renderer, camera, uniforms) {
     await programs;
     return {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs};
 }
-
-// 首次创建画布时请求高性能，显卡仍由浏览器选择。设备不支持时再尝试默认配置。
-const context =
-    canvas?.getContext("webgl2", {antialias: false, powerPreference: "high-performance"}) ||
-    canvas?.getContext("webgl2", {antialias: false});
-// 纹理或着色器不可用时保留静态背景和原有导航。
-if (context) run(context).catch((error) => console.warn("Forest", error));

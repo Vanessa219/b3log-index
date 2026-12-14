@@ -61,18 +61,14 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
             script.
                 styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=2">');
                 (() => {
-                    const preload = (file, as, priority) => {
-                        const link = document.createElement("link");
-                        link.rel = "preload";
-                        link.as = as;
-                        link.fetchPriority = priority;
-                        link.href = assetRoot + file;
-                        document.head.appendChild(link);
-                    };
+                    const link = document.createElement("link");
+                    link.rel = "preload";
+                    link.as = "image";
+                    link.fetchPriority = "high";
                     const portrait = matchMedia("(orientation: portrait)").matches;
                     const night = matchMedia("(prefers-color-scheme: dark)").matches;
-                    preload("scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp", "image", "high");
-                    preload("forest.js?v=3", "script", "low");
+                    link.href = assetRoot + "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
+                    document.head.appendChild(link);
                 })();
         script.
             document.write(styles.join(""));

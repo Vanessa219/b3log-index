@@ -28,8 +28,69 @@ mixin forestScene()
             const style = document.getElementById("forestStyle");
             if (!style.sheet) return;
             document.body.classList.add("in-forest");
-            const script = document.createElement("script");
-            script.fetchPriority = "low";
-            script.src = new URL("forest.js?v=3", style.href);
-            document.head.appendChild(script);
+            const button = document.querySelector(".forest-motion");
+            const key = "siyuan.forest.static";
+            function offerPlay() {
+                button.classList.add("is-still");
+                button.title = button.dataset.play;
+                button.setAttribute("aria-label", button.title);
+                button.style.transform = "";
+                button.hidden = false;
+                button.addEventListener("click", () => load(true), {once: true});
+            }
+            function load(manual) {
+                button.hidden = true;
+                const canvas = document.querySelector(".forest-scene");
+                const gl = canvas.getContext("webgl2", {
+                    antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true
+                });
+                if (!gl) return;
+                // 有些浏览器仍会提供软件 WebGL。只匹配明确的软件后端，不按显卡型号分级。
+                const info = gl.getExtension("WEBGL_debug_renderer_info");
+                const renderer = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+                if (/SwiftShader|llvmpipe|softpipe|software rasterizer|Microsoft Basic Render Driver/i.test(renderer)) {
+                    gl.getExtension("WEBGL_lose_context")?.loseContext();
+                    return;
+                }
+                function fallback(slow) {
+                    if (slow) {
+                        try { sessionStorage.setItem(key, "1"); } catch {}
+                    }
+                    // 主动释放后的 WebGL 上下文无法复用，手动重试使用新画布。
+                    if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+                    canvas.replaceWith(canvas.cloneNode(false));
+                    offerPlay();
+                }
+                function start() {
+                    if (manual) {
+                        try { sessionStorage.removeItem(key); } catch {}
+                    }
+                    window.SiYuanForest.start(gl, fallback);
+                }
+                if (window.SiYuanForest) return start();
+                const script = document.createElement("script");
+                script.fetchPriority = "low";
+                script.src = new URL("forest.js?v=4", style.href);
+                script.onload = () => {
+                    script.remove();
+                    if (window.SiYuanForest && !gl.isContextLost()) start();
+                    else fallback(false);
+                };
+                script.onerror = () => {
+                    script.remove();
+                    fallback(false);
+                };
+                document.head.appendChild(script);
+            }
+            function initialize() {
+                if (document.hidden) {
+                    document.addEventListener("visibilitychange", initialize, {once: true});
+                    return;
+                }
+                let slow = false;
+                try { slow = sessionStorage.getItem(key) === "1"; } catch {}
+                if (slow || matchMedia("(prefers-reduced-motion: reduce)").matches) offerPlay();
+                else load(false);
+            }
+            initialize();
         })();

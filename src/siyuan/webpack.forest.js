@@ -4,7 +4,13 @@ const webpack = require("webpack");
 
 module.exports = {
     entry: "./src/forest/index.js",
-    output: {path: path.resolve(__dirname, "static"), filename: "forest.js", chunkFilename: "[name].js?[contenthash:8]"},
+    output: {
+        path: path.resolve(__dirname, "static"),
+        filename: "forest.js",
+        chunkFilename: "[name].js?[contenthash:8]",
+        uniqueName: "siyuan",
+        library: {name: "SiYuanForest", type: "window"},
+    },
     module: {rules: [{test: /\.(webp|bin)$/, type: "asset/inline"}]},
     optimization: {
         splitChunks: {
