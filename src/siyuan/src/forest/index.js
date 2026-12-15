@@ -99,10 +99,10 @@ async function run(renderer, signal, stop) {
         const y = window.scrollY;
         footerEdge = footer.getBoundingClientRect().top + y - innerHeight;
         const frame = approach.getBoundingClientRect();
-        // 演示窗口离开后把视线交给小径，走过林口才露出主题轮播。
-        entry = Math.max(1, y + frame.top - innerHeight * 0.58);
+        // 在演示窗口和标语仍可见时就推进镜头，缩短纯背景段落也能保持平缓。
+        entry = Math.max(1, y + frame.top - innerHeight * 0.92);
         anchors = [
-            Math.max(entry + 1, y + frame.bottom - innerHeight * 0.58),
+            Math.max(entry + 1, y + frame.bottom - innerHeight * 0.26),
             ...chapters.map((section) => {
                 const rect = section.getBoundingClientRect();
                 return Math.min(
@@ -122,7 +122,7 @@ async function run(renderer, signal, stop) {
         } else if (to === -1) {
             goal = stops.length - 1;
         } else {
-            // 只在过桥时提前移动镜头。最后五张插图之间也按滚动距离匀速走向湖边。
+            // 只在过桥时提前移动镜头。最后一章按滚动距离匀速走向湖边。
             const span = anchors[to] - anchors[to - 1];
             const t = (y - anchors[to - 1]) / span;
             const visible = Math.min(1, (0.89 * height) / span);
@@ -195,14 +195,14 @@ async function run(renderer, signal, stop) {
         }
     }
     function render(now) {
-        // 在静态背景后试绘真实场景，采样结束后才插入漫游段落。
+        // 在静态背景后试绘真实场景，采样结束后再显示画布。
         if (measureNextFrame) {
             const result = budget.sample(now - lastTime);
             measureNextFrame = false;
             if (result === "suggest") hint.hidden = false;
             if (probing && result) {
                 probing = false;
-                showScene(true);
+                canvas.hidden = motion.hidden = false;
                 measure();
                 path = goal;
                 lastTime = 0;
@@ -287,29 +287,12 @@ async function run(renderer, signal, stop) {
         photograph(scene, arrival, active ? resolution : 1);
         if (active) request();
     }
-    const elements = [motion, canvas, approach, ...chapters];
-    // 场景启用或降级时，用户可能已经滚到正文。插入或移除林间段落时把阅读位置留在原处。
-    function showScene(visible) {
-        let anchor;
-        if (scrollY > 0) {
-            const sections = document.querySelectorAll(
-                "#slogan, .feature, .feature__two, .feature__link .feature__desc"
-            );
-            for (const section of sections) {
-                if (section.getBoundingClientRect().top <= innerHeight * 0.36) anchor = section;
-            }
-            if (footer.getBoundingClientRect().top < innerHeight) anchor = footer;
-        }
-        const top = anchor?.getBoundingClientRect().top;
-        for (const el of elements) el.hidden = !visible;
-        if (anchor) window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: "instant"});
-    }
     const layout = new ResizeObserver(measure);
     signal.addEventListener("abort", () => {
         cancelAnimationFrame(pending);
         layout.disconnect();
         hint.hidden = true;
-        if (!probing) showScene(false);
+        canvas.hidden = motion.hidden = true;
     }, {once: true});
     layout.observe(document.body);
     window.addEventListener("scroll", scroll, {passive: true, signal});

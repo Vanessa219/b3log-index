@@ -254,6 +254,10 @@ body {
     text-wrap: balance;
 }
 
+html:lang(en) .home__slogan {
+    font-size: clamp(32px, 3.65vw, 56px);
+}
+
 .home__slogan span {
     color: var(--headline, var(--primary));
     display: inline-block;
@@ -681,27 +685,246 @@ html:lang(en) .second__type {
     width: 42%;
 }
 
+.feature__label {
+    color: var(--accent);
+    font-size: clamp(16px, 1.5vw, 20px);
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.feature__link h3 {
+    font-size: clamp(23px, 2.5vw, 34px);
+    line-height: 1.4;
+    color: var(--text);
+    margin: 0 0 12px;
+    text-wrap: balance;
+}
+
+.feature__link p {
+    margin: 0;
+}
+
+.shot-hint,
+.feature__note {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--muted);
+}
+
+/* Keep the question column at the same width when answers become visible. */
+.feature--privacy > .fn__flex > .feature__info {
+    width: 100%;
+}
+
+.feature__detail {
+    text-align: left;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 28%, transparent);
+    color: var(--muted);
+    line-height: 1.75;
+}
+
+.feature__detail:first-of-type {
+    margin-top: 22px;
+}
+
+.feature__detail summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 16px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.feature__detail summary::-webkit-details-marker {
+    display: none;
+}
+
+.feature__detail summary::after {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.feature__detail[open] summary::after {
+    transform: rotate(225deg);
+}
+
+.feature__detail p {
+    margin: 0 0 12px;
+}
+
+.feature__detail > a {
+    display: inline-block;
+    margin-bottom: 16px;
+}
+
+.feature__detail img {
+    max-width: 360px;
+    margin-bottom: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .feature__detail summary::after {
+        transition: transform 200ms ease;
+    }
+
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        .feature__detail::details-content {
+            interpolate-size: allow-keywords;
+            height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: height 240ms ease, opacity 180ms ease, content-visibility 240ms allow-discrete;
+        }
+
+        .feature__detail[open]::details-content {
+            height: auto;
+            opacity: 1;
+        }
+    }
+}
+
+.feature__actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px 24px;
+    flex-wrap: wrap;
+    margin-top: 32px;
+}
+
+.feature__actions a, .feature__detail a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.feature__action, .outline-example > button, .feature__actions .feature__action {
+    color: #123c2f;
+    background: #ecffdc;
+    padding: 11px 19px;
+    border: 1px solid #22412b40;
+    border-radius: 22px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-block;
+    text-decoration: none;
+}
+
+[data-agent-demo] {
+    margin-top: 20px;
+}
+
+.outline-example > button {
+    margin-bottom: 18px;
+}
+
+.feature__action:hover, .outline-example > button:hover, .feature__actions .feature__action:hover {
+    background: #d5fbb8;
+}
+
+#outlineShots {
+    display: grid;
+    align-items: start;
+}
+
+#outlineShots > * {
+    grid-area: 1 / 1;
+    margin-block: 0;
+}
+
+[aria-expanded=true] + #outlineShots > :last-child,
+[aria-expanded=false] + #outlineShots > :first-child {
+    visibility: hidden;
+}
+
+.shot {
+    display: block;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    cursor: zoom-in;
+    max-width: 100%;
+}
+
+.shot-preview {
+    border: none;
+    background: transparent;
+    padding: 0;
+    max-width: 96vw;
+    max-height: 94dvh;
+    overscroll-behavior: contain;
+}
+
+.shot-preview::backdrop {
+    background: rgb(0 10 15 / 84%);
+}
+
+.shot-preview img {
+    display: block;
+    max-width: 96vw;
+    max-height: 94dvh;
+    cursor: zoom-in;
+}
+
+.shot-preview.is-zoomed img {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+}
+
+.shot-preview button {
+    position: fixed;
+    right: 12px;
+    top: 12px;
+    background: #182222;
+    color: white;
+    border: solid 1px #ffffff78;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 24px;
+    width: 42px;
+    height: 42px;
+}
+
+html:has(.shot-preview[open]) {
+    overflow: hidden;
+}
+
 .feature__links {
     margin-top: 40px;
 }
 
 .feature__link .feature__img {
+    width: 100%;
     position: relative;
     overflow: hidden;
     aspect-ratio: 4 / 3;
     /* 取反链面板的宽高、左边界和垂直中心，裁掉两侧停靠栏和相邻文档。 */
     --crop-width: .4695;
-    --crop-height: .85;
+    --crop-height: .55;
     --crop-left: 2.85%;
     --crop-center: 50.5%;
 }
 
 .feature__link:first-child .feature__img {
     /* 引用菜单从文档树分隔线右侧起取景。 */
-    --crop-width: .6;
-    --crop-height: .8;
+    --crop-width: .54;
+    --crop-height: .68;
     --crop-left: 29.5%;
-    --crop-center: 48%;
+    --crop-center: 42%;
 }
 
 .feature__link:last-child .feature__img {
@@ -711,6 +934,29 @@ html:lang(en) .second__type {
 }
 
 /* 窗口变矮时等比放大，始终用同一处作为取景框左边的中点。 */
+.graph-screenshot {
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    margin: 16px 0 0;
+}
+
+.graph-demo iframe {
+    position: absolute;
+    inset: 0;
+    border: none;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.graph-demo iframe.is-ready {
+    opacity: 1;
+    pointer-events: auto;
+}
+
 .feature__link img {
     position: absolute;
     top: 50%;
@@ -723,8 +969,8 @@ html:lang(en) .second__type {
     transform: translate(calc(-1 * var(--crop-left)), calc(-1 * var(--crop-center)));
 }
 
-/* 中文反链面板从窗口顶栏下方开始，保留「反向链接」标题和下方的「提及」。 */
-html:lang(zh) .feature__link:nth-child(2) img {
+/* 反链面板从窗口顶栏下方开始，保留「反向链接」标题和下方的「提及」。 */
+.feature__link:nth-child(2) img {
     top: 0;
     --crop-center: 4.4%;
 }
@@ -759,7 +1005,8 @@ html:lang(zh) .feature__link:nth-child(2) img {
         aspect-ratio: 6 / 5;
         border-radius: 12px 0 0 12px;
         opacity: 0;
-        transition: opacity .2s;
+        visibility: hidden;
+        transition: opacity .2s, visibility .2s;
     }
 
     .feature__link:last-child .feature__img {
@@ -769,6 +1016,7 @@ html:lang(zh) .feature__link:nth-child(2) img {
     }
 
     .feature__link.is-current .feature__img {
+        visibility: visible;
         z-index: 1;
         opacity: 1;
     }
@@ -791,6 +1039,44 @@ html:lang(zh) .feature__link:nth-child(2) img {
 
     .feature__link .feature__img {
         margin: 24px auto 36px;
+    }
+}
+
+@media (max-width: 600px) {
+    .feature__imgs, .feature__link .feature__img {
+        width: calc(100% + 32px);
+        max-width: none;
+        margin-inline: -16px;
+    }
+
+    .feature__link:first-child .feature__img {
+        --crop-width: .435;
+        --crop-left: 32%;
+        --crop-center: 35%;
+    }
+
+    html:lang(en) .feature__link:first-child .feature__img {
+        --crop-width: .5;
+        --crop-center: 38%;
+    }
+
+    .feature__link:nth-child(2) .feature__img {
+        aspect-ratio: 1.12;
+        --crop-width: .365;
+    }
+
+    #outlineShots .shot {
+        display: flex;
+        align-items: flex-start;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    #outlineShots img {
+        flex: none;
+        max-width: none;
+        width: 154%;
+        margin: -10% 0 -4% -44%;
     }
 }
 
@@ -1562,6 +1848,17 @@ html:lang(zh) .feature__link:nth-child(2) img {
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+}
+
+@media (min-width: 1001px) {
+    @supports (grid-template-rows: subgrid) {
+        .pricing__card {
+            display: grid;
+            grid-row: span 6;
+            grid-template-rows: subgrid;
+            row-gap: 0;
+        }
+    }
 }
 
 .pricing__card-title {

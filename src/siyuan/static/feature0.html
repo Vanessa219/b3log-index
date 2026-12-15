@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <title>SiYuan Interactive Showcase</title>
-    <link rel="preload" as="image" href="./feature0-cover-1200.webp" fetchpriority="high">
+    <link rel="preload" as="image" href="./feature0-nautilus.webp" fetchpriority="high">
     <script>
         document.documentElement.toggleAttribute("data-embedded", window.self !== window.top);
         const params = new URLSearchParams(location.search);
@@ -18,10 +18,12 @@
         document.documentElement.dataset.platform = platform || (/Mac|iPhone|iPad/.test(navigator.platform) ? "macos" :
             /Linux/.test(navigator.platform) ? "linux" : "windows");
     </script>
+    <script defer src="./siyuan-graph.js?v=3"></script>
+    <script defer src="./feature0-graph.js?v=3"></script>
     <style>
         :root {
             --app-bg: #eceef2;
-            --panel-bg: #f8f9fb;
+            --panel-bg: #ffffff;
             --editor-bg: #ffffff;
             --surface: #f5f6f8;
             --surface-hover: rgb(40 55 80 / 6%);
@@ -37,7 +39,7 @@
             --text-faint: #69717e;
             --primary-text: #355b9f;
             --toolbar: #606a78;
-            --block-ref-color: #7750c9;
+            --block-ref-color: var(--text);
             --link-color: #2966c2;
             --code-bg: rgb(40 55 80 / 6.5%);
             --kbd-border: var(--border);
@@ -107,11 +109,14 @@
         }
 
         .siyuan-showcase {
-            --phone-width: min(20.5%, 286px);
             height: calc(100vh - 52px);
             max-width: 1800px;
             position: relative;
             width: 100%;
+        }
+
+        .desktop-window, .phone-window {
+            --phone-width: min(20.5%, 286px / var(--preview-scale, 1));
         }
 
         .desktop-window {
@@ -126,7 +131,7 @@
             position: absolute;
             top: 0;
             /* 手机只压住窗口右侧的一小段，留出关系图的主要节点。 */
-            width: calc(100% - var(--phone-width) + 78px / var(--preview-scale));
+            width: calc(100% - var(--phone-width) + 40px / var(--preview-scale));
             zoom: var(--preview-scale);
         }
 
@@ -142,8 +147,7 @@
         }
 
         .window-controls,
-        html:not([data-platform="macos"]) .traffic-lights,
-        html:not([data-platform="macos"]) .titlebar-decoration {
+        html:not([data-platform="macos"]) .traffic-lights {
             display: none;
         }
 
@@ -292,23 +296,41 @@
             width: 15.5px;
         }
 
-        .vip--annual {
-            color: #f4a000;
+        .workspace-tools, .tab-tools {
+            display: flex;
+            gap: 12px;
+            color: var(--text-soft);
+            align-items: center;
+            margin-inline: 6px;
         }
 
-        .vip--lifetime {
-            color: #5cae45;
+        html[data-platform="macos"] .workspace-tools {
+            display: none;
         }
 
-        .heart {
-            color: #ea4aaa;
-            font-size: 17px;
-            line-height: 15.5px;
+        @media (max-width: 1000px) {
+            .workspace-tools {
+                display: none;
+            }
+        }
+
+        .tab-tools {
+            gap: 4px;
+        }
+
+        .titlebar-decoration {
+            color: #d23f31;
+        }
+
+        .tab-button .ui-icon {
+            color: var(--text-faint);
+            width: 12px;
+            height: 12px;
         }
 
         .workspace {
             display: grid;
-            grid-template-columns: 42px 20% minmax(0, 1fr) 20% 42px;
+            grid-template-columns: 42px 19% minmax(0, 1fr) 24% 42px;
             grid-template-rows: minmax(0, 1fr);
             height: calc(100% - 38px);
             min-height: 0;
@@ -365,17 +387,28 @@
         }
 
         .titlebar-button[aria-pressed="true"],
-        .rail-button[aria-pressed="true"],
-        .tool-button[aria-pressed="true"] {
+        .tool-button[aria-pressed="true"],
+        .rail-button[aria-pressed="true"] {
             background: var(--surface-selected);
             color: var(--primary-text);
+        }
+
+        /* SiYuan distinguishes an open panel from the one with keyboard focus. */
+        .rail-button[aria-pressed="true"]:focus,
+        .workspace:has(.documents-scroll:focus-within) #documentsToggle,
+        .workspace:has(#outlineList:focus-within) #outlineToggle,
+        .workspace:has(#graphPanel:focus-within) #graphToggle,
+        .workspace:has(#backlinksPanel:focus-within) #backlinksToggle,
+        .workspace:has(#agentPanel:focus-within) #agentToggle {
+            background: #426bbc;
+            color: #fff;
         }
 
         .left-panel {
             background: var(--panel-bg);
             border-right: 0;
             display: grid;
-            grid-template-rows: minmax(0, 2fr) minmax(150px, .58fr);
+            grid-template-rows: minmax(0, 1fr) clamp(167px, 30%, 216px);
             margin-right: var(--layout-space);
             min-height: 0;
         }
@@ -439,41 +472,54 @@
         }
 
         .documents-scroll {
-            padding: 1px 0 12px;
+            padding: 1px 0 8px;
         }
 
         .notebook-row {
             align-items: center;
             border-radius: var(--radius);
-            color: var(--text);
+            cursor: pointer;
             display: flex;
             font-size: 14px;
-            line-height: 28px;
-            margin: 1px 8px;
-            min-height: 28px;
-            padding: 0 4px;
-            text-align: left;
-            transition: background-color 20ms ease-in, color 20ms ease-in;
-            width: calc(100% - 16px);
+            font-weight: 400;
+            gap: 6px;
+            margin: 0 8px;
+            min-height: 30px;
+            padding: 0 6px;
         }
 
-        .notebook-row {
-            font-weight: 400;
+        .notebook-row::-webkit-details-marker {
+            display: none;
         }
 
         .notebook-row:hover {
             background: var(--surface-hover);
         }
 
-        .notebook-row .chevron {
-            align-items: center;
-            color: var(--text-soft-light);
-            display: inline-flex;
-            flex: 0 0 18px;
-            height: 22px;
-            justify-content: center;
-            padding: 0 2px;
-            width: 18px;
+        .notebook-row .ui-icon {
+            color: var(--text-soft);
+            width: 14px;
+        }
+
+        details[open] > .notebook-row .ui-icon {
+            transform: rotate(90deg);
+        }
+
+        .doc-list .doc-button {
+            padding-left: 40px;
+            min-height: 30px;
+        }
+
+        @media (max-height: 680px) {
+            .notebook-row, .doc-list .doc-button {
+                min-height: 29px;
+            }
+        }
+
+        @media (max-height: 600px) {
+            .notebook-row, .doc-list .doc-button, .outline-button {
+                min-height: 27px;
+            }
         }
 
         .doc-list {
@@ -496,14 +542,6 @@
             width: calc(100% - 16px);
         }
 
-        .doc-button[data-depth="1"] {
-            padding-left: 18px;
-        }
-
-        .doc-button[data-depth="2"] {
-            padding-left: 36px;
-        }
-
         .doc-button:hover {
             background: var(--surface-hover);
             color: var(--text);
@@ -516,43 +554,14 @@
             font-weight: 400;
         }
 
-        .doc-button .chevron {
-            align-items: center;
-            color: var(--text-soft-light);
-            display: inline-flex;
-            flex: 0 0 18px;
-            height: 22px;
-            justify-content: center;
-            padding: 0 2px;
-            width: 18px;
-        }
-
-        .chevron .ui-icon {
-            height: 14px;
-            transition: transform 150ms ease;
-            width: 14px;
-        }
-
-        .chevron.is-expanded .ui-icon {
-            transform: rotate(90deg);
-        }
-
-        .chevron.is-empty {
-            visibility: hidden;
-        }
-
         .doc-icon {
-            align-items: center;
-            display: inline-flex;
-            flex: 0 0 28px;
-            font-size: 16px;
-            height: 22px;
-            justify-content: center;
-            line-height: 22px;
-            margin-right: 4px;
-            padding: 0 4px;
-            text-align: center;
-            width: 28px;
+            flex: none;
+            font: 16px/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+        }
+
+        .phone-title .doc-icon {
+            font-size: 1em;
+            margin-right: .4em;
         }
 
         .doc-label {
@@ -562,20 +571,8 @@
             white-space: nowrap;
         }
 
-        .doc-count {
-            color: var(--text-soft-light);
-            font-size: 14px;
-            line-height: 22px;
-            margin-left: 4px;
-            padding: 0 8px;
-        }
-
-        .doc-button[hidden] {
-            display: none;
-        }
-
         .outline-list {
-            padding: 2px 0 12px;
+            padding: 2px 0 4px;
         }
 
         .outline-button {
@@ -594,51 +591,21 @@
             width: calc(100% - 16px);
         }
 
-        .outline-reference {
-            color: var(--block-ref-color);
-            opacity: .86;
-        }
-
-        .outline-button--root {
-            gap: 4px;
-        }
-
-        .outline-toggle {
-            align-items: center;
-            color: var(--text-soft-light);
-            display: inline-flex;
-            flex: 0 0 20px;
-            height: 22px;
-            justify-content: center;
-            margin-right: 2px;
-            padding-left: 4px;
-            width: 20px;
-        }
-
-        .outline-toggle--h3 {
-            flex-basis: 34px;
-            padding-left: 18px;
-            width: 34px;
-        }
-
-        .outline-toggle.is-empty {
-            visibility: hidden;
-        }
-
-        .outline-toggle .ui-icon {
-            height: 14px;
-            width: 14px;
-        }
-
-        .outline-button .outline-count {
-            color: var(--text-soft-light);
-            margin-left: auto;
-            padding: 0 8px;
-        }
-
         .outline-button:hover {
             background: var(--surface-hover);
             color: var(--text);
+        }
+
+        .outline-button {
+            padding-left: 28px;
+        }
+
+        .outline-heading {
+            display: flex;
+            margin: 1px 14px 4px;
+            gap: 6px;
+            align-items: center;
+            font-size: 14px;
         }
 
         .outline-level {
@@ -679,7 +646,8 @@
             scrollbar-width: none;
         }
 
-        .tabs-list::-webkit-scrollbar {
+        .tabs-list::-webkit-scrollbar,
+        .phone-scroll::-webkit-scrollbar {
             display: none;
         }
 
@@ -697,7 +665,7 @@
             min-height: 29px;
             min-width: 72px;
             overflow: hidden;
-            padding: 0;
+            padding: 0 10px;
             position: relative;
             transition: background-color 150ms ease, color 150ms ease;
             white-space: nowrap;
@@ -708,27 +676,10 @@
             color: var(--text);
         }
 
-        .tab-button[aria-selected="true"] {
-            background: var(--surface-selected);
-            box-shadow: 0 0 0 1px var(--tab-border) inset;
+        .tab-button[aria-current="page"] {
+            background: var(--surface);
+            box-shadow: 0 0 0 1px var(--border) inset;
             color: var(--text);
-        }
-
-        /* 演示中的长标题沿用桌面端的伸缩范围，短标题保留自然宽度。 */
-        .tab-button[data-document="navigate"] {
-            flex-shrink: 1;
-            min-width: 186px;
-            max-width: 220px;
-        }
-
-        .tab-button[data-document="navigate"] .tab-label {
-            text-overflow: clip;
-            mask-image: linear-gradient(to left, transparent 6px, #000 18px);
-        }
-
-        .tab-spacer {
-            flex: 1;
-            min-width: 4px;
         }
 
         /* 窗口按钮和系统字体所占的宽度不同。先收窄页签间距，再隐藏非当前页签。 */
@@ -736,85 +687,19 @@
             .tab-button {
                 margin-inline: 2px;
             }
-
-            .tab-spacer {
-                min-width: 0;
-            }
-        }
-
-        @container tabs (max-width: 584px) {
-            .tab-button[data-document="navigate"]:not([aria-selected="true"]) {
-                display: none;
-            }
         }
 
         @container tabs (max-width: 396px) {
-            .tab-button:not([aria-selected="true"]) {
+            .tab-button:not([aria-current="page"]) {
                 display: none;
             }
-        }
-
-        .tab-icon {
-            align-items: center;
-            display: inline-flex;
-            font-size: 16px;
-            height: 27px;
-            padding: 4px 0 4px 8px;
         }
 
         .tab-label {
             flex: 1;
             overflow: hidden;
-            padding: 0 8px;
+            padding: 0 5px;
             text-overflow: ellipsis;
-        }
-
-        .tab-close {
-            align-items: center;
-            align-self: stretch;
-            color: var(--text-soft-light);
-            display: inline-flex;
-            flex: 0 0 auto;
-            padding: 7px 6px 6px 0;
-        }
-
-        .tab-close .ui-icon {
-            height: 14px;
-            width: 14px;
-            opacity: 0;
-        }
-
-        .tab-button:hover .tab-close .ui-icon,
-        .tab-button[aria-selected="true"] .tab-close .ui-icon {
-            opacity: .68;
-        }
-
-        .tab-bar-button {
-            align-items: center;
-            border-radius: var(--radius);
-            color: var(--text-soft-light);
-            display: inline-flex;
-            flex: 0 0 24px;
-            height: 24px;
-            justify-content: center;
-            margin: 2px;
-            padding: 4px;
-            transition: background-color 150ms ease, color 150ms ease;
-            width: 24px;
-        }
-
-        .tab-bar-button:hover {
-            background: var(--surface-hover);
-            color: var(--text);
-        }
-
-        .tab-bar-button:active {
-            transform: scale(.94);
-        }
-
-        .tab-bar-button .ui-icon {
-            height: 16px;
-            width: 16px;
         }
 
         .editor-toolbar {
@@ -845,6 +730,7 @@
         }
 
         .editor-scroll {
+            position: relative;
             container: editor / inline-size;
             border-radius: 0 0 var(--radius-large) var(--radius-large);
             min-height: 0;
@@ -856,311 +742,184 @@
         }
 
         .document-content {
-            --doc-gutter: clamp(24px, 5.5cqw, 36px);
-            margin: 0;
-            max-width: none;
-            min-height: 100%;
-            padding: 8px var(--doc-gutter) 70vh;
+            --doc-gutter: clamp(22px, 5cqw, 38px);
+            font-size: 16px;
+            padding: 0 var(--doc-gutter) 34px;
         }
 
-        .document-content.is-entering {
-            animation: document-enter 180ms ease-out;
-        }
-
-        .doc-cover {
-            height: clamp(128px, 26vh, 234px);
-            margin: -8px calc(-1 * var(--doc-gutter)) 0;
-            overflow: hidden;
-        }
-
-        .doc-cover img {
+        .document-cover {
             display: block;
-            height: 100%;
+            width: calc(100% + 2 * var(--doc-gutter));
+            margin-inline: calc(-1 * var(--doc-gutter));
+            height: clamp(94px, 21cqw, 166px);
             object-fit: cover;
-            width: 100%;
+            object-position: 50% 46%;
         }
 
-        .document-content.has-cover .doc-emoji {
-            margin-top: -.6em;
-            position: relative;
-            z-index: 1;
+        .phone-document .document-cover {
+            height: 26cqw;
         }
 
-        @keyframes document-enter {
-            from {
-                opacity: .35;
-                transform: translateY(4px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        article {
+            line-height: 1.6;
+            display: flow-root;
         }
 
-        .doc-emoji {
-            /* 侧栏收起会拓宽文档，短窗口仍按题图高度约束图标大小。 */
-            font-size: clamp(38px, min(9cqw, 6.8vh), 46px);
-            font-variant-emoji: emoji;
-            line-height: 1.2;
-            margin-bottom: clamp(24px, 5.5cqw, 32px);
-            text-align: center;
-            width: 1.2em;
+        article h1 {
+            font-size: 2em;
+            line-height: 1.24;
+            margin: .75em 0 .5em;
+            letter-spacing: -.025em;
         }
 
-        .doc-title {
-            color: var(--text);
-            font-size: clamp(28px, 6cqw, 32px);
-            font-weight: 700;
-            letter-spacing: 0;
-            line-height: 1.57;
-            margin: 0 0 18px;
+        article h2 {
+            font-size: 1.5em;
+            margin: .85em 0 .25em;
         }
 
-        .doc-title-line {
-            align-items: flex-start;
-            display: flex;
-            gap: 8px;
-            justify-content: space-between;
+        article p {
+            margin: .3em 0;
         }
 
-        .doc-ref-count {
-            background: var(--surface);
-            border-radius: var(--radius);
-            color: var(--text-soft);
-            display: block;
-            font-size: 12px;
-            line-height: 16px;
-            padding: 0 4px;
-            width: fit-content;
-        }
-
-        .doc-intro {
-            font-size: 14px;
-            line-height: 1.7;
-            margin-bottom: 30px;
-        }
-
-        .callout {
-            border-left: 4px solid var(--green);
-            margin: 2px 0;
-            padding: 4px 4px 4px 10px;
-        }
-
-        .callout-title {
-            color: var(--green);
-            font-size: 16px;
-            font-weight: 500;
-            line-height: 26px;
-            margin: 0;
-        }
-
-        .callout p {
-            font-size: 16px;
-            line-height: 26px;
-            margin: 0;
-        }
-
-        .doc-sections {
-            display: grid;
-            gap: 34px;
-        }
-
-        .doc-sections--grid {
-            gap: 28px 46px;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .guide-grid,
-        .guide-grid--2,
-        .guide-grid--3,
-        .guide-grid--4,
-        .guide-link-columns,
-        .guide-subsections {
-            display: block;
-        }
-
-        .guide-grid {
-            margin: 0;
-        }
-
-        .guide-section {
-            margin-top: 26px;
-            min-width: 0;
-        }
-
-        .guide-section h2 {
-            color: var(--title-text, #292a2e);
-            font-size: 24.8px;
-            font-weight: 600;
-            line-height: 1.35;
-            margin: 0 0 8px;
-        }
-
-        .guide-section h3 {
-            color: var(--title-text, #292a2e);
-            font-size: 18px;
-            font-weight: 600;
-            line-height: 1.4;
-            margin: 18px 0 6px;
-        }
-
-        .guide-section p,
-        .guide-section li,
-        .guide-summary,
-        .guide-intro {
-            font-size: 16px;
-            line-height: 26px;
-        }
-
-        .guide-section p {
-            margin: 6px 0;
-        }
-
-        .guide-intro {
-            margin: 18px 0 0;
-        }
-
-        .guide-section ul {
-            margin: 6px 0 0;
-            padding-left: 34px;
-        }
-
-        .guide-section li {
-            margin: 7px 0;
-        }
-
-        .block-ref,
-        .guide-link--external {
-            text-decoration: none;
-            transition: all .2s cubic-bezier(0, 0, .2, 1);
-        }
-
-        /* 与思源编辑器一致，换行的每段引用都从完整的虚线开始。 */
         .block-ref {
-            color: inherit;
-            padding-bottom: 2px;
-            background-image: repeating-linear-gradient(to right, var(--block-ref-color) 0 6px, transparent 6px 9px);
-            background-image: repeating-linear-gradient(to right, color-mix(in srgb, var(--block-ref-color) 76%, transparent) 0 6px, transparent 6px 9px);
-            background-position: left bottom;
-            background-size: 9px 1px;
-            background-repeat: repeat-x;
-            -webkit-box-decoration-break: clone;
-            box-decoration-break: clone;
+            color: var(--block-ref-color);
+            text-align: left;
+            display: inline;
+            text-decoration: underline dashed #8250df;
+            text-underline-offset: .24em;
+            text-decoration-thickness: 1px;
+            text-decoration-skip-ink: none;
+        }
+
+        article small, #contextContent small {
+            display: block;
+            color: var(--text-soft);
+            margin-top: .6em;
         }
 
         .block-ref:hover {
             background-color: var(--surface-hover);
-            border-radius: 2px;
         }
 
-        .guide-link--external {
-            color: var(--link-color);
-            border-bottom: 1px solid;
+        .decision {
+            border-inline-start: 4px solid var(--block-ref-color);
+            padding: .3em .65em;
+            background: var(--surface);
         }
 
-        .guide-link--external:not(:hover) {
-            border-bottom-color: color-mix(in srgb, currentColor 50%, transparent);
+        .tasks {
+            margin: 0;
+            padding: 0;
+            list-style: none;
         }
 
-        .guide-heading-note {
-            color: var(--text-faint);
-            float: right;
-            font-size: 9px;
-            font-weight: 500;
-            margin-top: 8px;
-        }
-
-        .guide-counted-heading {
-            position: relative;
-        }
-
-        .guide-heading-sparkle {
-            font-size: 11px;
-            line-height: 1;
-            position: absolute;
-            right: 4px;
-            top: -10px;
-        }
-
-        .guide-counted-heading::after {
-            align-items: center;
-            background: rgb(95 99 104 / 10%);
-            border-radius: 50%;
-            bottom: -7px;
-            color: var(--text-soft-light);
-            content: "1";
+        .tasks button {
             display: flex;
-            font-size: 9px;
-            font-weight: 400;
-            height: 16px;
-            justify-content: center;
-            line-height: 16px;
-            position: absolute;
-            right: -1px;
-            width: 16px;
-            z-index: 1;
-        }
-
-        .guide-summary {
-            margin: 30px 0 0;
-        }
-
-        .doc-section {
-            scroll-margin-top: 22px;
-        }
-
-        .doc-section h2 {
-            color: var(--title-text, #292a2e);
-            font-size: 22px;
-            line-height: 1.3;
-            margin: 0 0 14px;
-        }
-
-        .doc-section p,
-        .doc-section li {
-            font-size: 13.5px;
+            align-items: flex-start;
+            gap: .5em;
+            text-align: left;
+            padding: .25em 0;
             line-height: 1.65;
         }
 
-        .doc-section p {
-            margin: 0 0 11px;
+        .tasks .ui-icon {
+            width: 1em;
+            height: 1em;
+            flex: none;
+            margin: .325em .25em;
+            color: var(--text-soft-light);
         }
 
-        .doc-section ul,
-        .doc-section ol {
-            margin: 7px 0 0;
-            padding-left: 20px;
+        .tasks [aria-checked="true"] span {
+            text-decoration: line-through;
+            color: var(--text-soft-light);
         }
 
-        .doc-section li + li {
-            margin-top: 6px;
+        .tasks [aria-checked="true"] use:last-child,
+        .tasks [aria-checked="false"] use:first-child {
+            display: none;
         }
 
-        kbd {
-            padding: .12em .38em;
-            font-family: inherit;
-            font-size: 80%;
-            font-weight: normal;
-            font-variant-emoji: text;
-            white-space: nowrap;
-            line-height: 1;
+        .outline-button, .doc-button {
+            gap: 6px;
+            padding-right: 6px;
+            line-height: 1.4;
+            min-height: 34px;
+        }
+
+        article table {
+            border-collapse: collapse;
+            font-size: .9em;
+            line-height: 1.5;
+            margin: .5em 0 0;
+            text-align: left;
+            width: 100%;
+        }
+
+        article th, article td {
+            border: 1px solid var(--border);
+            padding: .34em .7em;
+        }
+
+        article th {
             color: var(--text-soft);
-            vertical-align: middle;
-            background-color: var(--surface);
-            border: 1px solid var(--kbd-border);
-            border-radius: var(--radius);
-            box-shadow: 0 1px 0 var(--kbd-border);
+            background: var(--surface);
+            font-weight: 600;
         }
 
-        code {
-            padding: .12em .34em;
-            font-size: 88%;
-            border-radius: var(--radius);
-            font-family: "JetBrainsMono-Regular", mononoki, Consolas, "Liberation Mono", monospace;
-            word-break: break-word;
-            white-space: pre-wrap;
-            background-color: var(--code-bg);
+        .phone-document h1 {
+            font-size: 1.75em;
+        }
+
+        .phone-document h2 {
+            font-size: 1.3em;
+        }
+
+        .phone-document table {
+            --border: var(--phone-border);
+        }
+
+        .phone-document th, .phone-document td {
+            padding: .45em;
+        }
+
+        .phone-document td:first-child {
+            white-space: nowrap;
+        }
+
+        #contextContent .doc-button {
+            display: block;
+            padding: 6px;
+        }
+
+        #contextContent .doc-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #contextContent .context-block {
+            display: block;
+            color: var(--text-soft);
+            font-size: 13px;
+            margin: 4px 0 2px 26px;
+        }
+
+        .outline-list .outline-button {
+            min-height: clamp(24px, 4vh, 32px);
+        }
+
+        #contextContent small {
+            margin: 8px 12px;
+        }
+
+        .phone-button {
+            font-size: 16px;
+            color: #a6c8ff;
+        }
+
+        button:disabled {
+            pointer-events: none;
         }
 
         .statusbar {
@@ -1205,92 +964,221 @@
             white-space: nowrap;
         }
 
-        .statusbar-stat strong {
-            color: var(--text);
-            font-weight: 400;
-            margin-left: 3px;
-        }
-
-        .statusbar-help {
-            align-items: center;
-            border: 1px solid var(--text-faint);
-            border-radius: 50%;
-            display: inline-flex;
-            font-size: 9px;
-            height: 17px;
-            justify-content: center;
-            margin-left: 2px;
-            width: 17px;
-        }
-
         .context-panel {
             background: var(--panel-bg);
             border-left: 0;
             container: references / inline-size;
             display: grid;
-            grid-template-rows: minmax(230px, 0.68fr) minmax(200px, 1fr);
+            grid-template-rows: minmax(230px, 57%) minmax(0, 1fr);
             margin-left: var(--layout-space);
             min-height: 0;
         }
 
         .graph-panel {
+            min-width: 0;
             border-bottom: 1px solid var(--border);
             display: grid;
             grid-template-rows: var(--toolbar-height) minmax(0, 1fr);
             min-height: 0;
         }
 
+        .graph-wrap:focus, .phone-scroll:focus {
+            outline: none;
+        }
+
+        .graph-panel:has(.graph-wrap:focus-visible) #graphHeading,
+        .phone-window:has(.phone-scroll:focus-visible) #phoneTitle {
+            text-decoration: underline 2px var(--focus);
+            text-underline-offset: 3px;
+        }
+
         .graph-wrap {
             min-height: 0;
             position: relative;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            /* Match the graph's CSS pixels to pointer coordinates inside the scaled window. */
+            zoom: calc(1 / var(--preview-scale));
         }
 
-        .graph-image {
-            display: block;
-            height: 100%;
-            object-fit: contain;
-            mix-blend-mode: multiply;
-            padding: 8px;
+        body:has(> .graph-only) {
+            padding: 0;
+        }
+
+        .graph-only {
+            width: 100vw;
+            height: 100dvh;
+            background: var(--panel-bg);
+            position: relative;
+        }
+
+        .graph-only, .graph-note {
+            color-scheme: dark;
+            --panel-bg: var(--phone-bg);
+            --editor-bg: var(--phone-bg);
+            --surface: var(--phone-surface);
+            --surface-hover: rgb(222 231 245 / 8%);
+            --text: var(--phone-text);
+            --text-soft: var(--phone-soft);
+            --text-soft-light: var(--phone-soft);
+            --border: var(--phone-border);
+            --block-ref-color: var(--phone-text);
+            color: var(--text);
+        }
+
+        .graph-only .graph-wrap {
+            zoom: 1;
+        }
+
+        .graph-only .panel-heading-actions {
+            opacity: 1;
+        }
+
+        .graph-only .graph__tooltip {
+            max-width: min(60%, 310px);
+            font-size: 14px;
+        }
+
+        .graph-note {
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: var(--radius-large);
+            padding: 0;
+            width: min(90%, 580px);
+            background: var(--editor-bg);
+            box-shadow: var(--shadow-window);
+        }
+
+        .graph-note::backdrop {
+            background: rgb(0 0 0 / 30%);
+        }
+
+        .graph-note .editor-scroll {
+            overflow-y: auto;
+            max-height: 65vh;
+        }
+
+        .graph-note h1 { font-size: 1.55em; }
+        .graph-note h2 { font-size: 1.2em; }
+
+        .graph__canvas, .graph__labels {
+            position: absolute;
+            inset: 0;
             width: 100%;
+            height: 100%;
+        }
+
+        .graph__labels, .graph__tooltip {
+            pointer-events: none;
+        }
+
+        .graph__tooltip {
+            z-index: 1;
+            position: absolute;
+            max-width: 68%;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-window);
+            background: var(--surface);
+            padding: 4px 8px;
+            color: var(--text-soft);
+            font-size: 12px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .fn__none, [hidden],
+        .agent-open .context-panel > :not(.agent-panel),
+        .agent-open .phone-window {
+            display: none !important;
+        }
+
+        .context-panel:has(> [hidden]:not(.agent-panel)), .agent-open .context-panel {
+            grid-template-rows: minmax(0, 1fr);
+        }
+
+        .agent-open .desktop-window {
+            width: 100%;
+        }
+
+        .agent-open .workspace {
+            grid-template-columns: 42px 18% minmax(0, 1fr) clamp(320px, 29%, 460px) 42px;
+        }
+
+        .agent-panel {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+            background: var(--panel-bg);
+            color: var(--text);
+            font-size: 15px;
+            line-height: 1.55;
+        }
+
+        .agent-tools {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            color: var(--text-soft);
+        }
+
+        #agentMessages {
+            flex: 1;
+            padding: 12px 16px;
+            overflow: auto;
+            scrollbar-width: thin;
+        }
+
+        .agent-question {
+            background: var(--surface);
+            border-radius: var(--radius-large);
+            padding: 8px 12px;
+            margin-left: 6%;
+        }
+
+        .agent-answer p {
+            margin: 1em 0;
+        }
+
+        .agent-panel small {
+            padding: 4px 16px;
+            color: var(--text-soft);
+        }
+
+        .composer {
+            margin: 8px 16px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-large);
+            padding: 18px 12px 12px;
+            color: var(--text-faint);
+            font-size: 14px;
+        }
+
+        .composer .agent-tools {
+            margin-top: 40px;
+        }
+
+        .composer .ui-icon:nth-last-child(2) {
+            margin-left: auto;
+        }
+
+        .composer .ui-icon:last-child {
+            color: var(--tab-border);
         }
 
         .context-scroll {
             padding: 0 0 16px;
         }
 
-        .reference-heading {
-            align-items: center;
-            color: var(--text);
-            display: flex;
-            font-size: 14px;
-            font-weight: 600;
-            height: 42px;
-            padding: 0 8px 0 16px;
-        }
-
         .reference-panel-heading .panel-heading-actions {
             gap: 0;
         }
 
-        .reference-panel-heading .tool-button,
-        .reference-heading .tool-button {
+        .reference-panel-heading .tool-button {
             color: var(--text-soft);
-        }
-
-        .reference-heading--mentions {
-            margin-top: 12px;
-        }
-
-        .reference-heading:not(:hover):not(:focus-within) .tool-button {
-            opacity: 0;
-        }
-
-        .reference-heading-title {
-            margin-right: auto;
-        }
-
-        .reference-heading .tool-button {
-            flex: 0 0 24px;
         }
 
         .reference-count {
@@ -1307,145 +1195,21 @@
             vertical-align: middle;
         }
 
-        .context-panel .panel-heading > span:first-child,
-        .reference-heading-title {
+        .context-panel .panel-heading > span:first-child {
             flex: none;
             white-space: nowrap;
         }
 
         @container references (max-width: 278px) {
-            .reference-panel-heading .tool-button:nth-child(n+4):nth-child(-n+5),
-            .reference-heading .tool-button:nth-of-type(3),
-            .reference-heading .tool-button:nth-of-type(4) {
+            .reference-panel-heading .tool-button:nth-child(n+4):nth-child(-n+5) {
                 display: none;
             }
         }
 
         @container references (max-width: 229px) {
-            .reference-panel-heading .tool-button:nth-child(-n+2),
-            .reference-heading .tool-button:nth-of-type(2) {
+            .reference-panel-heading .tool-button:nth-child(-n+2) {
                 display: none;
             }
-        }
-
-        .reference-tree {
-            padding: 0 4px;
-        }
-
-        .context-row {
-            align-items: center;
-            border-radius: 6px;
-            color: var(--text);
-            display: flex;
-            font-size: 14px;
-            gap: 4px;
-            line-height: 28px;
-            margin: 1px 0;
-            min-height: 28px;
-            padding: 0 8px;
-            text-align: left;
-            transition: background-color 150ms ease, color 150ms ease;
-            width: 100%;
-        }
-
-        .context-row:hover {
-            background: var(--surface-hover);
-            color: var(--text);
-        }
-
-        .context-row .chevron {
-            align-items: center;
-            color: var(--text-soft-light);
-            display: inline-flex;
-            flex: 0 0 18px;
-            height: 22px;
-            justify-content: center;
-            width: 18px;
-        }
-
-        .context-row .chevron .ui-icon {
-            height: 14px;
-            width: 14px;
-        }
-
-        .context-file-icon {
-            align-items: center;
-            display: inline-flex;
-            flex: 0 0 22px;
-            height: 22px;
-            justify-content: center;
-        }
-
-        .context-file-icon .ui-icon {
-            height: 18px;
-            width: 18px;
-        }
-
-        .context-label {
-            flex: 1;
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .context-item-count {
-            color: var(--text-faint);
-            padding-left: 8px;
-        }
-
-        .context-row--heading {
-            color: var(--text-soft);
-            padding-left: 34px;
-        }
-
-        .context-row--heading .outline-level {
-            flex-basis: 22px;
-        }
-
-        .context-row--reference {
-            padding-left: 54px;
-        }
-
-        .context-row--reference .block-ref {
-            line-height: 1.4;
-        }
-
-        .context-row--reference::before {
-            background: var(--text-soft);
-            border-radius: 50%;
-            content: "";
-            height: 6px;
-            margin-right: 14px;
-            width: 6px;
-        }
-
-        .reference-indicator {
-            align-items: center;
-            background: var(--surface-mark, #ededee);
-            border-radius: 6px;
-            color: var(--text-soft);
-            display: inline-flex;
-            height: 24px;
-            justify-content: center;
-            margin-left: 4px;
-            width: 24px;
-        }
-
-        .reference-indicator::before {
-            background: currentcolor;
-            border-radius: 50%;
-            content: "";
-            height: 4px;
-            margin-right: 3px;
-            width: 4px;
-        }
-
-        .reference-indicator::after {
-            background: currentcolor;
-            content: "";
-            height: 2px;
-            width: 9px;
         }
 
         .phone-window {
@@ -1594,64 +1358,6 @@
             scrollbar-width: none;
         }
 
-        /* 默认移动端底栏以 360px 屏宽下的 48px 按钮为基准。 */
-        .phone-bottom {
-            position: absolute;
-            inset: auto 0 8.89cqw;
-            margin: auto;
-            width: 80cqw;
-            height: 13.33cqw;
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            place-items: center;
-            color: var(--phone-soft);
-            background: var(--phone-bg);
-            border: .5px solid var(--phone-border);
-            box-shadow: inset 0 .5px .5px .5px rgb(255 255 255 / 12%), 0 3px 8px rgb(0 0 0 / 30%);
-            border-radius: 7cqw;
-            pointer-events: none;
-            transition: opacity .18s, transform .18s;
-        }
-
-        .phone-bottom .ui-icon {
-            width: 5.55cqw;
-            height: 5.55cqw;
-        }
-
-        .phone-bottom svg:first-child {
-            transform: rotate(180deg);
-        }
-
-        .phone-bottom svg:nth-child(2) {
-            opacity: .38;
-        }
-
-        .phone-bottom span {
-            border: 1px solid currentColor;
-            border-radius: 1.11cqw;
-            font-size: max(7px, 2.78cqw);
-            line-height: 1;
-            display: grid;
-            place-items: center;
-        }
-
-        .phone-bottom span,
-        .phone-bottom .ui-icon:last-child {
-            width: 5cqw;
-            height: 5cqw;
-        }
-
-        .phone-scroll.is-reading + .phone-bottom {
-            opacity: 0;
-            transform: translateY(100%);
-        }
-
-        /* 预览静止时收在完整的一行，阅读时退去底栏，正文仍可滚到底。 */
-        .phone-scroll:not(.is-reading) {
-            --edge: calc(100% - var(--bottom-gap, 26cqw));
-            mask-image: linear-gradient(#000 calc(var(--edge) - 2cqw), transparent var(--edge));
-        }
-
         /* 首页滚动经过演示窗口时继续浏览页面，点击或键盘进入演示后再滚动笔记。 */
         [data-embedded]:not(:focus-within) .documents-scroll,
         [data-embedded]:not(:focus-within) .outline-list,
@@ -1666,289 +1372,24 @@
         }
 
         .phone-document {
-            --block-ref-color: #bd9afa;
+            --block-ref-color: var(--phone-text);
+            --text-soft-light: var(--phone-soft);
             --link-color: #8ab4f8;
             --surface-hover: rgb(222 231 245 / 8%);
             --code-bg: rgb(222 231 245 / 10%);
             --surface: var(--phone-surface);
             --text-soft: var(--phone-soft);
             --kbd-border: rgb(230 230 230 / 10%);
-            --phone-gutter: 7.22cqw;
+            --doc-gutter: 7.22cqw;
             --phone-font: clamp(11px, 4.45cqw, 16px);
             font-size: var(--phone-font);
-            padding: 0 var(--phone-gutter) 52px;
-        }
-
-        .phone-document-toolbar {
-            align-items: center;
-            display: flex;
-            justify-content: space-between;
-            height: max(30px, 11.67cqw);
-            margin: 0 -5cqw 2.22cqw;
-        }
-
-        .phone-cover {
-            height: min(55.56cqw, 24vh);
-            margin: 0 calc(-1 * var(--phone-gutter));
-            overflow: hidden;
-        }
-
-        .phone-cover img {
-            display: block;
-            height: 100%;
-            object-fit: cover;
-            width: 100%;
-        }
-
-        .phone-document.has-cover .phone-document-toolbar {
-            margin-bottom: 0;
-        }
-
-        .phone-document.has-cover .phone-emoji {
-            margin-top: -.6em;
-            position: relative;
-            z-index: 1;
-        }
-
-        /* 以 360px 屏宽为基准，保留 36px 触摸区，只有中间 24px 的标签着色。 */
-        .phone-breadcrumb {
-            align-items: center;
-            display: inline-flex;
-            min-height: max(22px, 10cqw);
-            min-width: 0;
-        }
-
-        .phone-breadcrumb span {
-            background: rgb(222 231 245 / 8%);
-            border-radius: 1.67cqw;
-            font-size: max(8px, 3.33cqw);
-            line-height: max(16px, 6.67cqw);
-            overflow: hidden;
-            padding: 0 1.11cqw;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .phone-breadcrumb[aria-expanded="true"] span {
-            background: rgb(80 116 192 / 26%);
-            color: #a0bff2;
-        }
-
-        .phone-path {
-            background: var(--phone-surface);
-            border-radius: 4cqw 4cqw 0 0;
-            bottom: 0;
-            box-shadow: 0 -6px 24px rgb(0 0 0 / 22%);
-            left: 0;
-            padding: 1.67cqw 4cqw 7cqw;
-            position: absolute;
-            right: 0;
-            z-index: 2;
-        }
-
-        .phone-path::before {
-            background: var(--phone-soft);
-            border-radius: 1cqw;
-            content: "";
-            display: block;
-            height: 1.11cqw;
-            margin: 0 auto 4cqw;
-            opacity: .5;
-            width: 9cqw;
-        }
-
-        .phone-path button {
-            align-items: center;
-            background: var(--phone-bg);
-            border-radius: 3cqw;
-            color: #a0bff2;
-            display: flex;
-            font-size: 4.45cqw;
-            gap: 3.33cqw;
-            line-height: 1.5;
-            min-height: 12cqw;
-            overflow-wrap: anywhere;
-            padding: 2.22cqw 3.33cqw;
-            text-align: left;
-            width: 100%;
-        }
-
-        .phone-path .ui-icon {
-            color: var(--phone-soft);
-            flex: none;
-            width: 1em;
-            height: 1em;
-        }
-
-        .phone-document-actions {
-            align-items: center;
-            display: flex;
-            flex: none;
-        }
-
-        .phone-doc-tool {
-            align-items: center;
-            border-radius: var(--radius);
-            color: var(--phone-soft);
-            display: inline-flex;
-            height: max(26px, 10cqw);
-            justify-content: center;
-            width: max(22px, 10cqw);
-        }
-
-        .phone-doc-tool:hover {
-            background: rgb(255 255 255 / 8%);
-            color: var(--phone-text);
-        }
-
-        .phone-doc-tool .ui-icon {
-            height: max(12px, 4.45cqw);
-            width: max(12px, 4.45cqw);
-        }
-
-        .phone-emoji {
-            font-size: clamp(32px, 15.5cqw, 44px);
-            line-height: 1.2;
-            font-variant-emoji: emoji;
-            width: 1.2em;
-            text-align: center;
-            margin: 0 0 2.22cqw;
-        }
-
-        .phone-meta-actions {
-            align-items: center;
-            display: flex;
-            gap: 4.44cqw;
-            margin: 0 0 4.45cqw 1.66cqw;
-        }
-
-        .phone-document .doc-ref-count {
-            border-radius: 1.67cqw;
-            font-size: max(8px, 3.33cqw);
-            line-height: max(10px, 4.45cqw);
-            margin: 0 calc(-1 * var(--phone-gutter)) 2.78cqw auto;
-            padding: 0 1.11cqw;
-        }
-
-        .phone-meta-button {
-            align-items: center;
-            color: var(--phone-soft);
-            display: inline-flex;
-            font-size: max(10px, 3.89cqw);
-            gap: 1.11cqw;
-            min-height: 6cqw;
-        }
-
-        .phone-meta-button:hover {
-            color: var(--phone-text);
-        }
-
-        .phone-meta-button .ui-icon {
-            height: 1.08em;
-            width: 1.08em;
-        }
-
-        .phone-document h1 {
-            font-size: 24px;
-            line-height: 1.22;
-            margin: 0 0 22px;
-        }
-
-        .phone-callout {
-            border-left: max(3px, 1.11cqw) solid var(--green);
-            margin-bottom: 1em;
-            padding: .25em .25em .25em .6em;
-        }
-
-        .phone-callout strong {
-            color: var(--green);
-            display: block;
-            font-size: 1em;
-            font-weight: 500;
-            line-height: 1.625;
-            margin-bottom: .4em;
-        }
-
-        .phone-callout p,
-        .phone-section p,
-        .phone-section li {
-            font-size: 1em;
-            line-height: 1.625;
-        }
-
-        .phone-callout p {
-            margin: 0;
-        }
-
-        .phone-section {
-            margin-top: 23px;
-        }
-
-        .phone-section p {
-            margin: 0 0 7px;
-        }
-
-        .phone-section ul,
-        .phone-section ol,
-        .phone-document .guide-section ul {
-            margin: 5px 0 0;
-            padding-left: 2.125em;
-        }
-
-        .phone-document .guide-grid {
-            display: block;
-            margin-top: 0;
-        }
-
-        .phone-document .guide-link-columns,
-        .phone-document .guide-subsections {
-            display: block;
-        }
-
-        .phone-document .guide-section {
-            margin-top: 1.18em;
-        }
-
-        .phone-section h2,
-        .phone-document .guide-section h2 {
-            color: var(--phone-text);
-            font-size: 1.55em;
-            line-height: 1.3;
-            margin: 0 0 1em;
-        }
-
-        .phone-document .guide-section h3 {
-            color: var(--phone-text);
-            font-size: 1.23em;
-            margin: 1em 0 .45em;
-        }
-
-        .phone-document .guide-section p,
-        .phone-document .guide-section li,
-        .phone-document .guide-summary,
-        .phone-document .guide-intro {
-            font-size: var(--phone-font);
-            line-height: 1.625;
-        }
-
-        .phone-document .guide-intro {
-            margin: 0;
-        }
-
-        .phone-document .guide-heading-note {
-            color: var(--phone-soft);
-            font-size: 8px;
-            margin-top: 7px;
-        }
-
-        .phone-document .guide-summary {
-            margin: 22px 0;
+            padding: 0 var(--doc-gutter) 24px;
         }
 
         .desktop-window.is-top-fused {
-            /* SiYuan 工作空间名对应客户端默认的紫色高光。 */
+            /* 跟随客户端默认工作空间的标题栏配色。 */
             background:
-                radial-gradient(ellipse 45% 20% at 0 0, hsl(280 85% 48% / 12%), transparent 100%),
+                radial-gradient(ellipse 45% 20% at 0 0, hsl(29 94% 48% / 12%), transparent 100%),
                 var(--app-bg);
         }
 
@@ -2023,7 +1464,7 @@
         @media (prefers-color-scheme: dark) {
             :root {
                 --app-bg: #2b2e33;
-                --panel-bg: #242426;
+                --panel-bg: #1e1e1e;
                 --editor-bg: var(--phone-bg);
                 --surface: var(--phone-surface);
                 --surface-hover: rgb(222 231 245 / 8%);
@@ -2039,7 +1480,7 @@
                 --text-faint: #abb1ba;
                 --primary-text: #a0bff2;
                 --toolbar: #b6bbc3;
-                --block-ref-color: #bd9afa;
+                --block-ref-color: currentColor;
                 --link-color: #8ab4f8;
                 --code-bg: rgb(222 231 245 / 10%);
                 --kbd-border: rgb(230 230 230 / 10%);
@@ -2049,15 +1490,11 @@
                 --title-text: var(--text);
                 --shadow-window: 0 0 0 1px rgb(0 0 0 / 32%), 0 8px 24px rgb(0 0 0 / 26%);
             }
-
-            .graph-image {
-                mix-blend-mode: normal;
-            }
         }
 
         @media (min-width: 1081px) {
-            .statusbar {
-                padding-right: 120px;
+            .siyuan-showcase:not(.agent-open) .statusbar {
+                padding-right: 74px;
             }
         }
 
@@ -2067,38 +1504,27 @@
                 width: 100%;
             }
 
-            .workspace {
-                grid-template-columns: 42px min(220px, 29%) minmax(0, 1fr);
-            }
-
-            .context-panel,
-            .right-rail,
             .phone-window {
                 display: none;
-            }
-
-            .desktop-window.is-top-fused .tabs {
-                margin-right: 240px;
-            }
-
-            .doc-sections--grid {
-                grid-template-columns: 1fr;
             }
         }
 
         @media (min-width: 681px) and (max-width: 900px) {
-            .titlebar-decoration,
-            .history-actions,
+            .workspace, .agent-open .workspace {
+                grid-template-columns: 42px minmax(0, 1fr) clamp(290px, 33%, 360px) 42px;
+            }
+
+            .left-panel, .titlebar-decoration, .history-actions,
             .titlebar-actions .titlebar-button:not(:last-of-type) {
                 display: none;
             }
 
             .desktop-window.is-top-fused .tabs {
-                margin-right: 144px;
+                margin-left: 76px;
             }
 
             html[data-platform="macos"] .desktop-window.is-top-fused .tabs {
-                margin-right: 48px;
+                margin-left: 138px;
             }
         }
 
@@ -2115,8 +1541,37 @@
                 height: 100%;
             }
 
-            .phone-scroll {
-                --bottom-gap: max(25.5cqw, 64px);
+            .agent-open .desktop-window, .agent-open .workspace, .agent-open .context-panel {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(0, 1fr);
+                margin: auto;
+                inset: 0;
+                height: 100%;
+                width: min(336px, 100%);
+                zoom: 1;
+            }
+
+            .agent-open .desktop-window.is-top-fused .workspace {
+                height: 100%;
+            }
+
+            .agent-open .desktop-window.is-top-fused .context-panel {
+                margin: 0;
+            }
+
+            .agent-open .titlebar, .agent-open .statusbar, .agent-open .app-rail, .agent-open .right-rail,
+            .agent-open .left-panel, .agent-open .editor-shell {
+                display: none;
+            }
+
+            .agent-panel {
+                --text: var(--phone-text);
+                --text-soft: var(--phone-soft);
+                --panel-bg: var(--phone-bg);
+                --surface: var(--phone-surface);
+                --border: var(--phone-border);
+                --block-ref-color: currentColor;
             }
         }
 
@@ -2134,6 +1589,42 @@
 </head>
 <body>
     <svg class="icon-sprite" aria-hidden="true">
+        <symbol id="iconCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>
+        </symbol>
+        <symbol id="iconUncheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2"/>
+        </symbol>
+        <symbol id="iconH2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"/>
+        </symbol>
+        <symbol id="iconFolderClock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 14v2.2l1.6 1"/><path d="M7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2"/><circle cx="16" cy="16" r="6"/>
+        </symbol>
+        <symbol id="iconCloudOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057"/><path d="M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78"/><path d="m2 2 20 20"/>
+        </symbol>
+        <symbol id="iconCalendarPlus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/>
+        </symbol>
+        <symbol id="iconZap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" />
+        </symbol>
+        <symbol id="iconUnlock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+        </symbol>
+        <symbol id="iconShieldCheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>
+        </symbol>
+        <symbol id="iconBrain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5"/><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.464"/><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.464"/><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77"/>
+        </symbol>
+        <symbol id="iconSend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>
+        </symbol>
+        <symbol id="iconHelp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>
+        </symbol>
         <symbol id="iconDown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="m6 9 6 6 6-6"/>
         </symbol>
@@ -2255,7 +1746,7 @@
             <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
         </symbol>
     </svg>
-    <main class="siyuan-showcase" aria-label="Interactive SiYuan desktop and mobile interface preview" data-zh-label="思源笔记桌面端和移动端交互演示">
+    <main class="siyuan-showcase" id="showcase" aria-label="Interactive SiYuan desktop and mobile interface preview" data-zh-label="思源笔记桌面端和移动端交互演示">
         <section class="desktop-window is-top-fused" aria-label="SiYuan desktop preview" data-zh-label="思源笔记桌面端预览">
             <header class="titlebar">
                 <div class="traffic-lights" aria-hidden="true">
@@ -2264,24 +1755,21 @@
                     <span></span>
                 </div>
                 <div class="brand">
-                    <span data-zh="思源">SiYuan</span>
+                    <span data-zh="工作空间">Workspace</span>
                     <svg class="ui-icon brand-caret" aria-hidden="true"><use href="#iconDown"></use></svg>
                 </div>
                 <nav class="history-actions" aria-label="Document history" data-zh-label="文档历史">
-                    <button class="titlebar-button toggle-action" type="button" aria-label="Toggle sync status" data-zh-label="切换同步状态" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconCloudSucc"></use></svg></button>
+                    <span class="workspace-tools" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconCloudOff"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconCalendarPlus"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconZap"></use></svg></span>
                     <button class="titlebar-button" id="previousDocument" type="button" aria-label="Previous document" data-zh-label="上一篇文档"><svg class="ui-icon" aria-hidden="true"><use href="#iconBack"></use></svg></button>
                     <button class="titlebar-button" id="nextDocument" type="button" aria-label="Next document" data-zh-label="下一篇文档"><svg class="ui-icon" aria-hidden="true"><use href="#iconForward"></use></svg></button>
                 </nav>
-                <div class="window-title" id="windowTitle">Please Start Here</div>
+                <div class="window-title" id="windowTitle"></div>
                 <div class="titlebar-actions">
-                    <span class="titlebar-decoration vip--annual" aria-hidden="true"><svg class="ui-icon"><use href="#iconVIP"></use></svg></span>
-                    <span class="titlebar-decoration vip--lifetime" aria-hidden="true"><svg class="ui-icon"><use href="#iconVIP"></use></svg></span>
-                    <span class="titlebar-decoration heart" aria-hidden="true">♥</span>
-                    <button class="titlebar-button toggle-action heart" type="button" aria-label="Toggle favorite" data-zh-label="切换收藏" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconHeart"></use></svg></button>
-                    <button class="titlebar-button toggle-action" type="button" aria-label="Toggle plugins" data-zh-label="切换插件" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPlugin"></use></svg></button>
-                    <button class="titlebar-button" type="button" aria-label="Open command panel" data-zh-label="打开命令面板"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
-                    <button class="titlebar-button" type="button" aria-label="Search" data-zh-label="搜索"><svg class="ui-icon" aria-hidden="true"><use href="#iconSearch"></use></svg></button>
-                    <button class="titlebar-button" type="button" aria-label="Toggle appearance" data-zh-label="切换外观"><svg class="ui-icon" aria-hidden="true"><use href="#iconLight"></use></svg></button>
+                    <span class="titlebar-decoration" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconVIP"></use></svg></span>
+                    <button disabled aria-hidden="true" class="titlebar-button toggle-action" type="button" aria-label="Toggle plugins" data-zh-label="切换插件" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPlugin"></use></svg></button>
+                    <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Open command panel" data-zh-label="打开命令面板"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
+                    <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Search" data-zh-label="搜索"><svg class="ui-icon" aria-hidden="true"><use href="#iconSearch"></use></svg></button>
+                    <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Toggle appearance" data-zh-label="切换外观"><svg class="ui-icon" aria-hidden="true"><use href="#iconLight"></use></svg></button>
                     <span class="window-controls" aria-hidden="true">
                         <svg class="ui-icon"><use href="#iconMin"></use></svg>
                         <svg class="ui-icon"><use href="#iconMax"></use></svg>
@@ -2292,12 +1780,12 @@
 
             <div class="workspace">
                 <nav class="app-rail" aria-label="Application panels" data-zh-label="应用面板">
-                    <button class="rail-button toggle-action" type="button" aria-label="Open documents" data-zh-label="打开文档" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open inbox" data-zh-label="打开收集箱" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconInbox"></use></svg></button>
+                    <button id="documentsToggle" disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open documents" data-zh-label="打开文档" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
+                    <button id="outlineToggle" disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open outline" data-zh-label="打开大纲" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconOutline"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open inbox" data-zh-label="打开收集箱" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconInbox"></use></svg></button>
                     <div class="rail-separator"></div>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open outline" data-zh-label="打开大纲" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconOutline"></use></svg></button>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open bookmarks" data-zh-label="打开书签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconBookmark"></use></svg></button>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open tags" data-zh-label="打开标签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconTag"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open bookmarks" data-zh-label="打开书签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconBookmark"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open tags" data-zh-label="打开标签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconTag"></use></svg></button>
                 </nav>
 
                 <aside class="left-panel">
@@ -2305,12 +1793,12 @@
                         <header class="panel-heading">
                             <span id="documentsHeading" data-zh="文档">Documents</span>
                             <span class="panel-heading-actions">
-                                <button class="tool-button toggle-action" type="button" aria-label="Select opened document" data-zh-label="定位当前文档" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFocus"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="More document actions" data-zh-label="更多文档操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button toggle-action" type="button" aria-label="Select opened document" data-zh-label="定位当前文档" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFocus"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="More document actions" data-zh-label="更多文档操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
                             </span>
                         </header>
                         <div class="documents-scroll" tabindex="0">
-                            <nav class="doc-list" id="documentTree" aria-label="User guide documents" data-zh-label="用户指南文档"></nav>
+                            <nav class="doc-list" id="documentTree" aria-label="Project notes" data-zh-label="项目笔记"></nav>
                         </div>
                     </section>
 
@@ -2323,18 +1811,18 @@
                 </aside>
 
                 <section class="editor-shell" aria-label="Document editor" data-zh-label="文档编辑器">
-                    <nav class="tabs" id="documentTabs" role="tablist" aria-label="Fixed documents" data-zh-label="固定页签"></nav>
+                    <nav class="tabs" id="documentTabs" aria-label="Fixed documents" data-zh-label="固定页签"></nav>
 
                     <div class="editor-toolbar">
                         <div class="breadcrumb">
-                            <svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg>
+                            <span id="breadcrumbIcon" class="doc-icon" aria-hidden="true"></span>
                             <svg class="ui-icon" aria-hidden="true"><use href="#iconRight"></use></svg>
-                            <span class="breadcrumb-title" id="breadcrumbTitle">Please Start Here</span>
+                            <span class="breadcrumb-title" id="breadcrumbTitle" hidden></span><svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg>
                         </div>
                         <span class="toolbar-spacer"></span>
-                        <button class="tool-button toggle-action" type="button" aria-label="Toggle document lock" data-zh-label="切换文档锁定状态" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconLock"></use></svg></button>
-                        <button class="tool-button toggle-action" type="button" aria-label="Toggle document panel" data-zh-label="切换文档面板" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg></button>
-                        <button class="tool-button" type="button" aria-label="More editor actions" data-zh-label="更多编辑操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
+                        <button disabled aria-hidden="true" class="tool-button toggle-action" type="button" aria-label="Toggle document lock" data-zh-label="切换文档锁定状态" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconUnlock"></use></svg></button>
+                        <button disabled aria-hidden="true" class="tool-button toggle-action" type="button" aria-label="Toggle document panel" data-zh-label="切换文档面板" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg></button>
+                        <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="More editor actions" data-zh-label="更多编辑操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
                     </div>
 
                     <div class="editor-scroll" id="editorScroll" tabindex="0">
@@ -2343,31 +1831,50 @@
                 </section>
 
                 <aside class="context-panel" aria-label="Document context" data-zh-label="文档关联信息">
-                    <section class="graph-panel" aria-labelledby="graphHeading">
+                    <section class="agent-panel" id="agentPanel" aria-labelledby="agentTitle" hidden>
                         <header class="panel-heading">
-                            <span id="graphHeading"><span data-zh="关系图">Graph View</span> <span class="reference-count">81</span></span>
-                            <span class="panel-heading-actions">
-                                <button class="tool-button" type="button" aria-label="Refresh graph" data-zh-label="刷新关系图"><svg class="ui-icon" aria-hidden="true"><use href="#iconRefresh"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="Toggle graph fullscreen" data-zh-label="切换关系图全屏"><svg class="ui-icon" aria-hidden="true"><use href="#iconFullscreen"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="More graph actions" data-zh-label="更多关系图操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
+                            <span id="agentTitle" data-zh="智能体">Agent</span>
+                            <span class="agent-tools">
+                                <svg class="ui-icon" aria-hidden="true"><use href="#iconAdd"></use></svg>
+                                <svg class="ui-icon" aria-hidden="true"><use href="#iconFolderClock"></use></svg>
+                                <svg class="ui-icon" aria-hidden="true"><use href="#iconFullscreen"></use></svg>
+                                <button class="tool-button" type="button" data-dock="agent" aria-label="Close agent" data-zh-label="收起智能体"><svg class="ui-icon" aria-hidden="true"><use href="#iconMin"></use></svg></button>
                             </span>
                         </header>
-                        <picture class="graph-wrap">
-                            <source media="(prefers-color-scheme: dark)" srcset="./feature0-graph-dark.png">
-                            <img class="graph-image" src="./feature0-graph.png" alt="Document relationship graph" data-zh-alt="文档关系图">
-                        </picture>
+                        <div id="agentMessages" tabindex="0"></div>
+                        <small data-zh="示例对话，不会调用模型或修改你的笔记。">Sample conversation. No model is called or notes changed.</small>
+                        <div class="composer" aria-hidden="true">
+                            <span data-zh="输入消息，/技能…">Message, /skills…</span>
+                            <div class="agent-tools">
+                                <svg class="ui-icon"><use href="#iconSparkles"></use></svg>
+                                <svg class="ui-icon"><use href="#iconImage"></use></svg>
+                                <svg class="ui-icon"><use href="#iconShieldCheck"></use></svg>
+                                <svg class="ui-icon"><use href="#iconBrain"></use></svg>
+                                <svg class="ui-icon"><use href="#iconSend"></use></svg>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="graph-panel" id="graphPanel" aria-labelledby="graphHeading">
+                        <header class="panel-heading">
+                            <span id="graphHeading"><span data-zh="全局关系图">Global Graph</span> <span class="reference-count" id="graphCount"></span></span>
+                            <span class="panel-heading-actions">
+                                <button id="refreshGraph" class="tool-button" type="button" aria-label="Refresh graph" data-zh-label="刷新关系图"><svg class="ui-icon" aria-hidden="true"><use href="#iconRefresh"></use></svg></button>
+                                <button id="expandGraph" data-dock="graph" class="tool-button" type="button" aria-label="Expand graph panel" data-zh-label="展开或还原关系图面板"><svg class="ui-icon" aria-hidden="true"><use href="#iconFullscreen"></use></svg></button>
+                            </span>
+                        </header>
+                        <div class="graph-wrap" id="graph" tabindex="0" role="group" aria-label="Drag nodes or select one to open its note" data-zh-label="拖动节点，或点击节点打开对应笔记"></div>
                     </section>
 
-                    <section class="panel-section" aria-labelledby="backlinksHeading">
+                    <section class="panel-section" id="backlinksPanel" aria-labelledby="backlinksHeading">
                         <header class="panel-heading reference-panel-heading">
-                            <span id="backlinksHeading"><span data-zh="反向链接">Backlinks</span> <span class="reference-count">3</span></span>
+                            <span id="backlinksHeading"><span data-zh="反向链接">Backlinks</span> <span class="reference-count" id="backlinkCount"></span></span>
                             <span class="panel-heading-actions">
-                                <button class="tool-button" type="button" aria-label="Refresh backlinks" data-zh-label="刷新反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconRefresh"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="Filter backlinks" data-zh-label="筛选反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconFilter"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="Sort backlinks" data-zh-label="反向链接排序"><svg class="ui-icon" aria-hidden="true"><use href="#iconSort"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="Contract backlinks" data-zh-label="收起反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconContract"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="Expand backlinks" data-zh-label="展开反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconExpand"></use></svg></button>
-                                <button class="tool-button" type="button" aria-label="Minimize backlinks" data-zh-label="最小化反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconMin"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Refresh backlinks" data-zh-label="刷新反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconRefresh"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Filter backlinks" data-zh-label="筛选反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconFilter"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Sort backlinks" data-zh-label="反向链接排序"><svg class="ui-icon" aria-hidden="true"><use href="#iconSort"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Contract backlinks" data-zh-label="收起反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconContract"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Expand backlinks" data-zh-label="展开反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconExpand"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Minimize backlinks" data-zh-label="最小化反向链接"><svg class="ui-icon" aria-hidden="true"><use href="#iconMin"></use></svg></button>
                             </span>
                         </header>
                         <div class="context-scroll" tabindex="0" id="contextContent"></div>
@@ -2375,23 +1882,17 @@
                 </aside>
 
                 <nav class="right-rail" aria-label="Context panels" data-zh-label="关联面板">
-                    <button class="rail-button toggle-action" type="button" aria-label="Open assistant" data-zh-label="打开助手" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconSparkles"></use></svg></button>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open graph" data-zh-label="打开关系图" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconGraph"></use></svg></button>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open global graph" data-zh-label="打开全局关系图" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconGlobalGraph"></use></svg></button>
+                    <button data-dock="agent" id="agentToggle" class="rail-button" type="button" aria-pressed="false" aria-label="Agent" data-zh-label="智能体"><svg class="ui-icon" aria-hidden="true"><use href="#iconSparkles"></use></svg></button>
+                    <button data-dock="graph" id="graphToggle" class="rail-button toggle-action" type="button" aria-label="Open global graph" data-zh-label="打开全局关系图" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconGlobalGraph"></use></svg></button>
                     <div class="rail-separator"></div>
-                    <button class="rail-button toggle-action" type="button" aria-label="Open backlinks" data-zh-label="打开反向链接" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconLink"></use></svg></button>
+                    <button data-dock="backlinks" id="backlinksToggle" class="rail-button toggle-action" type="button" aria-label="Open backlinks" data-zh-label="打开反向链接" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconLink"></use></svg></button>
                 </nav>
             </div>
 
             <footer class="statusbar">
-                <button class="statusbar-button toggle-action" type="button" aria-label="Toggle dock layout" data-zh-label="切换停靠栏布局" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconHideDock"></use></svg></button>
+                <button disabled aria-hidden="true" class="statusbar-button toggle-action" type="button" aria-label="Toggle dock layout" data-zh-label="切换停靠栏布局" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconHideDock"></use></svg></button>
                 <div class="statusbar-stats">
-                    <span class="statusbar-stat"><span data-zh="字符">Characters</span> <strong id="characterCount">2163</strong></span>
-                    <span class="statusbar-stat"><span data-zh="字">Words</span> <strong id="wordCount">421</strong></span>
-                    <span class="statusbar-stat"><span data-zh="链接">Links</span> <strong id="linkCount">4</strong></span>
-                    <span class="statusbar-stat"><span data-zh="引用">Refs</span> <strong id="referenceCount">81</strong></span>
-                    <span class="statusbar-stat"><span data-zh="块">Blocks</span> <strong>199</strong></span>
-                    <span class="statusbar-help" aria-label="Status help" data-zh-label="状态栏帮助">?</span>
+                    <span id="docStats"></span><svg class="ui-icon" aria-hidden="true"><use href="#iconHelp"></use></svg>
                 </div>
             </footer>
         </section>
@@ -2406,29 +1907,21 @@
                 </span>
             </div>
             <header class="phone-nav">
-                <button class="phone-button toggle-action" type="button" aria-label="Toggle left sidebar" data-zh-label="切换左侧栏" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPanelLeft"></use></svg></button>
-                <div class="phone-title" id="phoneTitle">Please Start Here</div>
-                <button class="phone-button toggle-action" type="button" aria-label="Toggle right sidebar" data-zh-label="切换右侧栏" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPanelRight"></use></svg></button>
+                <button class="phone-button" type="button" data-page="plan" data-zh-label="本周共读计划" aria-label="Reading plan"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
+                <div class="phone-title"><span id="phoneIcon" class="doc-icon" aria-hidden="true"></span><span id="phoneTitle"></span></div>
+                <button class="phone-button" type="button" data-dock="agent" id="phoneAgent" aria-pressed="false" data-zh-label="智能体" aria-label="Agent"><svg class="ui-icon" aria-hidden="true"><use href="#iconSparkles"></use></svg></button>
             </header>
             <div class="phone-scroll" tabindex="0" id="phoneScroll">
                 <article class="phone-document" id="phoneDocument" aria-live="polite"></article>
             </div>
-            <div class="phone-bottom" aria-hidden="true">
-                <svg class="ui-icon"><use href="#iconRight"></use></svg>
-                <svg class="ui-icon"><use href="#iconRight"></use></svg>
-                <svg class="ui-icon"><use href="#iconFiles"></use></svg>
-                <span>1</span>
-                <svg class="ui-icon"><use href="#iconSearch"></use></svg>
-                <svg class="ui-icon"><use href="#iconMore"></use></svg>
-            </div>
-            <div class="phone-path" id="phonePath" hidden>
-                <button type="button">
-                    <svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg>
-                    <span></span>
-                </button>
-            </div>
         </aside>
     </main>
+    <dialog class="graph-note" id="graphNote" aria-labelledby="graphNoteTitle">
+        <header class="panel-heading">
+            <span id="graphNoteTitle"></span>
+            <button class="tool-button" type="button" aria-label="Back to graph" data-zh-label="返回关系图"><svg class="ui-icon" aria-hidden="true"><use href="#iconClose"></use></svg></button>
+        </header>
+    </dialog>
 
     <script>
         if (isZh) {
@@ -2436,1075 +1929,325 @@
             document.querySelectorAll("[data-zh-label]").forEach(el => el.setAttribute("aria-label", el.dataset.zhLabel));
             document.querySelectorAll("[data-zh-alt]").forEach(el => el.alt = el.dataset.zhAlt);
         }
-        const shortcutKey = document.documentElement.dataset.platform === "macos" ? "⌘" : "Ctrl+";
-        const documents = [
-            {
-                id: "start",
-                title: isZh ? "请从这里开始" : "Please Start Here",
-                icon: "🎉",
-                cover: "./feature0-cover-1200.webp",
-                depth: 0,
-                count: 3,
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p.sy",
-                callout: {
-                    title: isZh ? "💡 提示" : "💡 Tip",
-                    body: isZh ? "退出思源时，系统会自动删除这份指南。下次可以从 <kbd>主菜单</kbd> - <kbd>用户指南</kbd> 重新打开。" : "SiYuan removes this copy of the guide when you quit. To open it again, choose <kbd>Main Menu</kbd> - <kbd>User Guide</kbd>."
-                },
-                backlinks: ["Formatting elements", "Template snippet"],
-                mentions: ["Block Ref", "Community marketplace"],
-                metrics: isZh ? [799, 773, 4, 81] : [2163, 421, 4, 81]
-            },
-            {
-                id: "content-block",
-                title: "Content Block",
-                icon: "🍫",
-                depth: 1,
-                count: 1,
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20210808180303-6yi0dv5.sy",
-                intro: "In SiYuan, the only important core concept is the content block. Formatting creates content blocks so thoughts and knowledge can be organized at block-level granularity while remaining convenient for long-form reading and output.",
-                sections: [
-                    {
-                        title: "What is a Content Block",
-                        body: "<p>Document pages, paragraphs, headings, lists and other elements are all content blocks. Every block has a stable identity and can be referenced independently.</p>"
-                    },
-                    {
-                        title: "Content Block Type",
-                        body: "<p>SiYuan provides document, heading, paragraph, list, code, math, table and many other block types.</p><ul><li>Block-level elements organize structure.</li><li>Inline elements enrich text inside a block.</li></ul>"
-                    },
-                    {
-                        title: "Ref Content Block",
-                        body: "<p>References establish bidirectional links between blocks. A referenced block can be discovered through backlinks without duplicating its content.</p>"
-                    },
-                    {
-                        title: "Navigate in the Content Block",
-                        body: "<p>Use breadcrumb navigation and zoom focus to move through a document while preserving its surrounding context.</p>"
-                    }
-                ],
-                backlinks: ["Block reference", "Embed Content Block"],
-                mentions: ["Content Block/Type", "Content Block/Reference"],
-                metrics: [918, 167, 7, 24]
-            },
-            {
-                id: "editor",
-                title: "Editor",
-                icon: "🍱",
-                depth: 1,
-                count: 1,
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20210808180303-h361q1i.sy",
-                intro: "SiYuan editing and typesetting are based on content blocks, combining document writing with structured outlines.",
-                sections: [
-                    {
-                        title: "Formatting elements",
-                        body: "<ul><li>Editing and typesetting based on content blocks.</li><li>Rich block-level and inline formatting elements.</li><li>Use <code>/</code> to open the function menu.</li></ul>"
-                    },
-                    {
-                        title: "Outline by Heading and List",
-                        body: "<p>Lists support outlines with or without sub-level indentation. Heading outlines and list outlines complement each other.</p>"
-                    },
-                    {
-                        title: "Content block zoom",
-                        body: "<p>Each content block can be zoomed into focus. Breadcrumbs make it easy to return to the surrounding context.</p>"
-                    },
-                    {
-                        title: "Dynamic loading",
-                        body: "<p>Dynamic loading keeps very large documents responsive. Blocks can also be dragged into horizontal layouts.</p>"
-                    }
-                ],
-                backlinks: ["Formatting elements", "Document outline"],
-                mentions: ["Optimize typography", "Block menu"],
-                metrics: [742, 126, 5, 17]
-            },
-            {
-                id: "advanced-search",
-                title: "Advanced search",
-                icon: "🔍",
-                depth: 1,
-                count: 1,
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20210808180303-l3qg72k.sy",
-                intro: "Global search supports query syntax for AND, OR and NOT logic, type filtering and field filtering, from simple keywords to complex conditions.",
-                sections: [
-                    {
-                        title: "Query syntax",
-                        body: "<p>Combine keywords with logical operators and field filters to narrow results. Type filters help target documents, headings, paragraphs or other blocks.</p>"
-                    },
-                    {
-                        title: "Case Sensitivity",
-                        body: "<p>Configure case sensitivity in <kbd>Settings</kbd> - <kbd>Search</kbd>. After changing the option, wait for index rebuilding to complete.</p>"
-                    },
-                    {
-                        title: "Simplified/Traditional Sensitivity",
-                        body: "<p>When distinction is disabled, a Simplified Chinese search can match both Simplified and Traditional Chinese content.</p>"
-                    },
-                    {
-                        title: "Replace",
-                        body: "<p>The search dialog supports single and batch replacement. Open the replace row with <kbd>" + shortcutKey + "P</kbd>.</p><p><strong>Note:</strong> replacement cannot be undone with <kbd>" + shortcutKey + "Z</kbd>; use data history when rollback is needed.</p>"
-                    }
-                ],
-                backlinks: ["Database table", "Type filtering"],
-                mentions: ["Ignore indexing", "Ignore search"],
-                metrics: [1240, 218, 8, 13]
-            },
-            {
-                id: "faq",
-                title: "FAQ",
-                icon: "❓",
-                depth: 0,
-                count: 4,
-                source: "app/guide/20210808180117-6v0mkxr/20200923234731-h3zkwm2.sy",
-                sections: [
-                    {
-                        title: "How does SiYuan store data?",
-                        body: "<p>Data is stored in the workspace <code>data/</code> folder. Notebook folders contain <code>.sy</code> JSON documents, while assets, snippets, templates and other supporting data have dedicated folders.</p>"
-                    },
-                    {
-                        title: "Does it support third-party sync disks?",
-                        body: "<p>Synchronization through third-party sync disks is not supported because concurrent file operations may corrupt data. SiYuan supports connecting to third-party cloud storage through its synchronization system.</p>"
-                    },
-                    {
-                        title: "Is SiYuan open source?",
-                        body: "<p>SiYuan is completely open source, and the full source code is available on GitHub.</p>"
-                    },
-                    {
-                        title: "How to upgrade to a new version?",
-                        body: "<p>App-store installations should update through the store. Desktop package installations can enable automatic update downloads in <kbd>Settings</kbd> - <kbd>About</kbd>.</p>"
-                    }
-                ],
-                backlinks: ["Workspace", "Account & Sync"],
-                mentions: ["Data repo key", "Current Version"],
-                metrics: [1870, 344, 12, 21]
-            },
-            {
-                id: "navigate",
-                title: isZh ? "在内容块中遨游" : "Navigate between content blocks",
-                icon: "🧭",
-                tabIcon: "",
-                depth: 2,
-                count: 1,
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20210808180303-6yi0dv5/20200924101200-gss5vee.sy",
-                sections: [
-                    {
-                        title: "Link",
-                        body: "<p>Standard URL hyperlinks open Internet resources in a browser. Block references establish bidirectional links within SiYuan.</p>"
-                    },
-                    {
-                        title: "Zoom focus",
-                        body: "<p>Choose focus from the block menu to zoom into a block. Use the breadcrumb at the top of the editor to jump through its context.</p>"
-                    },
-                    {
-                        title: "Graph",
-                        body: "<p>The document graph expands from the current document and shows linked content blocks. The global graph visualizes blocks and links across all notebooks.</p>"
-                    },
-                    {
-                        title: "Backlinks and Mentions",
-                        body: "<p>Backlinks list blocks where the current content is referenced. Mentions search names, aliases, anchor text and document names to reveal potential connections.</p>"
-                    }
-                ],
-                backlinks: ["Graph View", "Breadcrumb"],
-                mentions: ["Virtual reference", "Zoom focus"],
-                metrics: [1060, 191, 10, 36]
-            },
-            {
-                id: "security",
-                title: isZh ? "数据安全" : "Data Security",
-                icon: "🔏",
-                depth: 0,
-                count: 1,
-                source: "app/guide/20210808180117-6v0mkxr/20210117215840-jcl17fx.sy",
-                intro: "Data security has two main aspects: availability keeps data complete and consistent, while confidentiality prevents data from being leaked or tampered with.",
-                sections: [
-                    {
-                        title: "Plaintext storage",
-                        body: "<p>SiYuan stores local data as plaintext files. Availability therefore depends on the reliability of hardware disks and the operating system.</p>"
-                    },
-                    {
-                        title: "End-to-end encryption",
-                        body: "<p>SiYuan cloud synchronization uses end-to-end encryption. Password material is encrypted with a built-in key stored locally, so third parties cannot obtain plaintext cloud data.</p>"
-                    },
-                    {
-                        title: "Suggestions",
-                        body: "<ul><li>Back up data regularly using the 3-2-1 guideline.</li><li>Use dedicated software, equipment or offline storage for important passwords, keys and secrets.</li></ul>"
-                    },
-                    {
-                        title: "Threat Model",
-                        body: "<p>The local operating system must be a trusted environment. Key secrecy, cloud availability and the security of AES-GCM are foundational assumptions.</p>"
-                    }
-                ],
-                backlinks: ["End-to-end Encryption", "Backup Guidelines"],
-                mentions: ["Data repo key", "Cloud storage"],
-                metrics: [1395, 237, 6, 18]
-            }
-        ];
-
-        const supportingDocuments = [
-            {
-                id: "custom-appearance",
-                title: "Custom Appearance",
-                icon: "🎨",
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20210808180303-axh6q1d.sy",
-                intro: "SiYuan supports custom icon packs and themes, so the workspace can match different reading and writing environments.",
-                sections: [
-                    {
-                        title: "Icon",
-                        body: "<p>Install an icon package from the Marketplace, then select it in <kbd>Settings</kbd> - <kbd>Appearance</kbd>. Icon packages can be enabled, updated or removed at any time.</p>"
-                    },
-                    {
-                        title: "Theme",
-                        body: "<p>The Marketplace provides light and dark themes. After installation, choose the theme that matches the current appearance mode.</p>"
-                    }
-                ],
-                backlinks: ["Appearance", "Marketplace"],
-                mentions: ["Icon package", "Theme package"],
-                metrics: [438, 72, 4, 8]
-            },
-            {
-                id: "general-operations",
-                title: "General Operations",
-                icon: "🚌",
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20210808180303-xaduj2o.sy",
-                intro: "These guides cover the everyday workflows used to organize, move and reuse knowledge in SiYuan.",
-                sections: [
-                    {
-                        title: "Workspace",
-                        body: "<p>A workspace contains notebooks, assets, settings and other data. Use separate workspaces when knowledge bases need independent storage.</p>"
-                    },
-                    {
-                        title: "Import and Export",
-                        body: "<p>Documents can be imported from common formats and exported for sharing, archiving or publishing.</p>"
-                    },
-                    {
-                        title: "Window and Tab",
-                        body: "<p>Open documents in tabs, move them between split layouts and use back or forward navigation to revisit recent locations.</p>"
-                    },
-                    {
-                        title: "Daily notes",
-                        body: "<p>Daily notes create date-based documents from a template and provide a consistent place for journals and quick capture.</p>"
-                    }
-                ],
-                backlinks: ["Workspace", "Window and Tab"],
-                mentions: ["Daily notes", "Import and Export"],
-                metrics: [812, 128, 9, 14]
-            },
-            {
-                id: "member-privileges",
-                title: "Member's privileges",
-                icon: "👑",
-                source: "app/guide/20210808180117-6v0mkxr/20200923234011-ieuun1p/20230805231614-vqn28eh.sy",
-                intro: "Membership privileges are divided into annual cloud-service subscriptions and one-time function-feature purchases.",
-                sections: [
-                    {
-                        title: "Annual subscription",
-                        body: "<p>The annual subscription provides SiYuan cloud services and includes access to the paid function features during the subscription period.</p>"
-                    },
-                    {
-                        title: "One-time payment",
-                        body: "<p>Function features can be purchased separately with a one-time payment when cloud services are not required.</p>"
-                    }
-                ],
-                backlinks: ["Cloud Services", "Account"],
-                mentions: ["Subscription", "Function Features"],
-                metrics: [426, 65, 3, 7]
-            },
-            {
-                id: "mobile-app",
-                title: "Mobile App",
-                icon: "📱",
-                count: 3,
-                source: "app/guide/20210808180117-6v0mkxr/20240113110040-7sgw8kl.sy",
-                sections: [
-                    {
-                        title: "Overview",
-                        body: "<p>SiYuan provides Android, iOS and HarmonyOS apps. Search for <strong>SiYuan</strong> in a supported mobile app store.</p>"
-                    },
-                    {
-                        title: "Installation and updates",
-                        body: "<p>The mobile app is available from Huawei, Honor, OPPO, vivo, Apple, Kuan and Google Play stores. Android installation packages are also available from the SiYuan website.</p>"
-                    },
-                    {
-                        title: "Use the marketplace",
-                        body: "<p>Due to app-store review requirements, the Marketplace cannot be provided directly in some mobile app builds.</p>"
-                    }
-                ],
-                backlinks: ["Android", "iOS"],
-                mentions: ["HarmonyOS", "Marketplace"],
-                metrics: [736, 111, 7, 9]
-            },
-            {
-                id: "glossary",
-                title: "Glossary",
-                icon: "🗂️",
-                source: "app/guide/20210808180117-6v0mkxr/20230429115711-ejbts4s.sy",
-                intro: "This chapter explains terminology used throughout SiYuan and the desktop editor.",
-                sections: [
-                    {
-                        title: "Breadcrumb",
-                        body: "<p>Breadcrumbs are the block paths joined by right arrows at the top of the editor. They provide context and make it easy to navigate through the block structure.</p>"
-                    },
-                    {
-                        title: "Anchor text",
-                        body: "<p>SiYuan extends anchor text beyond hyperlinks to block references and PDF annotation references.</p>"
-                    },
-                    {
-                        title: "Editor Mode",
-                        body: "<p>The editor provides editable, read-only and export-preview modes for different reading and writing tasks.</p>"
-                    }
-                ],
-                backlinks: ["Breadcrumb", "Block Ref"],
-                mentions: ["Anchor text", "Editor Mode"],
-                metrics: [1260, 198, 14, 24]
-            },
-            {
-                id: "performance",
-                title: "Performance Optimization",
-                icon: "🚀",
-                source: "app/guide/20210808180117-6v0mkxr/20230405172236-pg3l9eu.sy",
-                sections: [
-                    {
-                        title: "Overview",
-                        body: "<p>Performance varies with hardware, operating systems and data size. Adjusting usage patterns and configuration can keep large workspaces responsive.</p>"
-                    },
-                    {
-                        title: "Overall Performance",
-                        body: "<ul><li>Archive infrequently used or clipped documents in a separate notebook.</li><li>Keep enough system resources available and place the workspace on a solid-state drive.</li><li>Reduce the number of displayed search results when requests become slow.</li></ul>"
-                    },
-                    {
-                        title: "Editor Performance",
-                        body: "<p>Very large leaf blocks can slow the editor. Split long blocks into smaller blocks to improve editing and rendering performance.</p>"
-                    }
-                ],
-                backlinks: ["Search", "Archive Notebook"],
-                mentions: ["Editor Performance", "System resources"],
-                metrics: [1124, 172, 8, 17]
-            },
-            {
-                id: "latest-updates",
-                title: "Latest Updates",
-                icon: "🛣️",
-                source: "app/guide/20210808180117-6v0mkxr/20260614113113-ss78888.sy",
-                intro: "Follow the official channels to see release notes, project news and recent improvements.",
-                sections: [
-                    {
-                        title: "B3log Open Source",
-                        body: "<p>Follow the B3log open-source community for project announcements and development updates.</p>"
-                    },
-                    {
-                        title: "GitHub Releases",
-                        body: "<p>GitHub Releases contains version history, downloadable packages and detailed release notes.</p>"
-                    }
-                ],
-                backlinks: ["Release Notes", "Download"],
-                mentions: ["B3log Open Source", "GitHub Releases"],
-                metrics: [302, 47, 4, 3]
-            },
-            {
-                id: "extend-development",
-                title: "Extend development",
-                icon: "🧑‍💻",
-                source: "app/guide/20210808180117-6v0mkxr/20240317202444-5txwumu.sy",
-                sections: [
-                    {
-                        title: "Theme and Icon",
-                        body: "<p>Use the official sample repositories as a starting point for custom themes and icon packages.</p>"
-                    },
-                    {
-                        title: "Widget and Plugin",
-                        body: "<p>Widgets embed reusable interfaces in documents, while plugins extend the application through the SiYuan Plugin API.</p>"
-                    },
-                    {
-                        title: "Template and Marketplace",
-                        body: "<p>Templates automate repeated document structures. Packages can be published through the community Marketplace repository.</p>"
-                    },
-                    {
-                        title: "Development notes",
-                        body: "<p>Extensions that read or write workspace data should use the kernel API instead of accessing files under the <code>data</code> directory directly.</p>"
-                    }
-                ],
-                backlinks: ["Plugin API", "Marketplace"],
-                mentions: ["Theme sample", "Widget sample"],
-                metrics: [894, 136, 12, 15]
-            },
-            {
-                id: "privacy",
-                title: "Privacy Policy and User Agreement",
-                icon: "📄",
-                source: "app/guide/20210808180117-6v0mkxr/20200923234602-gy54e67.sy",
-                sections: [
-                    {
-                        title: "SiYuan Privacy Policy",
-                        body: "<p>The privacy policy explains how account, cloud-service and application data are handled.</p>"
-                    },
-                    {
-                        title: "User Agreement",
-                        body: "<p>The user agreement describes the terms that apply when using SiYuan and its online services.</p>"
-                    }
-                ],
-                backlinks: ["Account", "Cloud Services"],
-                mentions: ["Privacy Policy", "User Agreement"],
-                metrics: [264, 43, 2, 2]
-            },
-            {
-                id: "acknowledgements",
-                title: "Acknowledgements",
-                icon: "🙏",
-                source: "app/guide/20210808180117-6v0mkxr/20201121224345-rc27qvo.sy",
-                intro: "The birth and growth of SiYuan depend on open-source projects, contributors and user feedback.",
-                sections: [
-                    {
-                        title: "Open-source ecosystem",
-                        body: "<p>SiYuan builds on many open-source projects. Their work is listed in the source repositories and project dependencies.</p>"
-                    },
-                    {
-                        title: "Community",
-                        body: "<p>Thank you to everyone who reports issues, contributes code, shares knowledge and helps promote SiYuan. ❤️</p>"
-                    }
-                ],
-                backlinks: ["Contributing", "Open Source"],
-                mentions: ["Community", "Contributors"],
-                metrics: [384, 61, 4, 5]
-            }
-        ];
-
-        documents.push(...supportingDocuments);
-
-        const documentTreeItems = [
-            {kind: "notebook", title: isZh ? "思源笔记用户指南" : "SiYuan User Guide", icon: "📔", depth: 0, expanded: true},
-            {id: "start", title: isZh ? "请从这里开始" : "Please Start Here", icon: "🎉", depth: 1, hasChildren: true, expanded: true, count: 3},
-            {id: "content-block", title: isZh ? "内容块" : "Content Block", icon: "🍫", depth: 2, hasChildren: true},
-            {id: "editor", title: isZh ? "编辑器" : "Editor", icon: "🍱", depth: 2, hasChildren: true},
-            {id: "advanced-search", title: isZh ? "搜索进阶" : "Advanced search", icon: "🔍", depth: 2, hasChildren: true},
-            {id: "custom-appearance", title: isZh ? "自定义外观" : "Custom Appearance", icon: "🎨", depth: 2, hasChildren: true},
-            {id: "general-operations", title: isZh ? "通用操作" : "General Operations", icon: "🚌", depth: 2, hasChildren: true},
-            {id: "member-privileges", title: isZh ? "会员特权" : "Member's privileges", icon: "👑", depth: 2, hasChildren: true, count: 1},
-            {id: "mobile-app", title: isZh ? "移动端 App" : "Mobile App", icon: "📱", depth: 1, count: 3},
-            {id: "external-connections", title: isZh ? "外部连接" : "External Connections", icon: "🔌", depth: 1, count: 1},
-            {id: "faq", title: isZh ? "常见问题" : "FAQ", icon: "❓", depth: 1, count: 4},
-            {id: "security", title: isZh ? "数据安全" : "Data Security", icon: "🔏", depth: 1, hasChildren: true, count: 1},
-            {id: "glossary", title: isZh ? "术语表" : "Glossary", icon: "🗂️", depth: 1, count: 1},
-            {id: "performance", title: isZh ? "性能优化" : "Performance Optimization", icon: "🚀", depth: 1, count: 1},
-            {id: "latest-updates", title: isZh ? "最新进展" : "Latest Updates", icon: "🛣️", depth: 1},
-            {id: "extend-development", title: isZh ? "扩展开发" : "Extend development", icon: "🧑‍💻", depth: 1, count: 1},
-            {id: "privacy", title: isZh ? "隐私政策和用户协议" : "Privacy Policy and User Agreement", icon: "📄", depth: 1, count: 1},
-            {id: "acknowledgements", title: isZh ? "致谢" : "Acknowledgements", icon: "🙏", depth: 1, count: 1}
-        ];
-
-        const fixedTabs = ["navigate", "security", "start"];
-        let activeDocumentId = "start";
-
-        const documentTree = document.getElementById("documentTree");
-        const documentTabs = document.getElementById("documentTabs");
-        const documentContent = document.getElementById("documentContent");
-        const editorScroll = document.getElementById("editorScroll");
-        const outlineList = document.getElementById("outlineList");
-        const contextContent = document.getElementById("contextContent");
-        const phoneDocument = document.getElementById("phoneDocument");
-        const phoneScroll = document.getElementById("phoneScroll");
-        const phonePath = document.getElementById("phonePath");
-
-        function getDocument(documentId) {
-            return documents.find((item) => item.id === documentId);
-        }
-
-        function createDocumentTree() {
-            const createChevron = (expanded = false, empty = false) => `
-                <span class="chevron${expanded ? " is-expanded" : ""}${empty ? " is-empty" : ""}" aria-hidden="true">
-                    <svg class="ui-icon"><use href="#iconRight"></use></svg>
-                </span>
-            `;
-            documentTree.innerHTML = documentTreeItems.map((item) => {
-                if (item.kind === "notebook") {
-                    return `
-                        <button class="notebook-row" type="button" data-tree-toggle="guide" aria-expanded="true">
-                            ${createChevron(true)}
-                            <span class="doc-icon" aria-hidden="true">${item.icon}</span>
-                            <span class="doc-label">${item.title}</span>
-                        </button>
-                    `;
-                }
-                return `
-                    <button class="doc-button" type="button" data-document="${item.id}" data-depth="${item.depth}" title="${item.title}" aria-current="${item.id === activeDocumentId ? "page" : "false"}"${item.id === "start" ? " aria-expanded=\"true\"" : ""}>
-                        ${createChevron(item.expanded, !item.hasChildren)}
-                        <span class="doc-icon" aria-hidden="true">${item.icon}</span>
-                        <span class="doc-label">${item.title}</span>
-                        <span class="doc-count">${item.count ?? ""}</span>
-                    </button>
-                `;
-            }).join("");
-
-            const notebookButton = documentTree.querySelector("[data-tree-toggle=\"guide\"]");
-            notebookButton.addEventListener("click", () => {
-                const expanded = notebookButton.getAttribute("aria-expanded") === "true";
-                notebookButton.setAttribute("aria-expanded", String(!expanded));
-                notebookButton.querySelector(".chevron").classList.toggle("is-expanded", !expanded);
-                documentTree.querySelectorAll(".doc-button").forEach((button) => {
-                    button.hidden = expanded;
-                });
-            });
-
-            documentTree.querySelectorAll("[data-document]").forEach((button) => {
-                button.addEventListener("click", (event) => {
-                    const chevron = event.target.closest(".chevron");
-                    if (button.dataset.document === "start" && chevron) {
-                        const expanded = button.getAttribute("aria-expanded") === "true";
-                        button.setAttribute("aria-expanded", String(!expanded));
-                        chevron.classList.toggle("is-expanded", !expanded);
-                        documentTree.querySelectorAll("[data-depth=\"2\"]").forEach((childButton) => {
-                            childButton.hidden = expanded;
-                        });
-                        return;
-                    }
-                });
-            });
-        }
-
-        function createFixedTabs() {
-            const tabs = fixedTabs.map((documentId) => {
-                const item = getDocument(documentId);
-                const icon = item.tabIcon ?? item.icon;
-                return `
-                    <button class="tab-button" id="tab-${item.id}" type="button" role="tab" data-document="${item.id}" aria-controls="documentContent" aria-selected="${item.id === activeDocumentId}">
-                        ${icon ? `<span class="tab-icon" aria-hidden="true">${icon}</span>` : ""}
-                        <span class="tab-label" title="${item.title}">${item.shortTitle || item.title}</span>
-                        <span class="tab-close" aria-label="${isZh ? '关闭' : 'Close '}${item.shortTitle || item.title}">
-                            <svg class="ui-icon" aria-hidden="true"><use href="#iconClose"></use></svg>
-                        </span>
-                    </button>
-                `;
-            }).join("");
-            documentTabs.innerHTML = `
-                <div class="tabs-list">${tabs}</div>
-                <button class="tab-bar-button" type="button" aria-label="${isZh ? "新建文档" : "New doc"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconAdd"></use></svg></button>
-                <span class="tab-spacer"></span>
-                <button class="tab-bar-button" type="button" aria-label="${isZh ? "切换页签" : "Switcher"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg></button>
-            `;
-
-            documentTabs.querySelectorAll("[role=\"tab\"]").forEach((button) => {
-                button.addEventListener("keydown", (event) => {
-                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
-                        return;
-                    }
-                    event.preventDefault();
-                    const offset = event.key === "ArrowRight" ? 1 : -1;
-                    const tabs = Array.from(documentTabs.querySelectorAll(".tab-button")).filter((tab) => tab.offsetWidth);
-                    const nextIndex = (tabs.indexOf(button) + offset + tabs.length) % tabs.length;
-                    tabs[nextIndex].focus();
-                });
-            });
-        }
-
-        // 英文链接、中文标题、中文链接。两份用户指南的块 ID 各自独立。
-        const guideLinks = {
-            "Acknowledgements": ["siyuan://blocks/20201121224345-rc27qvo", "致谢", "siyuan://blocks/20201121212605-9td1a62"],
-            "Advanced search": ["siyuan://blocks/20210808180303-l3qg72k", "搜索进阶", "siyuan://blocks/20210808180320-gyngv2x"],
-            "Artificial Intelligence": ["siyuan://blocks/20230304000547-ibldj1z", "人工智能", "siyuan://blocks/20230303235619-ex5l63e"],
-            "Assets": ["siyuan://blocks/20200924100744-br924ar", "资源文件", "siyuan://blocks/20200915214115-42b8zma"],
-            "Assets hosting": ["siyuan://blocks/20210721160238-yvhbh0h", "资源文件图床", "siyuan://blocks/20230808120347-mw3qrwy"],
-            "Block hyperlink": ["siyuan://blocks/20210331201142-4g923es", "块超链接", "siyuan://blocks/20210331200042-94gs1hh"],
-            "Block selection, movement, and editing": ["siyuan://blocks/20260830213256-fgl32qu", "内容块选择、移动与编辑", "siyuan://blocks/20260830213256-ye4cos4"],
-            "Bookmark and Tag": ["siyuan://blocks/20200924100635-ms0p9lb", "书签和标签", "siyuan://blocks/20200910201551-h4twhas"],
-            "Cloud Services": ["siyuan://blocks/20210808180303-v9awwp0", "云端服务", "siyuan://blocks/20230808120348-orm8sjf"],
-            "Command Line Interface": ["siyuan://blocks/20260612192252-sgw2paw", "命令行接口", "siyuan://blocks/20260612191136-feqbi1x"],
-            "Connect to a Remote Kernel": ["siyuan://blocks/20260903150000-s4hctea", "连接远程内核", "siyuan://blocks/20260903150000-u4065fm"],
-            "Connect with third-party cloud storage": ["siyuan://blocks/20230805232018-hgrq0ju", "对接第三方云端存储", "siyuan://blocks/20230805230131-sn7obzb"],
-            "Content block attributes": ["siyuan://blocks/20210613191509-cbkxcbz", "内容块属性", "siyuan://blocks/20210612224500-ywcms1m"],
-            "Content Block Type": ["siyuan://blocks/20200924101225-k254i8g", "内容块类型", "siyuan://blocks/20200905090211-2vixtlf"],
-            "Content Statistics": ["siyuan://blocks/20260613212028-gozdm4e", "内容统计", "siyuan://blocks/20260613211020-87z3rss"],
-            "Conversion of Document and Heading": ["siyuan://blocks/20201210233038-3xr19g5", "文档块和标题块的转换", "siyuan://blocks/20201210103036-1x3vm8t"],
-            "Custom Appearance": ["siyuan://blocks/20210808180303-axh6q1d", "自定义外观", "siyuan://blocks/20210808180320-qgr0b3q"],
-            "Daily notes": ["siyuan://blocks/20210110181011-fbhoesf", "日记", "siyuan://blocks/20210110175347-2xrwoiq"],
-            "Data backup": ["siyuan://blocks/20220708103401-mgydrfg", "数据备份", "siyuan://blocks/20230808120348-lgcp9zm"],
-            "Data history": ["siyuan://blocks/20210615213222-vs5tzbd", "数据历史", "siyuan://blocks/20210615211733-v6rzowm"],
-            "Data Security": ["siyuan://blocks/20210117215840-jcl17fx", "数据安全", "siyuan://blocks/20210117211155-56n4odu"],
-            "Data sync": ["siyuan://blocks/20210721112206-mhr9wxi", "数据同步", "siyuan://blocks/20230808120347-3cob0nb"],
-            "Database": ["siyuan://blocks/20240208172514-9dsv6na", "数据库", "siyuan://blocks/20240208113259-nykkvaq"],
-            "Docker hosting": ["siyuan://blocks/20201227201128-m1wrouw", "Docker 伺服", "siyuan://blocks/20201227173504-847cs1q"],
-            "Embed content blocks": ["siyuan://blocks/20201117112518-dott91x", "嵌入内容块", "siyuan://blocks/20201117101902-2ewjjum"],
-            "Encrypted Notebook": ["siyuan://blocks/20260907120000-cryen01", "加密笔记本", "siyuan://blocks/20260907120000-crycn01"],
-            "Extension development": ["siyuan://blocks/20240317202444-5txwumu", "扩展开发", "siyuan://blocks/20240317200013-fim8wm8"],
-            "External Connections": ["siyuan://blocks/20261126135802-v44o7n2", "外部连接", "siyuan://blocks/20261126135802-quhjq75"],
-            "FAQ": ["siyuan://blocks/20200923234731-h3zkwm2", "常见问题", "siyuan://blocks/20200813093015-u6bopdt"],
-            "Flashcards": ["siyuan://blocks/20221223221636-ms2b4w9", "闪卡", "siyuan://blocks/20221223215557-o6gfsoy"],
-            "Formatting elements": ["siyuan://blocks/20200924093441-ft2rhps", "排版元素", "siyuan://blocks/20200825162036-4dx365o"],
-            "Function Features": ["siyuan://blocks/20230805231816-h1z9mpc", "功能特性", "siyuan://blocks/20230805225107-qm1m2f5"],
-            "Glossary": ["siyuan://blocks/20230429115711-ejbts4s", "术语表", "siyuan://blocks/20230429114837-70asb4j"],
-            "Heading and list layout": ["siyuan://blocks/20221016204105-qx2aq0g", "标题与列表混合排版", "siyuan://blocks/20221016213308-uz5af79"],
-            "Icon": ["siyuan://blocks/20200924100110-vcg96wy", "图标", "siyuan://blocks/20200922101913-d5yitmq"],
-            "Ignore indexing": ["siyuan://blocks/20240119211017-1vbbt95", "忽略索引", "siyuan://blocks/20240119205452-o8xp4ve"],
-            "Ignore search": ["siyuan://blocks/20240119212048-0huuevw", "忽略搜索", "siyuan://blocks/20240119205543-hknwwrl"],
-            "Import and Export": ["siyuan://blocks/20200924100808-j9sddk9", "导入和导出", "siyuan://blocks/20200813125307-pxsjela"],
-            "Inbox": ["siyuan://blocks/20230802114825-2jkkct7", "收集箱", "siyuan://blocks/20230808120348-hynr7og"],
-            "Kernel API": ["siyuan://blocks/20201227201751-gv0fpx2", "内核 API", "siyuan://blocks/20201227194925-7ipoiv6"],
-            "Kernel parameter": ["siyuan://blocks/20200924100717-yzwzn64", "内核参数", "siyuan://blocks/20200828105441-r76vmu5"],
-            "Limitations": ["siyuan://blocks/20220105101227-n5zpr1a", "限制", "siyuan://blocks/20230808120348-yut741f"],
-            "LiuYun": ["https://liuyun.io/", "链滴", "https://ld246.com/tag/siyuan"],
-            "Mobile App": ["siyuan://blocks/20240113110040-7sgw8kl", "移动端 App", "siyuan://blocks/20240113102857-c63dmo5"],
-            "Network Proxy": ["siyuan://blocks/20260614104204-staofnm", "网络代理", "siyuan://blocks/20260614104254-4ifhixg"],
-            "OIDC login": ["siyuan://blocks/20260804190002-oidcen1", "OIDC 登录", "siyuan://blocks/20260804190000-oidccn1"],
-            "Open source": ["siyuan://blocks/20211129190925-mzmhh3v", "思源笔记完全开源", "siyuan://blocks/20211129190023-eezo4zh"],
-            "Optimize typography": ["siyuan://blocks/20220628204454-hhxohv5", "优化排版", "siyuan://blocks/20220628204444-9n0y9h2"],
-            "Origin": ["https://ld246.com/article/1619868273581", "缘起", "https://ld246.com/article/1619868273581"],
-            "Pause just one flashcard": ["siyuan://blocks/20261201155052-aoy16s7", "只暂停一张闪卡", "siyuan://blocks/20261201155052-3ey9pwy"],
-            "Pay to support development": ["https://b3log.org/siyuan/en/pricing.html", "付费支持开发", "https://b3log.org/siyuan/pricing.html"],
-            "PDF annotation": ["siyuan://blocks/20210127203829-qe2mzof", "PDF 标注", "siyuan://blocks/20210127202655-2334vvv"],
-            "Performance Optimization": ["siyuan://blocks/20230405172236-pg3l9eu", "性能优化", "siyuan://blocks/20230405155631-leo4vc6"],
-            "Plugins": ["siyuan://blocks/20230506205948-yah52eb", "插件", "siyuan://blocks/20230506210010-houyyvy"],
-            "Privacy Policy and User Agreement": ["siyuan://blocks/20200923234602-gy54e67", "隐私政策和用户协议", "siyuan://blocks/20200813163359-v04n73b"],
-            "Publish service": ["siyuan://blocks/20240517031132-jmr5ihm", "发布服务", "siyuan://blocks/20240517031028-xqinazo"],
-            "Query syntax": ["siyuan://blocks/20220415232231-pqcizol", "查询语法", "siyuan://blocks/20220415190432-r3xqn3r"],
-            "Recover a paragraph deleted yesterday": ["siyuan://blocks/20261128140431-ceheg3j", "找回昨天删掉的一段文字", "siyuan://blocks/20261128140431-9l0hjbx"],
-            "Refer to a meeting decision in a project plan": ["siyuan://blocks/20261024163828-j5aiqzx", "在项目计划里引用一条会议决定", "siyuan://blocks/20261024163828-zqubvif"],
-            "Reference content blocks": ["siyuan://blocks/20200924101256-f8b1sbi", "引用内容块", "siyuan://blocks/20200813013559-sgbzl5k"],
-            "Secrets and Variables": ["siyuan://blocks/20260804185002-secvr03", "密钥和变量", "siyuan://blocks/20260804185000-secvr01"],
-            "Semantic Search": ["siyuan://blocks/20260804171005-semnt03", "语义搜索", "siyuan://blocks/20260804171001-semnt01"],
-            "Share a document to the community": ["siyuan://blocks/20230104152135-1iei0xa", "分享文档到社区", "siyuan://blocks/20230104144904-39br4c6"],
-            "Shortcuts": ["siyuan://blocks/20200924100950-9op5xi1", "快捷键", "siyuan://blocks/20200813004551-gm0pbn1"],
-            "SiYuan": ["siyuan://blocks/20230415111951-vt4y4gg", "思源", "siyuan://blocks/20230415111858-vgohvf3"],
-            "SQL index tables": ["siyuan://blocks/20201222100339-i5hzcph", "SQL 索引表", "siyuan://blocks/20201222093044-rx4zjoy"],
-            "Standalone Markdown editor": ["siyuan://blocks/20261101145217-38d4623", "独立 Markdown 编辑器", "siyuan://blocks/20261101145217-402153c"],
-            "Storage": ["siyuan://blocks/20210721112159-9p645xm", "存储空间", "siyuan://blocks/20230808120347-pzvmkik"],
-            "Template snippet": ["siyuan://blocks/20201204184532-3qm9l8n", "模板片段", "siyuan://blocks/20201204181006-7bkppue"],
-            "Theme": ["siyuan://blocks/20200924095938-a9p5450", "主题", "siyuan://blocks/20200922102318-oz84yu3"],
-            "Type filtering": ["siyuan://blocks/20201222100222-q47d64s", "类型过滤", "siyuan://blocks/20201222095049-hghafhe"],
-            "Use on browser": ["siyuan://blocks/20201004194026-s8h2cog", "在浏览器上使用", "siyuan://blocks/20201004184819-nj8ibyg"],
-            "Virtual reference": ["siyuan://blocks/20211010212318-3wx2kqb", "虚拟引用", "siyuan://blocks/20211010211311-ffz0wbu"],
-            "Web Clipping": ["siyuan://blocks/20210505164949-c085p1d", "剪藏", "siyuan://blocks/20210505163537-oo97zov"],
-            "What is a Content Block": ["siyuan://blocks/20200924101106-19z4kaa", "什么是内容块", "siyuan://blocks/20200813004931-q4cu8na"],
-            "Widgets": ["siyuan://blocks/20210824202056-udkf7wg", "挂件", "siyuan://blocks/20210824201257-cy7icrc"],
-            "Window and Tab": ["siyuan://blocks/20200924100906-0u4zfq3", "窗口和页签", "siyuan://blocks/20200822191536-rm6hwid"],
-            "Workspace": ["siyuan://blocks/20230106104821-9nfphwm", "工作空间", "siyuan://blocks/20230106101434-e6g4av3"],
-            "X": ["https://x.com/siyuan_note", "X", "https://x.com/siyuan_note"]
+        const t = (zh, en) => isZh ? zh : en;
+        const byId = id => document.getElementById(id);
+        const decision = t("周六共读《海底两万里》前两章", "Read Chapters 1 and 2 together on Saturday");
+        const titles = {
+            plan: t("本周共读计划", "Reading plan"),
+            meeting: t("共读会议记录", "Book club minutes"),
+            report: t("读书会周报", "Club update"),
+            first: t("第一章笔记", "Chapter 1"),
+            second: t("第二章笔记", "Chapter 2"),
+            passages: t("精彩摘录", "Passages"),
+            characters: t("人物笔记", "Characters"),
+            outline: t("讨论提纲", "Discussion outline"),
+            invite: t("活动邀请", "Invitation"),
+            recap: t("会后小结", "Recap"),
         };
+        const icons = {
+            plan: "📖", meeting: "📝", report: "📊",
+            first: "⛵", second: "🔍", passages: "🔖", characters: "👥",
+            outline: "📋", invite: "💌", recap: "💡",
+        };
+        const docIcon = id => `<span class="doc-icon" aria-hidden="true">${icons[id]}</span>`;
+        const notebooks = [
+            [t("海洋读书会", "Ocean reading club"), ["plan", "meeting", "report"], "🌊"],
+            [t("阅读笔记", "Reading notes"), ["first", "second", "passages", "characters"], "📚"],
+            [t("活动筹备", "Event planning"), ["outline", "invite", "recap"], "📅"],
+        ];
+        const pages = notebooks.flatMap(([, ids]) => ids);
 
-        function renderGuideLink(label, options = {}) {
-            const [enHref, zhLabel, zhHref] = guideLinks[label];
-            const href = isZh ? zhHref : enHref;
-            const text = isZh ? zhLabel : label;
-            const isExternal = href.startsWith("http");
-            const externalAttributes = isExternal ? " target=\"_blank\" rel=\"noreferrer\"" : "";
-            const className = isExternal ? "guide-link--external" : "block-ref";
-            return `<a href="${href}" class="${className}"${externalAttributes}>${text}</a>${options.suffix || ""}`;
+        byId("documentTree").innerHTML = notebooks.map(([name, ids, icon]) =>
+            `<details open>
+                <summary class="notebook-row">
+                    <svg class="ui-icon" aria-hidden="true"><use href="#iconRight"></use></svg>
+                    <span class="doc-icon" aria-hidden="true">${icon}</span><span class="doc-label">${name}</span>
+                </summary>
+                ${ids.map(key => `<button class="doc-button" data-page="${key}">
+                    ${docIcon(key)}
+                    <span class="doc-label">${titles[key]}</span>
+                </button>`).join("")}
+            </details>`).join("");
+        const reference = (id, text = titles[id], style = "block-ref") =>
+            `<button type="button" class="${style}" data-page="${id}">${text}</button>`;
+        const table = (headers, rows) =>
+            `<table>
+                <thead><tr>${headers.map(label => `<th scope="col">${label}</th>`).join("")}</tr></thead>
+                <tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table>`;
+        const schedule = table(t(["时间", "安排", "负责人"], ["When", "Task", "Who"]), [
+            [t("周四", "Thu"), reference("passages", t("挑选朗读片段", "Choose a passage")), t("林夏", "Lin")],
+            [t("周五", "Fri"), reference("invite", t("确认场地后发邀请", "Send invites once confirmed")), t("许宁", "Ning")],
+            [t("周六", "Sat"), reference("outline", t("主持共读讨论", "Lead the discussion")), t("林夏", "Lin")],
+        ]);
+        const summary = [
+            [t("已完成", "Done"), t("整理了前两章的线索，写好了讨论提纲。", "Collected the clues and drafted the discussion outline."), "plan"],
+            [t("已决定", "Agreed"), decision + t("。", "."), "meeting"],
+            [t("待确认", "Open"), t("图书馆的讨论室周六下午三点能用吗？", "Is the library meeting room free at 3 pm on Saturday?"), "meeting"],
+        ].map(([label, text, id]) => `<p><b>${label}</b>　${text} ${reference(id)}</p>`).join("");
+        const checkbox = (index, text) =>
+            `<li><button type="button" role="checkbox" aria-checked="${tasks[index]}" data-task="${index}">
+                <svg class="ui-icon" aria-hidden="true"><use href="#iconCheck"></use><use href="#iconUncheck"></use></svg>
+                <span>${text}</span></button></li>`;
+        const tasks = [true, true, false, false];
+        let currentPage = "plan";
+        let previewGraph;
+
+        // The example conversation is local and read-only. Its sources are the same notes as in the editor.
+        byId("agentMessages").innerHTML =
+            `<div class="agent-question">${t("根据", "Use ")}${reference("meeting")}${t("和", " and ")}${reference("plan")}${t("整理本周读书会的进展、决定和待确认事项，附上出处。", " to summarize progress, decisions and open questions for the book club. Include sources.")}</div>
+             <div class="agent-answer">${summary}</div>`;
+
+        function toggleAgent(open) {
+            byId("showcase").classList.toggle("agent-open", open);
+            byId("agentPanel").hidden = !open;
+            byId("agentToggle").setAttribute("aria-pressed", String(open));
+            byId("phoneAgent").setAttribute("aria-pressed", String(open));
+            updateDock();
         }
 
-        function renderGuideLinks(items) {
-            return `<ul>${items.map((item) => {
-                const link = typeof item === "string" ? renderGuideLink(item) : renderGuideLink(item.label, item);
-                return `<li>${link}</li>`;
-            }).join("")}</ul>`;
+        const collapsedLeft = matchMedia("(max-width: 900px)");
+        collapsedLeft.addEventListener("change", updateDock);
+
+        function updateDock() {
+            for (const id of ["documents", "outline"]) {
+                byId(id + "Toggle").setAttribute("aria-pressed", String(!collapsedLeft.matches));
+            }
+            for (const id of ["graph", "backlinks"]) {
+                const visible = byId("agentPanel").hidden && !byId(id + "Panel").hidden;
+                byId(id + "Toggle").setAttribute("aria-pressed", String(visible));
+            }
         }
 
-        function renderCompleteGuide() {
-            const nextSteps = [
-                "Refer to a meeting decision in a project plan",
-                "Recover a paragraph deleted yesterday",
-                "Pause just one flashcard",
-                "Block selection, movement, and editing",
-                "Window and Tab",
-                "Shortcuts"
-            ];
-            const contentBlockLinks = [
-                "What is a Content Block",
-                "Content Block Type",
-                "Reference content blocks",
-                "Conversion of Document and Heading",
-                "Embed content blocks",
-                "Content block attributes"
-            ];
-            const editorLinks = ["Formatting elements", "Optimize typography", "Heading and list layout"];
-            const searchLinks = [
-                "Advanced search",
-                "Semantic Search",
-                "Query syntax",
-                "SQL index tables",
-                "Type filtering",
-                "Ignore indexing",
-                "Ignore search"
-            ];
-            const basicLinks = [
-                "Workspace",
-                "Import and Export",
-                "Web Clipping",
-                "Content Statistics",
-                "Daily notes",
-                "Data history"
-            ];
-            const organizationLinks = [
-                "Bookmark and Tag",
-                "Database",
-                "Assets",
-                "Template snippet",
-                "PDF annotation",
-                "Virtual reference",
-                "Block hyperlink"
-            ];
-            const learningLinks = ["Flashcards", "Artificial Intelligence", "External Connections"];
-            const appearanceLinks = ["Icon", "Custom Appearance", "Theme", "Widgets", "Plugins"];
-            const publishLinks = [
-                "Connect to a Remote Kernel",
-                "Use on browser",
-                "OIDC login",
-                "Docker hosting",
-                "Kernel parameter",
-                "Kernel API",
-                "Share a document to the community",
-                "Publish service",
-                "Command Line Interface",
-                "Network Proxy",
-                "Secrets and Variables"
-            ];
-            const helpLinks = [
-                "FAQ",
-                "Data Security",
-                "Encrypted Notebook",
-                "Glossary",
-                "Performance Optimization",
-                "Privacy Policy and User Agreement"
-            ];
-
-            return `
-                <p class="guide-intro">${isZh ? "第一次用思源？试着写一条笔记，再从另一篇文档引用它。" : "New to SiYuan? Write a short note, then link to it from another document."}</p>
-                <div class="guide-grid">
-                    <section class="guide-section">
-                        <h2>${isZh ? "🚀 快速开始" : "🚀 Quick Start"}</h2>
-                        <ul>
-                            ${isZh ? `<li>先建一个笔记本。电脑上用文档面板的 <kbd>︙</kbd> 菜单，手机上用 <kbd>右侧栏</kbd> - <kbd>创建</kbd>。</li>
-                            <li>在笔记本里新建一篇文档，给它起个标题，写下想记住的事。</li>
-                            <li>想把几件事列出来，可以在电脑上输入 <code>/</code> 选择列表，或在手机上用编辑工具栏。</li>
-                            <li>再建一篇文档，输入 <code>((</code> 和刚才的标题，在搜索结果中选中第一篇文档。</li>
-                            <li>点击这条引用就能回到第一篇笔记。</li>` :
-                            `<li>Create a notebook from the <kbd>︙</kbd> menu in the document panel on desktop or from <kbd>Right Sidebar</kbd> - <kbd>Create</kbd> on mobile</li>
-                            <li>Create a document in the notebook, give it a title and write down something you want to remember</li>
-                            <li>To make a list, type <code>/</code> on desktop and choose a list type, or use the editing toolbar on mobile</li>
-                            <li>In a second document, type <code>((</code> followed by the first document’s title. Select it in the results</li>
-                            <li>Follow the reference to return to your first note</li>`}
-                        </ul>
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "接下来" : "Next steps"}</h2>
-                        ${renderGuideLinks(nextSteps)}
-                        <p>${["Database", "Flashcards", "Advanced search", "Data sync", "Data history", "Standalone Markdown editor", "Mobile App"].map((label) => renderGuideLink(label)).join(" · ")}</p>
-                    </section>
-                    <section class="guide-section">
-                        <h2 class="guide-counted-heading">${isZh ? "🍫 核心概念" : "🍫 Core Concepts"} <span class="guide-heading-sparkle" aria-hidden="true">✨</span></h2>
-                        ${isZh ? `<p>在${renderGuideLink("SiYuan")}中，每个段落、标题或列表都是一个内容块。比如，你可以把一段话移到会议记录的开头，也可以在项目计划里直接引用它。</p>` :
-                            `<p>In ${renderGuideLink("SiYuan")}, each paragraph, heading, or list is a content block. For example, you can move a paragraph to the top of your meeting notes or reference it directly from a project plan.</p>`}
-                        ${renderGuideLinks(contentBlockLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "✍️ 编辑与排版" : "✍️ Editing and Formatting"}</h2>
-                        ${renderGuideLinks(editorLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "🔍 搜索与查询" : "🔍 Search and queries"}</h2>
-                        ${renderGuideLinks(searchLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "🧭 常用功能" : "🧭 Common Features"}</h2>
-                        <h3>${isZh ? "基本操作" : "Basic Operations"}</h3>
-                        ${renderGuideLinks(basicLinks)}
-                        <h3>${isZh ? "组织内容" : "Content Organization"}</h3>
-                        ${renderGuideLinks(organizationLinks)}
-                        <h3>${isZh ? "学习与人工智能" : "Learning and AI"}</h3>
-                        ${renderGuideLinks(learningLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "🎨 个性化" : "🎨 Customize"}</h2>
-                        ${renderGuideLinks(appearanceLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "🌐 分享与部署" : "🌐 Share &amp; Deploy"}</h2>
-                        ${renderGuideLinks(publishLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "☁️ 应用与服务" : "☁️ Apps &amp; Services"}</h2>
-                        ${renderGuideLinks(["Mobile App"])}
-                        <h3>${renderGuideLink("Cloud Services")}</h3>
-                        ${renderGuideLinks(["Storage", "Data sync", "Data backup", "Assets hosting", "Inbox", "Limitations"])}
-                        <h3>${renderGuideLink("Function Features")}</h3>
-                        ${renderGuideLinks(["Connect with third-party cloud storage"])}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "❓ 帮助与安全" : "❓ Help and Security"}</h2>
-                        ${renderGuideLinks(helpLinks)}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "🏘️ 社区" : "🏘️ Community"} <span class="guide-heading-note">${isZh ? "ⓒ 社区资源" : "ⓒ Community"}</span></h2>
-                        ${renderGuideLinks(["LiuYun", "X", {label: "Origin", suffix: isZh ? "" : " (in Chinese)"}])}
-                    </section>
-                    <section class="guide-section">
-                        <h2>${isZh ? "💌 参与贡献" : "💌 Contribute"}</h2>
-                        ${renderGuideLinks(["Open source", "Pay to support development", "Extension development", "Acknowledgements"])}
-                    </section>
-                </div>
-                <p class="guide-summary">${isZh ? "愿思源帮你随时记下灵感，在需要时找到它。" : "We hope SiYuan helps you capture ideas and find them when you need them."}</p>
-            `;
+        function showBacklinks() {
+            byId("graphPanel").hidden = true;
+            byId("backlinksPanel").hidden = false;
+            byId("graphToggle").disabled = true;
+            toggleAgent(false);
         }
 
-        function renderSections(item, phone = false) {
-            const sectionLimit = phone ? 3 : item.sections.length;
-            return item.sections.slice(0, sectionLimit).map((section, index) => {
-                const sectionId = `section-${item.id}-${index}`;
-                const className = phone ? "phone-section" : "doc-section";
-                return `
-                    <section class="${className}"${phone ? "" : ` id="${sectionId}"`}>
-                        <h2>${section.title}</h2>
-                        ${section.body}
-                    </section>
-                `;
-            }).join("");
+        function scrollSection(index) {
+            const scroller = byId("editorScroll");
+            const section = byId("documentContent").querySelectorAll("section")[index];
+            scroller.scrollTop = section.offsetTop - 8;
         }
 
-        function renderDocument(item) {
-            const cover = item.cover ? `
-                <div class="doc-cover">
-                    <img src="${item.cover}" alt="">
-                </div>
-            ` : "";
-            const emoji = `<div class="doc-emoji" aria-hidden="true">${item.icon}</div>`;
-            const callout = item.callout ? `
-                <aside class="callout">
-                    <div class="callout-title">${item.callout.title}</div>
-                    <p>${item.callout.body}</p>
-                </aside>
-            ` : "";
-            const intro = item.intro ? `<p class="doc-intro">${item.intro}</p>` : "";
-            const sectionClass = item.layout === "grid" ? "doc-sections doc-sections--grid" : "doc-sections";
-            const content = item.id === "start" ? renderCompleteGuide() : `
-                <div class="${sectionClass}">
-                    ${renderSections(item)}
-                </div>
-            `;
-
-            documentContent.classList.toggle("has-cover", Boolean(item.cover));
-            documentContent.innerHTML = `
-                ${cover}
-                ${emoji}
-                <div class="doc-title-line">
-                    <h1 class="doc-title">${item.title}</h1>
-                    ${renderRefCount(item)}
-                </div>
-                ${intro}
-                ${callout}
-                ${content}
-            `;
-            documentContent.classList.remove("is-entering");
-            requestAnimationFrame(() => documentContent.classList.add("is-entering"));
-            editorScroll.scrollTop = 0;
+        function getDocument(id) {
+            switch (id) {
+                case "plan":
+                    return {
+                        cover: "./feature0-nautilus.webp",
+                        sections: [
+                            [t("本周读什么", "This week’s reading"),
+                                `<p>${t("按会上约定，", "")}${reference("meeting", decision + t("。", "."))}</p>
+                                 <small>${t("点击引用，看看为什么只读两章。", "Our book is Twenty Thousand Leagues Under the Sea.")}</small>`],
+                            [t("共读前的准备", "Before the session"),
+                                `<ul class="tasks">
+                                    ${checkbox(0, t("整理前两章的线索", "Collect clues from both chapters"))}
+                                    ${checkbox(1, t("写好讨论提纲", "Draft the discussion outline"))}
+                                    ${checkbox(2, t("确认图书馆讨论室", "Confirm the library room"))}
+                                    ${checkbox(3, t("发出活动邀请", "Send invitations"))}
+                                </ul>`],
+                            [t("共读日程", "Schedule"), schedule],
+                            [t("共读结束后", "After the session"),
+                                t("把大家的猜测和依据写进小结，下次读完再来对照。", "Save the theories and supporting clues so we can revisit them at the next meeting.")],
+                        ],
+                    };
+                case "first":
+                    return {
+                        cover: "./feature0-nautilus.webp",
+                        sections: [
+                            [t("飞逝的巨礁", "A shifting reef"),
+                                t("几艘船先后遇到一个奇怪的庞然大物。远看像浮出海面的礁石，可是礁石怎么会移动？", "Several ships report an enormous object at sea. From a distance it looks like a reef. But how could a reef move?")],
+                            [t("目击者的描述", "Eyewitness accounts"),
+                                table(t(["线索", "看到的现象"], ["Clue", "Observation"]), [
+                                    [t("外形", "Shape"), t("细长，像一根纺锤", "Long and spindle-shaped")],
+                                    [t("光线", "Light"), t("有时发出磷光", "It sometimes glows")],
+                                    [t("速度", "Speed"), t("比鲸游得还快", "Faster than a whale")],
+                                ])],
+                            [t("留给读书会的问题", "Question for the group"),
+                                t("哪条线索最先让你怀疑这是一块礁石？", "Which clue first made you doubt it was a reef?")],
+                            [t("接着读", "Read next"), `${reference("second")}　${reference("passages")}`],
+                        ],
+                    };
+                case "second":
+                    return {
+                        sections: [
+                            [t("赞成与反对", "The arguments"), t("面对同一组目击记录，大家提出了两种相反的解释。先站在各自的立场上，看看哪种解释更有说服力。", "Two theories emerge from the same eyewitness reports. What’s the strongest case for each one?")],
+                            [t("两种猜测", "Two theories"),
+                                table(t(["猜测", "支持的理由", "疑点"], ["Theory", "Evidence", "Puzzle"]), [
+                                    [t("未知生物", "A creature"), t("能在水下游动", "Moves underwater"), t("体型有多大？", "How big could it be?")],
+                                    [t("人造潜艇", "A submarine"), t("外形细长", "Streamlined shape"), t("谁建造了它？", "Who built it?")],
+                                ])],
+                            [t("我的猜测", "My guess"), t("我暂时更相信是某种生物。我想再读一遍目击记录，看看哪些描述容易受距离和光线影响。", "I’m leaning toward a creature. I want to check which observations might be affected by distance or light.")],
+                            [t("回看线索", "Check the evidence"), `${reference("first")}　${reference("characters")}`],
+                        ],
+                    };
+                case "passages":
+                    return {
+                        cover: "./feature0-nautilus.webp",
+                        sections: [
+                            [t("第一章 · 朗读片段", "Chapter 1 · Read aloud"),
+                                `<p class="decision">${t("一段时间以来，许多船只在海上遇到了一个庞然大物。它狭长如梭，有时发出磷光，比鲸大得多，行动也比鲸迅速得多。", "For some time past, vessels had been met by “an enormous thing,” a long object, spindle-shaped, occasionally phosphorescent, and infinitely larger and more rapid in its movements than a whale.")}</p>`],
+                            [t("为什么选这段", "Why this passage?"), t("读到“比鲸大得多”的时候停一下，问问大家此刻脑海里浮现的是什么。然后再读后半句，看看答案变不变。", "Pause at the comparison with a whale. Ask everyone what they picture before reading the part about speed. Does anyone change their mind?")],
+                            [t("朗读准备", "Prepare to read"), `${reference("first")}　${reference("outline")}`],
+                        ],
+                    };
+                case "characters":
+                    return {
+                        sections: [
+                            [t("阿龙纳斯教授", "Professor Aronnax"),
+                                t("他研究海洋生物，也在这场争论中发表了自己的看法。先把他亲眼见过的事和他根据资料作出的推断分开。", "A naturalist who joins the debate about the mysterious object. Which details did he observe, and which did he infer from the reports?")],
+                            [t("他相信什么？", "What does he believe?"),
+                                `<p class="decision">${t("他倾向于认为，深海里可能生活着人们还不了解的巨大生物。", "He suspects that the depths may hold a creature much larger than those we know.")}</p>`],
+                            [t("讨论时问一问", "Ask the group"), t("如果教授研究的是机械，他会怎样解读同一组证据？", "How might an engineer interpret the same evidence?")],
+                            [t("相关笔记", "Related notes"), `${reference("second")}　${reference("outline")}`],
+                        ],
+                    };
+                case "outline":
+                    return {
+                        sections: [
+                            [t("开场 · 5 分钟", "Opening · 5 min"), t("请每个人用一个词形容海面上的庞然大物，先不透露后面的情节。", "Describe the object in one word. No spoilers beyond Chapter 2.")],
+                            [t("一起找线索 · 15 分钟", "Find clues · 15 min"),
+                                `<p>${reference("passages")} · ${t("朗读目击记录，把大家听到的线索记下来。", "Read the account aloud and note each clue.")}</p>
+                                 <p>${reference("second")} · ${t("按两种猜测分组，分别找出依据。", "Split into two groups and argue for each theory.")}</p>`],
+                            [t("收尾 · 10 分钟", "Wrap-up · 10 min"), t("听完别人的理由后，你改变主意了吗？写下让你动摇的那条线索。", "Did anyone change your mind? Write down the clue that made the difference.")],
+                            [t("活动资料", "Session notes"), `${reference("plan")}　${reference("recap")}`],
+                        ],
+                    };
+                case "invite":
+                    return {
+                        sections: [
+                            [t("邀请草稿", "Invitation draft"),
+                                `<p class="decision">${t("海上出现的庞然大物，究竟是什么？", "What is the mysterious object at sea?")}</p>`],
+                            [t("发给书友", "For the group"), t("这周六下午三点，一起读《海底两万里》的前两章。请带上书，选一条让你印象最深的线索。读过全书的朋友，记得先替大家保密。", "Join us at 3 pm on Saturday for the first two chapters of Twenty Thousand Leagues Under the Sea. Bring your book and one clue you found striking. If you know the ending, keep it a secret for now!")],
+                            [t("发送前核对", "Before sending"), t("等图书馆回复，补上讨论室的位置，再发到读书群。", "Wait for the library to confirm, add the room number and then send the invitation.")],
+                            [t("相关笔记", "Related notes"), `${reference("plan")}　${reference("outline")}`],
+                        ],
+                    };
+                case "recap":
+                    return {
+                        sections: [
+                            [t("共读记录模板", "Session template"), t("讨论时记下每个猜测对应的原文。暂时没有答案的问题，留到下次见面再讨论。", "Pair each theory with a passage from the book. Save unanswered questions for the next meeting.")],
+                            [t("现场记录", "During the discussion"),
+                                table(t(["记录项", "提示"], ["Topic", "Prompt"]), [
+                                    [t("猜测", "Theory"), t("最初觉得是什么？", "What did you first imagine?")],
+                                    [t("证据", "Evidence"), t("哪句话支持你的判断？", "Which line supports your view?")],
+                                    [t("转折", "Turning point"), t("什么让你改变了看法？", "What changed your mind?")],
+                                ])],
+                            [t("下次见面", "Next time"), t("带着这份记录往下读，对照后文看看哪些线索被忽略了。", "Keep this note close as you read on. Which clues did we miss?")],
+                            [t("相关笔记", "Related notes"), `${reference("plan")}　${reference("outline")}`],
+                        ],
+                    };
+                case "meeting":
+                    return {
+                        sections: [
+                            [t("本周决定", "Decision"), `<p class="decision">${decision}</p>`],
+                            [t("为什么只读两章？", "Why just two chapters?"),
+                                t("先聊聊船员们看见了什么，再对照两种猜测。给第一次读这本书的朋友留点悬念。", "Compare what the sailors saw with the two theories. Leave the mystery open for first-time readers.")],
+                            [t("待确认", "Open question"), t("图书馆的讨论室周六下午三点能用吗？", "Is the library meeting room free at 3 pm on Saturday?")],
+                            [t("引用这条决定的笔记", "Notes citing this decision"),
+                                `${reference("plan")}　${reference("report")}`],
+                        ],
+                    };
+                case "report":
+                    return {
+                        sections: [
+                            [t("本周进展", "This week"),
+                                `<p>${reference("meeting", decision)}</p><p>${t("前两章的线索和讨论提纲已备好。等图书馆确认场地后，再发邀请。", "The clues and discussion outline are ready. Send invitations once the library confirms the room.")}</p>`],
+                            [t("下一步", "Next step"), `${reference("plan")}　${reference("invite")}`],
+                        ],
+                    };
+            }
         }
 
-        function renderOutline() {
-            const row = (level, label, options = {}) => `
-                <button class="outline-button outline-button--${level.toLowerCase()}" type="button"${options.expanded ? " aria-expanded=\"true\"" : ""}>
-                    <span class="outline-toggle${level === "H3" ? " outline-toggle--h3" : ""}${options.expanded ? "" : " is-empty"}" aria-hidden="true">
-                        <svg class="ui-icon"><use href="#iconDown"></use></svg>
-                    </span>
-                    <span class="outline-level">${level}</span>
-                    <span class="doc-label"><span class="${options.reference ? "outline-reference" : ""}">${label}</span></span>
-                    ${options.count ? `<span class="outline-count">${options.count}</span>` : ""}
-                </button>
-            `;
-            outlineList.innerHTML = `
-                <button class="outline-button outline-button--root" type="button">
-                    <span aria-hidden="true">🎉</span>
-                    <span class="doc-label">${isZh ? "请从这里开始" : "Please Start Here"}</span>
-                    <span class="outline-count">12</span>
-                </button>
-                ${row("H2", isZh ? "🚀 快速开始" : "🚀 Quick Start")}
-                ${row("H2", isZh ? "接下来" : "Next steps")}
-                ${row("H2", isZh ? "🍫 核心概念" : "🍫 Core Concepts")}
-                ${row("H2", isZh ? "✍️ 编辑与排版" : "✍️ Editing and Formatting")}
-                ${row("H2", isZh ? "🔍 搜索与查询" : "🔍 Search and queries")}
-                ${row("H2", isZh ? "🧭 常用功能" : "🧭 Common Features", {expanded: true, count: 3})}
-                ${row("H3", isZh ? "基本操作" : "Basic Operations")}
-                ${row("H3", isZh ? "组织内容" : "Content Organization")}
-                ${row("H3", isZh ? "学习与人工智能" : "Learning and AI")}
-                ${row("H2", isZh ? "🎨 个性化" : "🎨 Customize")}
-                ${row("H2", isZh ? "🌐 分享与部署" : "🌐 Share & Deploy")}
-                ${row("H2", isZh ? "☁️ 应用与服务" : "☁️ Apps & Services", {expanded: true, count: 2})}
-                ${row("H3", isZh ? "云端服务" : "Cloud Services", {reference: true})}
-                ${row("H3", isZh ? "功能特性" : "Function Features", {reference: true})}
-                ${row("H2", isZh ? "❓ 帮助与安全" : "❓ Help and Security")}
-                ${row("H2", isZh ? "🏘️ 社区" : "🏘️ Community")}
-                ${row("H2", isZh ? "💌 参与贡献" : "💌 Contribute")}
-            `;
-        }
-
-        function renderContext() {
-            const mentionRow = (title, count) => `
-                <button class="context-row" type="button">
-                    <span class="chevron" aria-hidden="true"><svg class="ui-icon"><use href="#iconRight"></use></svg></span>
-                    <span class="context-file-icon" aria-hidden="true"><svg class="ui-icon"><use href="#iconFile"></use></svg></span>
-                    <span class="context-label">${title}</span>
-                    <span class="context-item-count">${count}</span>
-                </button>
-            `;
-
-            contextContent.innerHTML = `
-                <div class="reference-tree">
-                    <button class="context-row" type="button">
-                        <span class="chevron" aria-hidden="true"><svg class="ui-icon" style="transform: rotate(90deg)"><use href="#iconRight"></use></svg></span>
-                        <span class="context-file-icon" aria-hidden="true"><svg class="ui-icon"><use href="#iconFile"></use></svg></span>
-                        <span class="context-label">${isZh ? "排版元素" : "Formatting elements"}</span>
-                        <span class="context-item-count">2</span>
-                    </button>
-                    <button class="context-row context-row--heading" type="button">
-                        <span class="outline-level">H2</span>
-                        <span class="context-label">${isZh ? "行级元素" : "Inline elements"}</span>
-                        <span class="chevron" aria-hidden="true"><svg class="ui-icon"><use href="#iconRight"></use></svg></span>
-                        <span class="reference-indicator" aria-hidden="true"></span>
-                    </button>
-                    <button class="context-row context-row--reference" type="button">
-                        <span class="block-ref">${isZh ? "块引用" : "Block Ref"}</span>
-                    </button>
-                    <button class="context-row context-row--heading" type="button">
-                        <span class="outline-level">H2</span>
-                        <span class="context-label">${isZh ? "嵌入块" : "Embed block"}</span>
-                        <span class="chevron" aria-hidden="true"><svg class="ui-icon"><use href="#iconRight"></use></svg></span>
-                    </button>
-                    ${mentionRow(isZh ? "思源笔记用户指南" : "SiYuan User Guide", 1)}
-                </div>
-                <div class="reference-heading reference-heading--mentions">
-                    <span class="reference-heading-title">${isZh ? "提及" : "Mentions"} <span class="reference-count">18</span></span>
-                    <button class="tool-button" type="button" aria-label="${isZh ? "筛选提及" : "Filter mentions"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconFilter"></use></svg></button>
-                    <button class="tool-button" type="button" aria-label="${isZh ? "提及排序" : "Sort mentions"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconSort"></use></svg></button>
-                    <button class="tool-button" type="button" aria-label="${isZh ? "收起提及" : "Contract mentions"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconContract"></use></svg></button>
-                    <button class="tool-button" type="button" aria-label="${isZh ? "展开提及" : "Expand mentions"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconExpand"></use></svg></button>
-                    <button class="tool-button" type="button" aria-label="${isZh ? "折叠提及" : "Collapse mentions"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconUp"></use></svg></button>
-                </div>
-                <div class="reference-tree">
-                    ${mentionRow(isZh ? "模板片段" : "Template snippet", 1)}
-                    ${mentionRow(isZh ? "术语表" : "Glossary", 1)}
-                    ${mentionRow(isZh ? "主题" : "Theme", 4)}
-                    ${mentionRow(isZh ? "插件" : "Plugins", 1)}
-                    ${mentionRow(isZh ? "图标" : "Icon", 4)}
-                    ${mentionRow(isZh ? "挂件" : "Widgets", 1)}
-                </div>
-            `;
-        }
-
-        function renderRefCount(item) {
-            return item.count ? `<span class="doc-ref-count" title="${isZh ? '反向链接' : 'Backlinks'}">${item.count}</span>` : "";
-        }
-
-        function renderPhone(item) {
-            const cover = item.cover ? `
-                <div class="phone-cover">
-                    <img src="${item.cover}" alt="">
-                </div>
-            ` : "";
-            const identity = `
-                <div class="phone-emoji" aria-hidden="true">${item.icon}</div>
-                <div class="phone-meta-actions">
-                    <button class="phone-meta-button" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#iconTags"></use></svg>${isZh ? "添加标签" : "Add tag"}</button>
-                    ${item.cover ? "" : `<button class="phone-meta-button" type="button"><svg class="ui-icon" aria-hidden="true"><use href="#iconImage"></use></svg>${isZh ? "添加题头图" : "Add cover"}</button>`}
-                </div>
-            `;
-            const callout = item.callout ? `
-                <aside class="phone-callout">
-                    <strong>${item.callout.title}</strong>
-                    <p>${item.callout.body}</p>
-                </aside>
-            ` : item.intro ? `
-                <aside class="phone-callout">
-                    <strong>${isZh ? "💡 概述" : "💡 Overview"}</strong>
-                    <p>${item.intro}</p>
-                </aside>
-            ` : "";
-
-            phoneDocument.classList.toggle("has-cover", Boolean(item.cover));
-            phoneDocument.innerHTML = `
-                <div class="phone-document-toolbar">
-                    <button class="phone-breadcrumb" type="button" aria-expanded="false" aria-controls="phonePath">
-                        <span>${isZh ? "面包屑" : "Breadcrumb"}</span>
-                    </button>
-                    <span class="phone-document-actions">
-                        <button class="phone-doc-tool" type="button" aria-label="${isZh ? "命令面板" : "Command panel"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
-                        <button class="phone-doc-tool" type="button" aria-label="${isZh ? "切换文档锁定状态" : "Toggle document lock"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconLock"></use></svg></button>
-                        <button class="phone-doc-tool" type="button" aria-label="${isZh ? "打开文档菜单" : "Open document menu"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg></button>
-                        <button class="phone-doc-tool" type="button" aria-label="${isZh ? "更多文档操作" : "More document actions"}"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
-                    </span>
-                </div>
-                ${cover}
-                ${identity}
-                ${renderRefCount(item)}
-                ${callout}
-                ${item.id === "start" ? renderCompleteGuide() : renderSections(item, true)}
-            `;
-            phonePath.hidden = true;
-            phonePath.querySelector("span").textContent = (isZh ? "思源笔记用户指南/" : "SiYuan User Guide/") + item.title;
-            phoneScroll.scrollTop = 0;
-        }
-
-        function updateSelection(item) {
-            document.querySelectorAll(".doc-button").forEach((button) => {
-                button.setAttribute("aria-current", button.dataset.document === item.id ? "page" : "false");
+        function showPage(id) {
+            currentPage = id;
+            previewGraph?.selectNode(id);
+            const {cover, sections} = getDocument(id);
+            const index = pages.indexOf(id);
+            byId("previousDocument").dataset.page = pages[(index + pages.length - 1) % pages.length];
+            byId("nextDocument").dataset.page = pages[(index + 1) % pages.length];
+            byId("breadcrumbIcon").textContent = byId("phoneIcon").textContent = icons[id];
+            for (const title of ["phoneTitle", "windowTitle", "breadcrumbTitle", "graphNoteTitle"]) {
+                byId(title).textContent = titles[id];
+            }
+            document.querySelectorAll("#documentTree [data-page]").forEach(button => {
+                const selected = button.dataset.page === id;
+                button.setAttribute("aria-current", selected ? "page" : "false");
+                if (selected) button.closest("details").open = true;
             });
-            document.querySelectorAll(".tab-button").forEach((button) => {
-                button.setAttribute("aria-selected", String(button.dataset.document === item.id));
+            const tabs = ["plan", "meeting", "report"];
+            if (!tabs.includes(id)) tabs.push(id);
+            byId("documentTabs").innerHTML = `<div class="tabs-list">${tabs.map(key =>
+                `<button class="tab-button" data-page="${key}" aria-current="${key === id ? "page" : "false"}">
+                    ${docIcon(key)}<span class="tab-label">${titles[key]}</span>${key === id ? '<svg class="ui-icon" aria-hidden="true"><use href="#iconClose"></use></svg>' : ""}
+                </button>`).join("")}</div><span class="tab-tools" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconAdd"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg></span>`;
+            byId("outlineList").innerHTML = `<div class="outline-heading">${docIcon(id)}${titles[id]}</div>` + sections.map(([heading], i) =>
+                `<button class="outline-button" data-index="${i}"><span class="outline-level"><svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg></span>${heading}</button>`).join("");
+            const links = pages.flatMap(key => {
+                const section = getDocument(key).sections.find(([, text]) => text.includes(`data-page="${id}"`));
+                if (!section) return [];
+                return [reference(key,
+                    `<span class="doc-label"><svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg>${docIcon(key)}${titles[key]}</span>
+                     <span class="context-block">${section[0]}</span>`, "doc-button")];
             });
-            document.getElementById("windowTitle").textContent = item.title;
-            document.getElementById("breadcrumbTitle").textContent = item.title;
-            document.getElementById("phoneTitle").textContent = item.title;
-            document.getElementById("characterCount").textContent = item.metrics[0];
-            document.getElementById("wordCount").textContent = item.metrics[1];
-            document.getElementById("linkCount").textContent = item.metrics[2];
-            document.getElementById("referenceCount").textContent = item.metrics[3];
+            byId("backlinkCount").textContent = links.length;
+            byId("contextContent").innerHTML = links.join("") || `<small>${t("暂无反向链接", "No backlinks yet")}</small>`;
+
+            const body = `<h1>${titles[id]}</h1>` + sections.map(([heading, text]) =>
+                `<section><h2>${heading}</h2>${text}</section>`).join("");
+            const plain = body.replace(/<[^>]+>/g, "").replace(/\s+/g, "");
+            const refs = (body.match(/class="block-ref"/g) || []).length;
+            byId("docStats").textContent = t("字符 " + plain.length + "　引用 " + refs, "Chars " + plain.length + "　Refs " + refs);
+            for (const phone of [false, true]) {
+                const article = byId(phone ? "phoneDocument" : "documentContent");
+                article.innerHTML = (cover ? `<img class="document-cover" alt="" src="${cover}">` : "") +
+                    body;
+                byId(phone ? "phoneScroll" : "editorScroll").scrollTop = 0;
+            }
         }
 
-        document.querySelectorAll(".toggle-action").forEach((button) => {
-            button.addEventListener("click", () => {
-                const selected = button.getAttribute("aria-pressed") === "true";
-                button.setAttribute("aria-pressed", String(!selected));
-            });
-        });
-
-        document.querySelectorAll(".document-content, .phone-document").forEach((container) => {
-            container.addEventListener("click", (event) => {
-                if (event.target.closest("a[href='#']")) {
-                    event.preventDefault();
+        document.addEventListener("click", event => {
+            const button = event.target.closest("button");
+            if (!button) return;
+            const {task, index, page, dock} = button.dataset;
+            if (task !== undefined) {
+                tasks[task] = !tasks[task];
+                document.querySelectorAll(`[data-task="${task}"]`).forEach(el => {
+                    el.setAttribute("aria-checked", String(tasks[task]));
+                });
+            } else if (index !== undefined) {
+                scrollSection(index);
+            } else if (dock === "agent") {
+                toggleAgent(byId("agentPanel").hidden);
+            } else if (dock) {
+                const target = byId(dock + "Panel");
+                const other = byId((dock === "graph" ? "backlinks" : "graph") + "Panel");
+                target.hidden = byId("agentPanel").hidden && !target.hidden && !other.hidden;
+                if (button.id === "expandGraph") {
+                    target.hidden = false;
+                    other.hidden = !other.hidden;
                 }
-            });
-        });
-
-        function togglePhonePath(open, focus = true) {
-            const trigger = phoneDocument.querySelector(".phone-breadcrumb");
-            phonePath.hidden = !open;
-            trigger.setAttribute("aria-expanded", String(open));
-            if (focus) {
-                (open ? phonePath.querySelector("button") : trigger).focus({preventScroll: true});
-            }
-        }
-
-        document.addEventListener("click", (event) => {
-            if (event.target.closest(".phone-breadcrumb")) {
-                togglePhonePath(phonePath.hidden);
-            } else if (!phonePath.hidden) {
-                const selected = phonePath.contains(event.target);
-                if (selected) phoneScroll.scrollTop = 0;
-                togglePhonePath(false, selected);
+                toggleAgent(false);
+            } else if (page) {
+                const phone = !!button.closest(".phone-window");
+                if (button.closest("#agentPanel") && matchMedia("(max-width: 680px)").matches) toggleAgent(false);
+                showPage(page);
+                byId(phone ? "phoneScroll" : "editorScroll").focus({preventScroll: true});
             }
         });
-
-        document.addEventListener("keydown", (event) => {
-            if (!phonePath.hidden && event.key === "Escape") {
-                togglePhonePath(false);
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && !byId("agentPanel").hidden) toggleAgent(false);
+        });
+        window.addEventListener("message", event => {
+            if (event.source === window.parent && event.data === "show-weekly-update") {
+                showPage("plan");
+                toggleAgent(true);
             }
         });
-
-        phonePath.addEventListener("focusout", (event) => {
-            if (event.relatedTarget && !phonePath.contains(event.relatedTarget) && !event.relatedTarget.closest(".phone-breadcrumb")) {
-                togglePhonePath(false, false);
-            }
-        });
-
-        phoneScroll.addEventListener("scroll", () => {
-            phoneScroll.classList.toggle("is-reading", phoneScroll.scrollTop > 8);
-        }, {passive: true});
-
-        createDocumentTree();
-        createFixedTabs();
-        renderDocument(getDocument(activeDocumentId));
-        renderOutline(getDocument(activeDocumentId));
-        renderContext(getDocument(activeDocumentId));
-        renderPhone(getDocument(activeDocumentId));
-        updateSelection(getDocument(activeDocumentId));
+        updateDock();
+        showPage("plan");
     </script>
 </body>
 </html>

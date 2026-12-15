@@ -28,6 +28,7 @@ block content
                     span 升级需要再次下载
             div(class="download__meta")
                 div v#{siyuanVersion}
+                div 免费离线使用，无需注册。#[a.link(href="#migration") 从 Markdown 迁移]
                 div
                     | 除了以下渠道，也可以考虑通过
                     a(target="_blank" rel="nofollow" class="link" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
@@ -116,7 +117,7 @@ block content
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-chromium.svg" alt="")
-                    h3 浏览器扩展
+                    h3 网页剪藏扩展
                 a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank") Chrome
                 a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank") Edge
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank") 源代码
@@ -124,7 +125,7 @@ block content
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
                     h3 服务器
-                em 非程序员请勿尝试
+                em 适合有服务器管理经验的用户
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow") Docker 镜像
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank") 源代码
             div(class="item")
@@ -136,8 +137,12 @@ block content
             div(class="faq__inner")
                 h2(class="faq__title") 常见问题
                 div(class="item")
+                    h3#migration 如何迁入旧笔记，又能怎样导出？
+                    p 先在原来的应用里导出几篇 Markdown 文件，保留图片等附件的相对路径。在思源桌面端新建一个测试笔记本，导入 Markdown 文件或文件夹，检查标题、图片和链接。
+                    p 需要带走时，可导出 Markdown 和附件，或导出 PDF、Word、HTML。块引用、数据库关联等功能在其他工具里的表现可能不同。迁移前请先小范围试导出，保留原始文件和工作空间备份。
+                div(class="item")
                     h3 思源是如何存储数据的？
-                    p 数据保存在工作空间文件夹下，在工作空间 data 文件夹下：
+                    p 文档和附件保存在本地工作空间的 data 目录里。各文件夹的用途如下。
                     ul
                         li
                             code assets
@@ -163,7 +168,7 @@ block content
                         li
                             code public
                             |  用于保存公开的数据
-                        li 其余文件夹就是用户自己创建的笔记本文件夹，笔记本文件夹下 <code>.sy</code> 后缀的文件用于保存文档数据，数据格式为 JSON
+                        li 笔记本文件夹中的文档以 <code>.sy</code> 为后缀。普通笔记本以 JSON 保存，加密笔记本以密文保存。
                 div(class="item")
                     h3 思源是开源的吗？
                     p 思源笔记是完全开源的，欢迎参与贡献：
@@ -182,7 +187,7 @@ block content
                     h3 使用需要付费吗？
                     p 大部分功能是免费的，即使是在商业环境下使用。
                       br
-                      | 部分功能需要付费才能使用，更多细节请参考&nbsp;
+                      | 多设备同步与云端备份需要付费。比较自备存储与官方云服务，请查看&nbsp;
                       a(href="pricing.html" class="feature__a")
                         span 定价
                             svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")

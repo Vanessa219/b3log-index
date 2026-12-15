@@ -9,9 +9,9 @@ block content
         div(class="download__intro")
             div(class="download__address" id="download")
                 a(style="display: none" target="_blank" href=siyuanRelease("-mac-arm64.dmg") class="download__button" data-os="macOS" data-architecture="arm64") Apple silicon
-                    span (Upgrade requires re-download)
+                    span Download again to update
                 a(style="display: none" target="_blank" href=siyuanRelease("-mac.dmg") class="download__button" data-os="macOS" data-architecture="amd64") Intel chip
-                    span (Upgrade requires re-download)
+                    span Download again to update
                 a(style="display: none" target="_blank" rel="nofollow" href="https://apps.apple.com/cn/app/siyuan/id1583226508" class="download__button" data-os="iOS") App Store
                     span For iPhone and iPad
                 a(target="_blank" rel="nofollow" href=siyuanRelease("-win.exe") class="download__button" data-os="Windows" data-architecture="amd64") x86_64 Installer
@@ -19,15 +19,16 @@ block content
                 a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-win-arm64.exe") class="download__button" data-os="Windows" data-architecture="arm64") arm64 Installer
                     span Download upgrade
                 a(target="_blank" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" class="download__button download__button--outline" data-os="Windows") Microsoft Store
-                    span In-store upgrade
+                    span Updates via the Store
                 a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease(".apk") class="download__button" data-os="Android") Android
-                    span (Upgrade requires re-download)
+                    span Download again to update
                 a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-linux.AppImage") class="download__button" data-os="Linux" data-architecture="amd64") Linux AppImage
-                    span (Upgrade requires re-download)
+                    span Download again to update
                 a(style="display: none" target="_blank" rel="nofollow" href=siyuanRelease("-linux-arm64.AppImage") class="download__button" data-os="Linux" data-architecture="arm64") Linux arm64 AppImage
-                    span (Upgrade requires re-download)
+                    span Download again to update
             div(class="download__meta")
                 div v#{siyuanVersion}
+                div Free offline use. No account required. #[a.link(href="#migration") Import Markdown notes]
         div(class="resources resources--download")
             div(class="item")
                 div(class="resources__title")
@@ -113,7 +114,7 @@ block content
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-chromium.svg" alt="")
-                    h3 Browser extension
+                    h3 Web clipper
                 a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank") Chrome
                 a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank") Edge
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank") Source
@@ -121,7 +122,7 @@ block content
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
                     h3 Server
-                em Non-programmers don't try
+                em For users who manage their own server
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow") Docker image
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank") Source
             div(class="item")
@@ -133,8 +134,12 @@ block content
             div(class="faq__inner")
                 h2(class="faq__title") FAQ
                 div(class="item")
+                    h3#migration How do I import and export my notes?
+                    p Export a few notes as Markdown from your current app. Keep the relative paths to images and other attachments intact. In SiYuan for desktop, create a test notebook, import the files or folder and check the headings, images and links.
+                    p You can export Markdown with attachments, PDF, Word or HTML. Block references and database relations may work differently in other apps. Test a small export first and keep your original files and a workspace backup.
+                div(class="item")
                     h3 How does SiYuan store data?
-                    p The data is saved in the workspace folder, in the workspace data folder:
+                    p Documents and attachments are stored in the data directory of your local workspace. Here’s what each folder contains.
                     ul
                         li
                             code assets
@@ -160,7 +165,7 @@ block content
                         li
                             code public
                             |  is used to save public data
-                        li The rest of the folders are the notebook folders created by the user, files with the suffix of <code>.sy</code> in the notebook folder are used to save the document data, and the data format is JSON
+                        li Notebook folders contain <code>.sy</code> documents. Standard notebooks store JSON. Encrypted notebooks store ciphertext.
                 div(class="item")
                     h3 Is SiYuan open source?
                     p SiYuan is completely open source, and contributions are welcome:
@@ -179,8 +184,8 @@ block content
                     h3 Do I need to pay to use it?
                     p Most features are free, even for commercial use.
                       br
-                      | Some features are only available to paid members, for more details please refer to&nbsp;
+                      | Multi-device sync and cloud backup require a paid plan. Compare storage options on the&nbsp;
                       a(href="pricing.html" class="feature__a")
-                        span pricing
+                        span pricing page
                             svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
                                 path(clip-rule="evenodd" d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z" fill-rule="evenodd")

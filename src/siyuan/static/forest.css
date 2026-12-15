@@ -111,13 +111,7 @@
 }
 
 .in-forest .forest-approach {
-    height: 132svh;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .in-forest .forest-approach {
-        height: 54svh;
-    }
+    height: 16svh;
 }
 
 .in-forest .forest-approach + .wrapper {

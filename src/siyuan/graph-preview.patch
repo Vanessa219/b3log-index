@@ -1,0 +1,171 @@
+diff --git a/app/src/layout/dock/graph/GraphEngine.ts b/app/src/layout/dock/graph/GraphEngine.ts
+index d7e7e42..73bd3c5 100644
+--- a/app/src/layout/dock/graph/GraphEngine.ts
++++ b/app/src/layout/dock/graph/GraphEngine.ts
+@@ -24,5 +24,4 @@ import {
+     TGraphLayoutResponse,
+ } from "./types";
+-import {GraphWebGLRenderer} from "./webglRenderer";
+
+ const MIN_SCALE = 0.02;
+@@ -100,5 +99,6 @@ export class GraphEngine {
+         this.tooltip.className = "graph__tooltip fn__none";
+         this.container.append(this.baseCanvas, this.labelCanvas, this.tooltip);
+-        this.renderer = this.createRenderer();
++        // The 100-node demo shares a page with the WebGL forest.
++        this.renderer = new GraphCanvasRenderer(this.baseCanvas);
+         this.labelRenderer = new GraphLabelRenderer(this.labelCanvas);
+         this.container.addEventListener("pointerdown", this.handlePointerDown);
+@@ -119,5 +119,5 @@ export class GraphEngine {
+         options: IGraphOptions,
+         palette: IGraphPalette,
+-        setDataOptions: IGraphSetDataOptions = {},
++        setDataOptions: IGraphSetDataOptions & {positions?: Float32Array} = {},
+     ) {
+         if (this.destroyed) {
+@@ -133,5 +133,6 @@ export class GraphEngine {
+         this.palette = palette;
+         this.data = normalizeGraphData(nodes, links, options.nodeSize);
+-        this.positions = createInitialPositions(this.data, options.linkDistance, previous);
++        const initial = setDataOptions.positions;
++        this.positions = initial?.slice() ?? createInitialPositions(this.data, options.linkDistance, previous);
+         this.geometryVersion++;
+         this.positionVersion++;
+@@ -140,5 +141,5 @@ export class GraphEngine {
+         this.hovered = -1;
+         this.selectionVersion++;
+-        this.autoFitPending = true;
++        this.autoFitPending = !initial;
+         this.cameraTouched = false;
+         this.focusAnimation++;
+@@ -148,5 +149,9 @@ export class GraphEngine {
+         this.hideTooltip();
+         this.fit(false);
+-        this.startLayout();
++        if (initial) {
++            this.stopLayout();
++        } else {
++            this.startLayout();
++        }
+         this.scheduleRender();
+     }
+@@ -288,5 +293,5 @@ export class GraphEngine {
+         }
+         if (this.data && !this.cameraTouched &&
+-            (wasHidden || this.autoFitPending || (sizeChanged && this.data.nodes.length === 1))) {
++            (wasHidden || this.autoFitPending || sizeChanged)) {
+             this.fit(false);
+         } else if (this.data && sizeChanged) {
+@@ -312,5 +317,4 @@ export class GraphEngine {
+         this.container.removeEventListener("contextmenu", this.handleContextMenu);
+         this.container.removeEventListener("wheel", this.handleWheel);
+-        this.baseCanvas.removeEventListener("webglcontextlost", this.handleContextLost);
+         if (this.renderFrame) {
+             cancelAnimationFrame(this.renderFrame);
+@@ -331,34 +335,4 @@ export class GraphEngine {
+     }
+
+-    private createRenderer() {
+-        try {
+-            this.baseCanvas.addEventListener("webglcontextlost", this.handleContextLost);
+-            return new GraphWebGLRenderer(this.baseCanvas);
+-        } catch (error) {
+-            console.warn("Unable to initialize WebGL graph renderer", error);
+-            this.baseCanvas.removeEventListener("webglcontextlost", this.handleContextLost);
+-            this.replaceBaseCanvas();
+-            return new GraphCanvasRenderer(this.baseCanvas);
+-        }
+-    }
+-
+-    private replaceBaseCanvas() {
+-        const replacement = this.createCanvas("graph__canvas");
+-        this.baseCanvas.replaceWith(replacement);
+-        this.baseCanvas = replacement;
+-    }
+-
+-    private readonly handleContextLost = (event: Event) => {
+-        event.preventDefault();
+-        if (this.destroyed) {
+-            return;
+-        }
+-        this.baseCanvas.removeEventListener("webglcontextlost", this.handleContextLost);
+-        this.renderer.destroy();
+-        this.replaceBaseCanvas();
+-        this.renderer = new GraphCanvasRenderer(this.baseCanvas);
+-        this.scheduleRender();
+-    };
+-
+     private startLayout() {
+         this.stopLayout();
+@@ -376,5 +350,5 @@ export class GraphEngine {
+             worker.onmessage = (event: MessageEvent<TGraphLayoutResponse>) => {
+                 const message = event.data;
+-                if (message.generation !== this.generation) {
++                if (this.layoutWorker !== worker || message.generation !== this.generation) {
+                     return;
+                 }
+@@ -540,5 +514,6 @@ export class GraphEngine {
+                 width: this.width,
+             };
+-            this.renderer.render(state);
++            // Supersample thin edges and small nodes. Keep text at the display's native resolution.
++            this.renderer.render({...state, devicePixelRatio: Math.max(2, state.devicePixelRatio)});
+             this.labelRenderer.render(state);
+         });
+@@ -661,6 +636,10 @@ export class GraphEngine {
+             const deltaX = pointer.x - action.x;
+             const deltaY = pointer.y - action.y;
+-            if (Math.hypot(deltaX, deltaY) >= CLICK_DISTANCE) {
++            if (!action.moved && Math.hypot(deltaX, deltaY) >= CLICK_DISTANCE) {
+                 action.moved = true;
++                // A precomputed preview needs live forces only once a node is dragged.
++                if (action.node >= 0 && !this.layoutWorker) {
++                    this.startLayout();
++                }
+             }
+             if (action.node >= 0) {
+diff --git a/app/src/layout/dock/graph/labelRenderer.ts b/app/src/layout/dock/graph/labelRenderer.ts
+index 67b5546..5b6b5e9 100644
+--- a/app/src/layout/dock/graph/labelRenderer.ts
++++ b/app/src/layout/dock/graph/labelRenderer.ts
+@@ -7,5 +7,5 @@ const LABEL_CELL_HEIGHT = 20;
+ export const getGraphLabelFontSize = (scale: number, priority: boolean) => {
+     const scaledFontSize = LABEL_FONT_SIZE * scale;
+-    return priority ? Math.max(12, Math.min(40, scaledFontSize)) : Math.min(40, scaledFontSize);
++    return Math.min(40, Math.max(priority ? 16 : 14, Math.round(scaledFontSize)));
+ };
+
+@@ -43,4 +43,9 @@ export class GraphLabelRenderer {
+         context.clearRect(0, 0, state.width, state.height);
+         const scaledFontSize = LABEL_FONT_SIZE * state.camera.scale;
++        const dpr = state.devicePixelRatio;
++        const align = (value: number) => Math.round(value * dpr) / dpr;
++        context.lineJoin = "round";
++        context.lineWidth = 3;
++        context.strokeStyle = getComputedStyle(this.canvas).getPropertyValue("--panel-bg").trim();
+         const occupied = new Set<number>();
+         const priority: number[] = [];
+@@ -76,11 +81,11 @@ export class GraphLabelRenderer {
+             const nodeX = state.positions[index * 2] * state.camera.scale + state.camera.x;
+             const nodeY = state.positions[index * 2 + 1] * state.camera.scale + state.camera.y;
+-            const x = nodeX + Math.max(2, state.data.sizes[index] * state.camera.scale) + 4;
+-            const y = nodeY;
+-            if (x > state.width || y < 0 || y > state.height) {
+-                continue;
+-            }
++            const offset = Math.max(2, state.data.sizes[index] * state.camera.scale) + 4;
+             const textWidth = context.measureText(label).width;
+-            if (x + textWidth < 0) {
++            const left = nodeX - offset - textWidth;
++            const right = nodeX + offset;
++            const x = align(right + textWidth > state.width && left >= 0 ? left : right);
++            const y = align(nodeY);
++            if (x > state.width || y < 0 || y > state.height || x + textWidth < 0) {
+                 continue;
+             }
+@@ -91,4 +96,5 @@ export class GraphLabelRenderer {
+             context.fillStyle = state.palette.background;
+             context.textBaseline = "middle";
++            context.strokeText(label, x, y);
+             context.fillText(label, x, y);
+             rendered++;

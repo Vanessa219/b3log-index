@@ -3,24 +3,14 @@ const type = () => {
   let texts
   if (typeof lang !== 'undefined' && 'zh' === lang) {
     texts = [
-      '随时随地离线可用',
-      '端到端加密保证隐私安全',
-      '优雅的 Markdown 编辑体验',
-      '文字创作时沉浸在内容构思中',
-      '触摸灵感和思绪的清晰脉络',
-      '将知识碎片构建成结构化的体系',
-      '找到那些埋藏在记忆深处的灵犀',
+      '随时随地，离线写作',
+      '从一句引用，回到整篇笔记',
       '思源有云，往来随心',
     ]
   } else {
     texts = [
-      'Available offline anytime, anywhere',
-      'End-to-end encryption ensures privacy and security',
-      'Elegant Markdown editing experience',
-      'Immerse yourself in content ideas while writing',
-      'Touch a clear vein of inspiration and thought',
-      'Build knowledge fragments into a structured system',
-      'Rediscover sparks of insight tucked away in memory',
+      'Write anywhere, even offline',
+      'Follow a quote back to your notes',
       'With SiYuan Cloud, your notes go where you go',
     ]
   }
@@ -73,6 +63,55 @@ const type = () => {
     }
   }, {rootMargin: "480px 0px"});
   document.querySelectorAll(".feature img[data-screenshot]").forEach((image) => previews.observe(image));
+
+  const outline = document.querySelector(".outline-example > button");
+  outline?.addEventListener("click", () => {
+    const folded = outline.getAttribute("aria-expanded") === "true";
+    outline.setAttribute("aria-expanded", String(!folded));
+    outline.textContent = folded ? outline.dataset.expand : outline.dataset.fold;
+  });
+
+  document.querySelector("[data-agent-demo]")?.addEventListener("click", () => {
+    const demo = document.getElementById("siyuanShowcase");
+    demo.contentWindow.postMessage("show-weekly-update", "*");
+    demo.scrollIntoView({block: "center"});
+    demo.focus({preventScroll: true});
+  });
+
+  const graph = document.querySelector(".graph-demo iframe");
+  if (graph) {
+    window.addEventListener("message", event => {
+      if (event.source === graph.contentWindow && event.data === "siyuan-graph-ready") {
+        graph.classList.add("is-ready");
+        graph.previousElementSibling.hidden = true;
+      }
+    });
+    graph.src = assetRoot + "feature0.html?view=graph&lang=" + lang;
+  }
+
+  const preview = document.querySelector(".shot-preview");
+  document.querySelectorAll(".shot").forEach(button => {
+    button.addEventListener("click", () => {
+      const source = button.closest(".feature__link")?.querySelector("img") || button.querySelector("img");
+      const image = preview.querySelector("img");
+      image.src = source.dataset.src;
+      image.alt = source.alt;
+      preview.classList.remove("is-zoomed");
+      preview.showModal();
+      preview.scrollTo(0, 0);
+    });
+  });
+  preview?.addEventListener("click", event => {
+    if (event.target.tagName !== "IMG") {
+      preview.close();
+      return;
+    }
+    const image = event.target;
+    const x = event.offsetX / image.width;
+    const y = event.offsetY / image.height;
+    preview.classList.toggle("is-zoomed");
+    preview.scrollTo(x * image.width - preview.clientWidth / 2, y * image.height - preview.clientHeight / 2);
+  });
 
   const observer = new IntersectionObserver((e) => {
     e.forEach(item => {

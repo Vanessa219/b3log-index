@@ -1,16 +1,16 @@
 - const forestEnglish = page.language === "en"
 -
     const forestChapters = forestEnglish ? [
-        "Capture a passing thought",
-        "Find something new in an old note",
         "Follow one idea to the next",
+        "Capture a passing thought",
         "Fold the details to see the outline",
+        "Find something new in an old note",
         "Your notes stay in your hands"
     ] : [
-        "记下此刻的灵感",
-        "重读旧笔记，遇见新想法",
         "从一个想法，走到另一个",
+        "记下此刻的灵感",
         "收起细节，脉络渐清",
+        "重读旧笔记，遇见新想法",
         "把记忆留在自己手里"
     ];
 mixin forestChapter(index)
@@ -43,6 +43,20 @@ mixin forestScene()
                 button.hidden = false;
                 button.addEventListener("click", () => load(true), {once: true});
             }
+            // 在获取场景脚本前确定段落高度。画布准备好时只淡入背景，不再把正文推走。
+            function showChapters(visible) {
+                let anchor;
+                if (window.scrollY > 0) {
+                    for (const section of document.querySelectorAll("#slogan, .feature, .feature__two, .feature__link .feature__desc")) {
+                        if (section.getBoundingClientRect().top <= innerHeight * 0.36) anchor = section;
+                    }
+                    const footer = document.querySelector(".footer");
+                    if (footer?.getBoundingClientRect().top < innerHeight) anchor = footer;
+                }
+                const top = anchor?.getBoundingClientRect().top;
+                for (const item of document.querySelectorAll(".forest-approach, .forest-chapter")) item.hidden = !visible;
+                if (anchor) window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: "instant"});
+            }
             function load(manual) {
                 button.hidden = true;
                 const canvas = document.querySelector(".forest-scene");
@@ -57,7 +71,9 @@ mixin forestScene()
                     gl.getExtension("WEBGL_lose_context")?.loseContext();
                     return;
                 }
+                showChapters(true);
                 function fallback(preferStatic) {
+                    showChapters(false);
                     if (preferStatic) {
                         try { sessionStorage.setItem(key, "1"); } catch {}
                     }
@@ -75,7 +91,7 @@ mixin forestScene()
                 if (window.SiYuanForest) return start();
                 const script = document.createElement("script");
                 script.fetchPriority = "low";
-                script.src = new URL("forest.js?v=6", style.href);
+                script.src = new URL("forest.js?v=9", style.href);
                 script.onload = () => {
                     script.remove();
                     if (window.SiYuanForest && !gl.isContextLost()) start();

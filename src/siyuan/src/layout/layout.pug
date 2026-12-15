@@ -56,10 +56,10 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             const localPreview = location.protocol === "file:" || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
             const assetRoot = localPreview ? "!{relativeRoot}../static/" : "!{siteRoot}static/";
-            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css">'];
+            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=6">'];
         if section === "index"
             script.
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=3">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=5">');
                 (() => {
                     const link = document.createElement("link");
                     link.rel = "preload";
@@ -129,7 +129,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 });
             script.
                 const indexScript = document.createElement("script");
-                indexScript.src = assetRoot + "index.js?v=4";
+                indexScript.src = assetRoot + "index.js?v=6";
                 indexScript.onerror = () => {
                     document.querySelectorAll("img[data-screenshot]").forEach((image) => {
                         image.loading = "lazy";

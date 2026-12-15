@@ -18,20 +18,21 @@
                    : ["youtube", "x", "bilibili", "xiaohongshu", "douyin", "zhihu", "toutiao", "weibo", "channels"];
 main(class="page wrapper community")
     h2(class="page__title")= zh ? "社区" : "Community"
+    p.page__intro= zh ? "在论坛里看看别人怎样做读书笔记、搭建项目库，也可以提问或一起改进思源。" : "Explore reading notes and project setups in the forum, ask a question or contribute to SiYuan."
     div(class="community__resources")
         a(class="community__resource community__link" href=zh ? "https://ld246.com/tag/siyuan" : "https://liuyun.io" target="_blank" rel="noopener")
             img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="" width="48" height="48")
             div
                 h3= zh ? "链滴" : "LiuYun"
-                span(class="download__link")= zh ? "用户论坛" : "User forum"
+                span(class="download__link")= zh ? "浏览用法和提问" : "Browse examples and ask questions"
         div(class="community__resource")
             img(src="https://b3log.org/siyuan/static/logo-github.svg" alt="" width="48" height="48")
             div
                 h3 GitHub
                 div(class="community__repositories")
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="nofollow noopener")= zh ? "SiYuan 仓库" : "SiYuan repo"
-                    a(class="download__link" href="https://github.com/siyuan-note/bazaar" target="_blank" rel="nofollow noopener")= zh ? "集市仓库" : "Marketplace repo"
-                    a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow noopener")= zh ? "路线图" : "Roadmap"
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="nofollow noopener")= zh ? "参与开发" : "Contribute code"
+                    a(class="download__link" href="https://github.com/siyuan-note/bazaar" target="_blank" rel="nofollow noopener")= zh ? "贡献插件" : "Submit plugins"
+                    a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow noopener")= zh ? "查看路线图" : "View roadmap"
     section(class="community__profiles" aria-label=zh ? "社交媒体" : "Social media")
         each id in order
             - var channel = channels[id];

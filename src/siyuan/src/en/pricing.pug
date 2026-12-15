@@ -6,15 +6,18 @@ block page
 block content
     main(class="page wrapper")
         h2(class="page__title") Pricing
+        p.page__intro Use SiYuan locally for free. To sync across devices, bring your own storage or use SiYuan Cloud.
+            br
+            | Try the subscription first under Settings → Account in the desktop app.
         div(class="pricing__wrap")
             div(class="pricing__plans")
                 div(class="pricing__card pricing__card--free")
                     div(class="pricing__card-title")
-                        h3 Free
+                        h3 Free local use
                     div(class="pricing__storage-summary")
-                        | Local storage
+                        | Works offline
                         br
-                        | Completely free
+                        | No account required
                     div(class="pricing__price")
                         span(class="pricing__amount") $0
                         span(class="pricing__period") Lifetime
@@ -26,14 +29,14 @@ block content
                     ul(class="pricing__features")
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Basic functions
+                            span Markdown, search and bidirectional links
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Local storage, completely free
+                            span Databases, flashcards and PDF annotations
                 div(class="pricing__card pricing__card--pro")
                     div(class="pricing__card-title")
                         h3
-                            | PRO Features
+                            | Your storage
                             svg(class="pricing__plan-icon" version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true")
                                 path(d="M2.288 12.643l23.487 12.853c0.286 0.153 0.477 0.45 0.477 0.791 0 0.082-0.011 0.161-0.032 0.237l0.001-0.006c-0.119 0.395-0.479 0.678-0.905 0.678-0.004 0-0.009 0-0.013 0h-19.439c-0.958 0-1.766-0.684-1.885-1.595l-1.691-12.956z")
                                 path(d="M29.676 12.643l-1.691 12.957c-0.119 0.911-0.927 1.594-1.884 1.594h-19.442c-0.004 0-0.009 0-0.013 0-0.425 0-0.785-0.281-0.903-0.668l-0.002-0.007c-0.019-0.070-0.031-0.15-0.031-0.232 0-0.341 0.191-0.638 0.472-0.788l0.005-0.002 23.487-12.853z")
@@ -44,7 +47,7 @@ block content
                     div(class="pricing__storage-summary pricing__storage-summary--self-hosted")
                         | No storage included
                         br
-                        | Third-party service required
+                        | Connect S3 or WebDAV
                     div(class="pricing__price")
                         span(class="pricing__amount") $64
                         span(class="pricing__period") Lifetime
@@ -54,34 +57,34 @@ block content
                     ul(class="pricing__features")
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Basic functions
+                            span Everything in the free plan
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
                             span
-                                | Third-party S3 data sync and backup integration
-                                small(class="pricing__feature-note") Storage service not included; purchase or set up your own
+                                | Sync and back up to S3
+                                small(class="pricing__feature-note") Bring your own storage.
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
                             span
-                                | Third-party WebDAV data sync and backup integration
+                                | Sync and back up to WebDAV
                                 small(class="pricing__feature-note")
-                                    | Storage service not included; purchase or set up your own,&nbsp;
+                                    | Bring your own storage.&nbsp;
                                     a(href="https://help.jianguoyun.com/?p=2064" target="_blank" class="link") Nutstore is not supported
                 div(class="pricing__card pricing__card--subscription")
                     div(class="pricing__card-title")
                         h3
-                            | Subscription
+                            | SiYuan Cloud
                             svg(class="pricing__plan-icon" version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true")
                                 path(d="M2.288 12.643l23.487 12.853c0.286 0.153 0.477 0.45 0.477 0.791 0 0.082-0.011 0.161-0.032 0.237l0.001-0.006c-0.119 0.395-0.479 0.678-0.905 0.678-0.004 0-0.009 0-0.013 0h-19.439c-0.958 0-1.766-0.684-1.885-1.595l-1.691-12.956z")
                                 path(d="M29.676 12.643l-1.691 12.957c-0.119 0.911-0.927 1.594-1.884 1.594h-19.442c-0.004 0-0.009 0-0.013 0-0.425 0-0.785-0.281-0.903-0.668l-0.002-0.007c-0.019-0.070-0.031-0.15-0.031-0.232 0-0.341 0.191-0.638 0.472-0.788l0.005-0.002 23.487-12.853z")
                                 path(d="M15.413 8.369l10.394 15.921c0.378 0.579 0.407 1.317 0.076 1.924-0.328 0.591-0.948 0.985-1.66 0.985 0 0-0.001 0-0.001 0h-17.617c-0.694 0-1.331-0.378-1.661-0.985-0.144-0.26-0.229-0.569-0.229-0.899 0-0.382 0.114-0.736 0.31-1.033l-0.004 0.007 10.394-15.921z")
                                 path(d="M15.396 8.403l11.659 15.921c0.401 0.579 0.432 1.317 0.081 1.924-0.361 0.594-1.005 0.985-1.741 0.985-0.008 0-0.017 0-0.025 0h-9.344l-0.63-18.83z")
                                 path(d="M13.868 6.478c0 0.946 0.767 1.712 1.712 1.712s1.712-0.767 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0zM28.577 10.818c0 0.945 0.766 1.712 1.712 1.712s1.712-0.766 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0zM0 10.822c0 0.945 0.766 1.712 1.712 1.712s1.712-0.766 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0z")
-                        span(class="pricing__badge") 8GB cloud
+                        span(class="pricing__badge") 8 GB cloud
                     div(class="pricing__storage-summary pricing__storage-summary--official")
-                        | Includes 8GB of official cloud storage
+                        | Includes 8 GB of cloud storage
                         br
-                        | Ready to use out of the box
+                        | No storage setup needed
                     div(class="pricing__price")
                         span(class="pricing__amount") $148
                         span(class="pricing__period") Lifetime
@@ -93,34 +96,37 @@ block content
                     ul(class="pricing__features")
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span PRO Features
+                            span S3 and WebDAV connectors included
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Cloud assets hosting
+                            span Attachment hosting
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
                             span Cloud Inbox
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Includes 8GB official cloud storage
+                            span Includes 8 GB official cloud storage
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Official data sync and backup
+                            span Sync and backup with SiYuan Cloud
         div(class="faq")
             div(class="faq__inner")
                 h2(class="faq__title") FAQ
+                div(class="item")
+                    h3 Does AI cost extra?
+                    p AI editing and agents require a configured model. External providers receive your prompt and relevant note content. They may charge for usage separately from your sync and backup plan.
                 div(class="item")
                     h3 Are refunds available after subscribing?
                     p Refunds are <b>not available</b> after subscribing.
                     p If you are considering subscribing, please enable the trial subscription in SiYuan Desktop - Settings - Account first. Consider paying for a subscription only if you are satisfied. <b>Please avoid impulsive purchases</b>.
                 div(class="item")
-                    h3 Why is the official sync storage limited to 8GB? Are there plans to expand it in the future, such as increasing it to hundreds of GB like other cloud note services?
-                    p The official sync service of SiYuan has higher traffic costs than cloud note services. Providing 8GB of cloud storage for each user is the current limit we can afford.
-                    p If you need more cloud storage, you can use the third-party S3 data sync and backup integration. It is included in the annual subscription or can be purchased separately as part of PRO Features. You must purchase or set up the third-party storage service yourself.
+                    h3 What if I need more than 8 GB?
+                    p The official sync service of SiYuan has higher traffic costs than cloud note services. Providing 8 GB of cloud storage for each user is the current limit we can afford.
+                    p If you need more cloud storage, you can use the third-party S3 data sync and backup integration. The S3 connector is included with SiYuan Cloud and is also available with the one-time purchase. You must purchase or set up the third-party storage service yourself.
                 div(class="item")
-                    h3 How is the renewal price calculated after a subscription interruption?
+                    h3 How is the renewal price calculated for an annual subscription?
                     p The renewal price remains fixed at the price of your first subscription for life. If your subscription is interrupted and you resubscribe later, the price will still be based on that initial subscription.
                 div(class="item")
                     h3 What is the difference between official and third-party data sync?
-                    p The annual subscription includes 8GB of official cloud storage. Official data sync and backup require no separate storage purchase or setup and are ready to use out of the box.
-                    p Both PRO Features and the annual subscription provide third-party S3 and WebDAV data sync and backup integrations, but no third-party storage service is included. You must purchase or set up and configure the corresponding service yourself. Nutstore is not supported for WebDAV.
+                    p SiYuan Cloud includes 8 GB of official cloud storage. Official data sync and backup require no separate storage purchase or setup and are ready to use out of the box.
+                    p Both paid plans provide third-party S3 and WebDAV data sync and backup integrations, but no third-party storage service is included. You must purchase or set up and configure the corresponding service yourself. Nutstore is not supported for WebDAV.

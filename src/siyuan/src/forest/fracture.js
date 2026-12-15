@@ -13,7 +13,7 @@ export function fracture(batch, offset, center, axis, n, radius, kind) {
     const core = center.clone().addScaledVector(axis, -depth * radius);
     const grain = -2 - rand();
     const add = (p, normal, u, v, tint, shade) => batch.vertex(p, normal, u, v, tint, shade, grain, 0, kind);
-    const middle = add(core, axis, 0, 0, 0x865634, 0.77);
+    const middle = add(core, axis, 0, 0, 0x524536, 0.72);
     const spokes = [];
     for (let j = 0; j < n; j++) {
         const a = (j * tau) / n;
@@ -30,8 +30,9 @@ export function fracture(batch, offset, center, axis, n, radius, kind) {
         );
         const tooth = rand() ** 5;
         const step =
-            0.25 * Math.sin(a + phase) + 0.15 * Math.cos(5 * a + turn) + 0.32 * (rand() - 0.5) + 0.5 * tooth;
-        const moss = up > 0 && up + 0.36 * Math.cos(4 * a + phase) + rand() * 0.45 > 0.85;
+            0.25 * Math.sin(a + phase) + 0.15 * Math.cos(5 * a + turn) + 0.32 * (rand() - 0.5) + 0.29 * tooth;
+        // 朝上的潮湿树皮与贴地一侧都有苔藓，侵入断面的深浅沿外缘变化。
+        const moss = 0.56 * up + 0.77 * wet + 0.23 * Math.cos(4 * a + phase) + 0.24 * rand();
         const streak = (0.77 + 0.33 * rand()) * (1 - 0.32 * wet);
         const row = [];
         for (const ring of rings) {
@@ -47,7 +48,8 @@ export function fracture(batch, offset, center, axis, n, radius, kind) {
                 if (j === 0) p.toArray(batch.xyz, (offset + n) * 3);
             }
             const bark = ring > 0.89;
-            const tint = moss && bark ? 0x788339 : rim ? 0x493422 : bark ? 0x805634 : 0xc6976c;
+            const overgrown = r > 1.12 - 0.54 * moss;
+            const tint = overgrown ? 0x596135 : rim ? 0x413a2c : bark ? 0x655744 : 0x978771;
             row.push({p, u: x * r, v: y * r, tint, shade: streak * (0.46 + 0.54 * fiber), ridge});
         }
         spokes.push(row);
@@ -78,10 +80,10 @@ export function fracture(batch, offset, center, axis, n, radius, kind) {
                 c = next[i - 1];
             batch.quad(a.id, b.id, c.id, next[i].id);
             if (i < 2 || i > 5 || rand() > 0.18 + 0.14 * b.ridge) continue;
-            const tip = b.p.clone().lerp(a.p, 0.3).addScaledVector(axis, radius * (0.17 + 0.46 * rand()));
-            tip.addScaledVector(slope.subVectors(b.p, center).normalize(), radius * (rand() * 0.52 - 0.17));
-            const k = add(tip, axis, b.u, b.v, 0xf8cd96, 0.83 + rand() * 0.24);
-            const root = add(a.p, axis, a.u, a.v, 0x966641, a.shade);
+            const tip = b.p.clone().lerp(a.p, 0.3).addScaledVector(axis, radius * (0.07 + 0.22 * rand()));
+            tip.addScaledVector(slope.subVectors(b.p, center).normalize(), radius * (rand() * 0.28 - 0.09));
+            const k = add(tip, axis, b.u, b.v, 0xa0937e, 0.76 + rand() * 0.21);
+            const root = add(a.p, axis, a.u, a.v, 0x574b3a, a.shade);
             batch.indices.push(root, b.id, k, b.id, c.id, k, c.id, root, k);
         }
     }

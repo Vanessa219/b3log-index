@@ -239,9 +239,13 @@ const fragmentShader = (canopy) => `
                     vec3 rot=texture2D(grain,coords*1.45+variant).rgb;
                     float fiber=smoothstep(.19,.8,length(coords)+.35*(rot.r-.5));
                     vec3 rings=endgrain(coords,variant+2.);
-                    color*=mix(vec3(.98),rings,.55*fiber)*(.7+.57*rot.g);
-                    cavity=.67+.32*fiber;
-                    wet=.08*(1.-fiber);
+                    // 雨水沿裂隙浸入，苔痕沿树皮蔓延。复用木纹和林地的噪声采样。
+                    float damp=1.-smoothstep(.23,.68,.61*rot.g+.39*pattern.r+.24*n.y);
+                    float moss=smoothstep(.66,.94,length(coords)+.58*(rot.b-.5)+.14*n.y);
+                    color*=mix(vec3(.93),rings,.42*fiber)*(.77+.39*rot.g-.21*damp);
+                    color=mix(color,vec3(.214,.253,.115)*(.48+.82*rot.r),.73*moss);
+                    cavity=.58+.39*fiber-.13*damp;
+                    wet=.025+.12*damp;
                 }else{
                     vec3 stain=texture2D(grain,coords*.63+variant).rgb;
                     float rim=smoothstep(.58,1.,length(coords)+.3*(stain.g-.5));

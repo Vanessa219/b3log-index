@@ -4,6 +4,7 @@
   "packageManager": "pnpm@11.22.0",
   "scripts": {
     "test": "node --test tests/seo.test.js tests/forest.test.mjs",
+    "build:graph": "node build-graph.cjs",
     "build:forest": "webpack --mode production --config webpack.forest.js",
     "build": "pnpm run build:forest && webpack --mode production",
     "dev": "webpack --mode development"

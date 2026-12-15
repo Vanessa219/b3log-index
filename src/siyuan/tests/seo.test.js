@@ -243,6 +243,18 @@ test("both homepages link to each feature and include local previews and illustr
     }
 });
 
+test("the forest keeps its short chapter captions with a compact approach to the slogan", () => {
+    const {html} = documents.get(siteRoot);
+    const captions = Array.from(html.matchAll(/<section class="forest-chapter"[^>]*>\s*<h2>([^<]+)<\/h2>/g), m => m[1]);
+    assert.deepEqual(captions, [
+        "从一个想法，走到另一个", "记下此刻的灵感", "收起细节，脉络渐清",
+        "重读旧笔记，遇见新想法", "把记忆留在自己手里",
+    ]);
+    const css = fs.readFileSync(path.join(root, "static/forest.css"), "utf8");
+    const spacers = Array.from(css.matchAll(/\.forest-approach\s*\{\s*height:\s*([\d.]+)svh/g), m => Number(m[1]));
+    assert.ok(spacers.length && spacers.every(height => height < 50));
+});
+
 test("the forest is confined to the homepages and adds no empty sections without WebGL", () => {
     for (const [url, {html}] of documents) {
         const home = url === siteRoot || url === siteRoot + "en/";
@@ -281,6 +293,7 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
         for (const reason of ["unavailable", "software", "reduced", "chosen", "blocked storage"]) {
             let play, contexts = 0, released = 0, stored = reason === "chosen" ? "1" : null;
             const scripts = [];
+            const chapters = [{hidden: true}, {hidden: true}];
             const button = {
                 hidden: true, dataset: {play: "Play"}, classList: {add() {}}, parentElement: {style: {}},
                 setAttribute() {}, addEventListener(event, fn) { if (event === "click") play = fn; },
@@ -312,10 +325,15 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                     body: {classList: {add() {}}},
                     getElementById: () => ({sheet: {}, href: siteRoot + "static/forest.css"}),
                     querySelector: (s) => s === ".forest-motion" ? button : canvas,
+                    querySelectorAll(selector) {
+                        assert.equal(selector, ".forest-approach, .forest-chapter");
+                        return chapters;
+                    },
                     createElement: () => ({remove() {}}),
                     head: {appendChild: (s) => scripts.push(s)},
                 },
             });
+            assert.ok(chapters.every(el => el.hidden === (reason !== "blocked storage")));
             if (reason === "unavailable" || reason === "software") {
                 assert.equal(released, reason === "software" ? 1 : 0);
                 assert.equal(contexts, 1);
@@ -329,10 +347,12 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                 play();
             }
             assert.equal(scripts.length, 1);
+            assert.ok(chapters.every(el => !el.hidden), "layout is ready before the bundle arrives");
             let stop;
             window.SiYuanForest = {start(context, fallback) { stop = fallback; }};
             scripts[0].onload();
             stop(true);
+            assert.ok(chapters.every(el => el.hidden));
             assert.equal(stored, "1");
             assert.equal(released, 1);
             assert.equal(button.hidden, false);
@@ -448,15 +468,13 @@ test("the feature bar appears at the first section and clears the last section i
     }
 });
 
-test("the homepage preview includes the graph for each color scheme", () => {
+test("the homepage uses the SiYuan graph engine and a separate layout worker", () => {
     const assets = path.join(root, "static");
     const html = fs.readFileSync(path.join(assets, "feature0.html"), "utf8");
-    const graph = tags(html, "img").find(({class: name}) => name === "graph-image");
-    const dark = tags(html, "source").find(({media}) => media === "(prefers-color-scheme: dark)");
-    assert.ok(graph?.src && dark?.srcset);
-    assert.notEqual(graph.src, dark.srcset);
-    for (const image of [graph.src, dark.srcset]) {
-        assert.ok(fs.existsSync(path.resolve(assets, image)), image);
+    assert.doesNotMatch(html, /graph-image|feature0-graph.*png/);
+    assert.match(html, /src="\.\/feature0-graph\.js\?v=\d+"/);
+    for (const name of ["siyuan-graph.js", "siyuan-graph-worker.js"]) {
+        assert.match(fs.readFileSync(path.join(assets, name), "utf8"), /SiYuan GraphEngine/);
     }
 });
 
@@ -467,37 +485,113 @@ test("sitemap lists exactly the canonical pages", () => {
     assert.deepEqual(urls.sort(), Array.from(documents.keys()).sort());
 });
 
-test("the desktop and phone preview use the selected language and matching guide links", () => {
+test("the bilingual preview keeps tasks in sync and shows the agent conversation in the dock", () => {
     const html = fs.readFileSync(path.join(root, "static/feature0.html"), "utf8");
     const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), m => m[1]);
     for (const lang of ["zh", "en"]) {
         const nodes = new Map();
+        const listeners = {};
         const document = {
             documentElement: {lang: "en", dataset: {}, toggleAttribute() {}},
             querySelectorAll: () => [],
-            addEventListener() {},
+            addEventListener(name, listener) { listeners[name] = listener; },
             getElementById(id) {
                 if (!nodes.has(id)) nodes.set(id, {
-                    addEventListener() {}, querySelectorAll: () => [], querySelector() { return this; },
+                    dataset: {}, focus() {}, setAttribute(name, value) { this[name] = value; },
                     classList: {toggle() {}, add() {}, remove() {}},
                 });
                 return nodes.get(id);
             },
         };
-        const context = {document, window: {}, URLSearchParams, location: {search: "?platform=macos&lang=" + lang},
+        const collapsedLeft = {matches: false, addEventListener(name, fn) { this[name] = fn; }};
+        document.getElementById("agentPanel").hidden = true;
+        const context = {document, matchMedia: () => collapsedLeft, window: {addEventListener(name, fn) { listeners[name] = fn; }}, URLSearchParams, location: {search: "?platform=macos&lang=" + lang},
             requestAnimationFrame() {}};
         for (const script of scripts) vm.runInNewContext(script, context);
         const zh = lang === "zh";
         assert.equal(document.documentElement.lang, zh ? "zh-Hans" : "en");
         assert.equal(document.documentElement.dataset.platform, "macos");
-        assert.equal(nodes.get("phoneTitle").textContent, zh ? "请从这里开始" : "Please Start Here");
-        for (const id of ["documentContent", "phoneDocument"]) {
-            const content = nodes.get(id).innerHTML;
-            assert.ok(content.includes(zh ? "快速开始" : "Quick Start"));
-            assert.ok(content.includes(zh ? "siyuan://blocks/20200813004931-q4cu8na" : "siyuan://blocks/20200924101106-19z4kaa"));
-            assert.ok(content.includes(siteRoot + (zh ? "" : "en/") + "pricing.html"));
-            assert.doesNotMatch(content, /undefined/);
+        const click = dataset => listeners.click({target: {closest: () => ({dataset, closest: () => null})}});
+        const pressed = id => nodes.get(id + "Toggle")["aria-pressed"] === "true";
+        const activePanels = () => ["documents", "outline", "graph", "backlinks"].filter(pressed);
+        assert.deepEqual(activePanels(), ["documents", "outline", "graph", "backlinks"]);
+        collapsedLeft.matches = true;
+        collapsedLeft.change();
+        assert.deepEqual(activePanels(), ["graph", "backlinks"]);
+        collapsedLeft.matches = false;
+        collapsedLeft.change();
+        click({dock: "graph"});
+        assert.deepEqual(activePanels(), ["documents", "outline", "backlinks"]);
+        click({dock: "graph"});
+        assert.deepEqual(activePanels(), ["documents", "outline", "graph", "backlinks"]);
+        function check(title, ...strings) {
+            assert.equal(nodes.get("phoneTitle").textContent, title);
+            assert.equal(nodes.get("breadcrumbTitle").textContent, title);
+            for (const id of ["documentContent", "phoneDocument"]) {
+                const content = nodes.get(id).innerHTML;
+                for (const text of strings) assert.ok(content.includes(text), text);
+                assert.doesNotMatch(content, /undefined|Please Start Here|请从这里开始/);
+            }
         }
+        const decision = zh ? "周六共读《海底两万里》前两章" : "Read Chapters 1 and 2 together on Saturday";
+        const report = zh ? "读书会周报" : "Club update";
+        const tree = nodes.get("documentTree").innerHTML;
+        assert.ok(tree.includes(zh ? "海洋读书会" : "Ocean reading club"));
+        assert.ok(nodes.get("documentContent").innerHTML.includes(zh ? "海底两万里" : "Twenty Thousand Leagues Under the Sea"));
+        assert.equal((tree.match(/<details open>/g) || []).length, 3);
+        const entries = Array.from(tree.matchAll(/data-page="(\w+)"/g), match => match[1]);
+        assert.equal(new Set(entries).size, 10);
+        assert.ok(!entries.includes("agent"));
+        const icons = new Set();
+        for (const page of entries) {
+            click({page});
+            const title = nodes.get("phoneTitle").textContent;
+            assert.ok(title && tree.includes(title));
+            const icon = nodes.get("breadcrumbIcon").textContent;
+            assert.ok(icon && tree.includes(icon));
+            assert.equal(nodes.get("phoneIcon").textContent, icon);
+            assert.ok(nodes.get("documentTabs").innerHTML.includes(icon));
+            assert.ok(nodes.get("outlineList").innerHTML.includes(icon));
+            icons.add(icon);
+            check(title, "<section>");
+            assert.equal((nodes.get("documentTabs").innerHTML.match(/class="tab-button"/g) || []).length, ["plan", "meeting", "report"].includes(page) ? 3 : 4);
+        }
+        assert.equal(icons.size, entries.length);
+        click({page: "plan"});
+        check(zh ? "本周共读计划" : "Reading plan", decision, 'data-page="meeting"', "<table>", 'data-page="passages"',
+            'data-page="invite"', 'data-page="outline"', zh ? "共读结束后" : "After the session");
+        assert.ok(nodes.get("contextContent").innerHTML.includes('data-page="invite"'));
+        click({page: "outline"});
+        check(zh ? "讨论提纲" : "Discussion outline", 'data-page="plan"');
+        click({page: "plan"});
+        click({page: "meeting"});
+        check(zh ? "共读会议记录" : "Book club minutes", decision, 'data-page="plan"', 'data-page="report"');
+        assert.equal(nodes.get("backlinkCount").textContent, 2);
+        click({page: "plan"});
+        for (const name of ["documentContent", "phoneDocument"]) {
+            const content = nodes.get(name).innerHTML;
+            assert.equal((content.match(/role="checkbox"/g) || []).length, 4);
+            assert.equal((content.match(/aria-checked="true"/g) || []).length, 2);
+            assert.doesNotMatch(content, /data-apply|data-dock|data-page="agent"|☑|□/);
+        }
+        click({task: "2"});
+        click({page: "meeting"});
+        click({page: "plan"});
+        check(zh ? "本周共读计划" : "Reading plan", 'aria-checked="true" data-task="2"');
+        listeners.message({source: context.window.parent, data: "show-weekly-update"});
+        assert.equal(nodes.get("agentPanel").hidden, false);
+        assert.ok(pressed("agent"));
+        assert.deepEqual(activePanels(), ["documents", "outline"]);
+        const chat = nodes.get("agentMessages").innerHTML;
+        for (const text of [decision, 'data-page="meeting"', 'data-page="plan"', zh ? "待确认" : "Open"]) {
+            assert.ok(chat.includes(text));
+        }
+        click({page: "report"});
+        check(report, decision, 'data-page="plan"');
+        click({dock: "agent"});
+        assert.equal(nodes.get("agentPanel").hidden, true);
+        assert.ok(!pressed("agent"));
+        assert.deepEqual(activePanels(), ["documents", "outline", "graph", "backlinks"]);
     }
 });
 
