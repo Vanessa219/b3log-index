@@ -1822,10 +1822,6 @@ html:has(.shot-preview[open]) {
     border: none;
 }
 
-.subpage .header {
-    padding-top: 20px;
-}
-
 /* 页头和浮动导航使用同一道向下消散的林荫。 */
 .in-forest .header,
 .in-forest .navigation::before,
