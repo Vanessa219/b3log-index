@@ -47,7 +47,12 @@ export const skyGLSL = `
     vec3 skyColor(vec3 dir) {
         float h=max(0.,dir.y);
         float cosine=max(0.,dot(dir,light));
-        vec3 sky=mix(vec3(.922,.95,.977),vec3(.341,.587,.798),sqrt(h));
+        // 日间在山脊上方逐渐加深天蓝色，近地平线仍留有薄雾。夜间沿用月光下的渐变。
+        float elevation=sqrt(h);
+        float blue=elevation*(1.+.3*smoothstep(.08,.5,h)*(1.-h));
+        vec3 day=mix(vec3(.854,.932,.992),vec3(.075,.417,.826),blue);
+        vec3 dusk=mix(vec3(.922,.95,.977),vec3(.341,.587,.798),elevation);
+        vec3 sky=mix(day,dusk,night);
         float wisps=cloudCover(dir,h);
         sky=mix(sky,vec3(.987,.985,.963),wisps*.71);
 
@@ -59,7 +64,8 @@ export const skyGLSL = `
         vec3 c=mix(sky,moon,night);
         // 镜像相机低于水面，岸线附近的双线性过滤可能越过山脚。掠水的背面射线保留岸边的散射色。
         if(cameraPosition.y<0.)c=mix(mix(vec3(.184,.261,.284),vec3(.056,.092,.132),night),c,smoothstep(.028,.083,dir.y));
-        c+=mix(vec3(1.,.84,.63),vec3(.457,.65,1.),night)*(.145*pow(cosine,16.)+.56*exp(-d*23.));
+        float halo=mix(.105,.145,night)*pow(cosine,mix(28.,16.,night));
+        c+=mix(vec3(1.,.84,.63),vec3(.457,.65,1.),night)*(halo+.56*exp(-d*23.));
         c+=1.-smoothstep(.005,.009,d*mix(1.,1.33,night));
         return min(c,vec3(1.));
     }
