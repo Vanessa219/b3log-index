@@ -19,22 +19,27 @@ mixin forestChapter(index)
 mixin forestScene()
     div.forest-chapter(hidden data-chapter="5" aria-hidden="true")
     canvas.forest-scene(hidden aria-hidden="true")
-    button.forest-motion(hidden type="button" data-pause=forestEnglish ? "Pause background animation" : "暂停背景动画" data-play=forestEnglish ? "Play background animation" : "播放背景动画")
-        svg(width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true")
-            path.forest-pause(d="M5 4h3v12H5zm7 0h3v12h-3z")
-            path.forest-play(d="M5 3l12 7-12 7z")
+    span.forest-controls
+        button.forest-motion(hidden type="button" data-pause=forestEnglish ? "Pause background animation" : "暂停背景动画" data-play=forestEnglish ? "Play background animation" : "播放背景动画")
+            svg(width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true")
+                path.forest-pause(d="M5 4h3v12H5zm7 0h3v12h-3z")
+                path.forest-play(d="M5 3l12 7-12 7z")
+        div.forest-hint(hidden)
+            span(role="status")= forestEnglish ? "Animation running slowly?" : "动画有些卡顿？"
+            button(type="button" data-still)= forestEnglish ? "Switch to a static background" : "切换到静态背景"
+            button(type="button" data-dismiss aria-label=forestEnglish ? "Keep playing" : "继续播放") ×
     script.
         (() => {
             const style = document.getElementById("forestStyle");
             if (!style.sheet) return;
             document.body.classList.add("in-forest");
             const button = document.querySelector(".forest-motion");
-            const key = "siyuan.forest.static";
+            const key = "siyuan.forest.preferStatic";
             function offerPlay() {
                 button.classList.add("is-still");
                 button.title = button.dataset.play;
                 button.setAttribute("aria-label", button.title);
-                button.style.transform = "";
+                button.parentElement.style.transform = "";
                 button.hidden = false;
                 button.addEventListener("click", () => load(true), {once: true});
             }
@@ -52,8 +57,8 @@ mixin forestScene()
                     gl.getExtension("WEBGL_lose_context")?.loseContext();
                     return;
                 }
-                function fallback(slow) {
-                    if (slow) {
+                function fallback(preferStatic) {
+                    if (preferStatic) {
                         try { sessionStorage.setItem(key, "1"); } catch {}
                     }
                     // 主动释放后的 WebGL 上下文无法复用，手动重试使用新画布。
@@ -70,7 +75,7 @@ mixin forestScene()
                 if (window.SiYuanForest) return start();
                 const script = document.createElement("script");
                 script.fetchPriority = "low";
-                script.src = new URL("forest.js?v=5", style.href);
+                script.src = new URL("forest.js?v=6", style.href);
                 script.onload = () => {
                     script.remove();
                     if (window.SiYuanForest && !gl.isContextLost()) start();
@@ -87,9 +92,9 @@ mixin forestScene()
                     document.addEventListener("visibilitychange", initialize, {once: true});
                     return;
                 }
-                let slow = false;
-                try { slow = sessionStorage.getItem(key) === "1"; } catch {}
-                if (slow || matchMedia("(prefers-reduced-motion: reduce)").matches) offerPlay();
+                let preferStatic = false;
+                try { preferStatic = sessionStorage.getItem(key) === "1"; } catch {}
+                if (preferStatic || matchMedia("(prefers-reduced-motion: reduce)").matches) offerPlay();
                 else load(false);
             }
             initialize();

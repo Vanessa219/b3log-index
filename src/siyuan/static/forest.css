@@ -223,11 +223,48 @@
         0 1px 3px #091813ad,
         0 2px 15px #071d16a6;
 }
-.in-forest .forest-motion {
+.in-forest .forest-controls {
     position: fixed;
     z-index: 3;
     right: max(12px, 2vw);
     bottom: 22px;
+}
+.forest-hint:not([hidden]) {
+    position: absolute;
+    right: calc(100% + 10px);
+    bottom: 0;
+    width: max-content;
+    max-width: calc(100vw - 88px);
+    box-sizing: border-box;
+    padding: 10px 40px 8px 16px;
+    border-radius: 14px;
+    color: var(--text);
+    background: rgb(var(--mist) / 0.97);
+    box-shadow: 0 2px 16px #061e2636;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.forest-hint button {
+    display: block;
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 4px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.forest-hint [data-dismiss] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    text-decoration: none;
+}
+.in-forest .forest-motion {
     color: var(--text);
     background: rgb(var(--mist) / 0.86);
     border-radius: 50%;
@@ -286,7 +323,7 @@
             transparent
         );
     }
-    .in-forest .forest-motion {
+    .in-forest .forest-controls {
         right: clamp(0px, 10vw - 44px, 7px);
         bottom: 8px;
     }

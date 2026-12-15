@@ -83,7 +83,7 @@ test("forest measures warm frames, reduces resolution and effects, then recovers
     assert.equal(budget.scale, 1);
 });
 
-test("only sustained slow frames disable the scene, even on very slow devices", () => {
+test("only sustained slow frames suggest a still image once, even on very slow devices", () => {
     for (const ms of [50, 250]) {
         const budget = frameBudget();
         const frames = 500 / Math.min(ms, 125);
@@ -91,10 +91,12 @@ test("only sustained slow frames disable the scene, even on very slow devices", 
         budget.reset();
         budget.sample(10000);
         for (let i = 0; i < 2 + 3 * frames - 1; i++) assert.equal(budget.sample(ms), undefined);
-        assert.equal(budget.sample(ms), "stop");
+        assert.equal(budget.sample(ms), "suggest");
+        budget.reset();
+        for (let i = 0; i < 60; i++) assert.notEqual(budget.sample(ms), "suggest");
     }
     const budget = frameBudget();
-    for (let i = 0; i < 100; i++) assert.notEqual(budget.sample(i === 10 ? 1200 : 16), "stop");
+    for (let i = 0; i < 100; i++) assert.notEqual(budget.sample(i === 10 ? 1200 : 16), "suggest");
 });
 
 test("the entire gull flock clears the far slope and treetops on every turn", () => {

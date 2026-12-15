@@ -273,16 +273,16 @@ test("the forest is confined to the homepages and adds no empty sections without
     }
 });
 
-test("static homepages avoid the 3D bundle and allow an explicit retry after a slow session", () => {
+test("static homepages avoid the 3D bundle and allow an explicit retry after choosing a still image", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (m) => m[1]);
         const loader = scripts.find((s) => s.includes("failIfMajorPerformanceCaveat"));
-        for (const reason of ["unavailable", "software", "reduced", "slow", "blocked storage"]) {
-            let play, contexts = 0, released = 0, stored = reason === "slow" ? "1" : null;
+        for (const reason of ["unavailable", "software", "reduced", "chosen", "blocked storage"]) {
+            let play, contexts = 0, released = 0, stored = reason === "chosen" ? "1" : null;
             const scripts = [];
             const button = {
-                hidden: true, dataset: {play: "Play"}, classList: {add() {}}, style: {},
+                hidden: true, dataset: {play: "Play"}, classList: {add() {}}, parentElement: {style: {}},
                 setAttribute() {}, addEventListener(event, fn) { if (event === "click") play = fn; },
             };
             const gl = {
@@ -303,7 +303,7 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after a s
             vm.runInNewContext(loader, {
                 window, URL,
                 sessionStorage: {
-                    getItem() { if (reason === "blocked storage") throw new Error(); return stored; },
+                    getItem(key) { assert.equal(key, "siyuan.forest.preferStatic"); if (reason === "blocked storage") throw new Error(); return stored; },
                     setItem(key, value) { stored = value; },
                     removeItem() { stored = null; },
                 },

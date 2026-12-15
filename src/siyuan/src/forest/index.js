@@ -29,11 +29,11 @@ export async function start(context, fallback) {
     const controller = new AbortController();
     const {signal} = controller;
     let renderer;
-    function stop(slow = false) {
+    function stop(preferStatic = false) {
         if (signal.aborted) return;
         controller.abort();
         renderer?.dispose();
-        fallback(slow);
+        fallback(preferStatic);
     }
     context.canvas.addEventListener("webglcontextlost", () => stop(), {signal});
     reduced.addEventListener("change", () => {
@@ -130,7 +130,7 @@ async function run(renderer, signal, stop) {
         }
         // 系统要求减少动态效果时，每一章保留一个静止视角。用户仍可显式开启动画。
         if (!active && reduced.matches) goal = goal < 0.5 ? (y < entry * 0.53 ? -1.12 : -0.64) : Math.round(goal);
-        motion.style.transform = "translateY(" + Math.min(0, footerEdge - y) + "px)";
+        motion.parentElement.style.transform = "translateY(" + Math.min(0, footerEdge - y) + "px)";
         if (!active) path = goal;
         request();
     }
@@ -158,7 +158,21 @@ async function run(renderer, signal, stop) {
         lastTime = 0;
         request();
     }
+    const hint = document.querySelector(".forest-hint");
+    function dismissHint() {
+        if (hint.contains(document.activeElement)) motion.focus({preventScroll: true});
+        hint.hidden = true;
+    }
+    hint.querySelector("[data-dismiss]").addEventListener("click", dismissHint, {signal});
+    hint.querySelector("[data-still]").addEventListener("click", () => {
+        stop(true);
+        motion.focus({preventScroll: true});
+    }, {signal});
+    hint.addEventListener("keydown", event => {
+        if (event.key === "Escape") dismissHint();
+    }, {signal});
     function setMotion(enabled) {
+        dismissHint();
         active = enabled;
         motion.classList.toggle("is-still", !active);
         motion.title = active ? motion.dataset.pause : motion.dataset.play;
@@ -181,12 +195,12 @@ async function run(renderer, signal, stop) {
         }
     }
     function render(now) {
-        // 在静态背景后试绘真实场景，确认流畅后才插入漫游段落。
+        // 在静态背景后试绘真实场景，采样结束后才插入漫游段落。
         if (measureNextFrame) {
             const result = budget.sample(now - lastTime);
             measureNextFrame = false;
-            if (result === "stop") return stop(true);
-            if (probing && result === "ready") {
+            if (result === "suggest") hint.hidden = false;
+            if (probing && result) {
                 probing = false;
                 showScene(true);
                 measure();
@@ -294,6 +308,7 @@ async function run(renderer, signal, stop) {
     signal.addEventListener("abort", () => {
         cancelAnimationFrame(pending);
         layout.disconnect();
+        hint.hidden = true;
         if (!probing) showScene(false);
     }, {once: true});
     layout.observe(document.body);

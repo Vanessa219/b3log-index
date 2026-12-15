@@ -1,5 +1,6 @@
 // 只统计实际绘制后紧接着的一次刷新，排除主动限帧、后台停顿和首帧编译。
 export function frameBudget() {
+    let suggested = false;
     let warmup = 3, elapsed = 0, frames = 0, slow = 0, fast = 0;
     let level = 0;
     return {
@@ -32,7 +33,10 @@ export function frameBudget() {
                 level--;
                 fast = 0;
             }
-            if (slow >= 3) return "stop";
+            if (slow >= 3 && !suggested) {
+                suggested = true;
+                return "suggest";
+            }
             if (!slow) return "ready";
         },
     };
