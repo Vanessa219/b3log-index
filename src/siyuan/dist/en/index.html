@@ -139,7 +139,7 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
         if (window.SiYuanForest) return start();
         const script = document.createElement("script");
         script.fetchPriority = "low";
-        script.src = new URL("forest.js?v=11", style.href);
+        script.src = new URL("forest.js?v=12", style.href);
         script.onload = () => {
             script.remove();
             if (window.SiYuanForest && !gl.isContextLost()) start();
@@ -193,7 +193,7 @@ indexScript.onerror = () => {
 document.body.appendChild(indexScript);
 if (document.body.classList.contains("in-forest") && window.AudioContext) {
     const soundScript = document.createElement("script");
-    soundScript.src = assetRoot + "ambient.js?v=4";
+    soundScript.src = assetRoot + "ambient.js?v=5";
     soundScript.fetchPriority = "low";
     document.body.appendChild(soundScript);
 }</script></body></html>

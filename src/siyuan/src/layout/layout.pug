@@ -139,7 +139,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 document.body.appendChild(indexScript);
                 if (document.body.classList.contains("in-forest") && window.AudioContext) {
                     const soundScript = document.createElement("script");
-                    soundScript.src = assetRoot + "ambient.js?v=4";
+                    soundScript.src = assetRoot + "ambient.js?v=5";
                     soundScript.fetchPriority = "low";
                     document.body.appendChild(soundScript);
                 }

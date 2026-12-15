@@ -193,9 +193,23 @@
             ]);
         }
 
+        // 过桥后的猴子声音更高，先短促上扬，再拖着尾音回落。
+        function hillChatter(time) {
+            const scale = random(1.04, 1.08);
+            syllable(time, -0.32, 0.082, 0.115, scale, [
+                [410, 0, 640, 1460], [553, 0.84, 720, 1610], [652, 1, 795, 1540],
+                [624, 0.69, 735, 1410], [498, 0, 590, 1280],
+            ]);
+            syllable(time + 0.155, -0.45, 0.088, 0.255, scale, [
+                [445, 0, 710, 1450], [584, 0.76, 890, 1700], [729, 1, 1070, 1960],
+                [813, 0.91, 1190, 2030], [762, 0.82, 1060, 1880], [653, 0.73, 860, 1600],
+                [558, 0.54, 705, 1370], [504, 0.24, 640, 1200], [415, 0, 550, 1080],
+            ]);
+        }
+
         let nextCall = 0, nextOwl = 0, nextAnimal = 0;
         let night, nearby, responded;
-        const nextVisit = {kitten: 0, monkey: 0};
+        const nextVisit = {kitten: 0, monkey: 0, hillMonkey: 0};
         function update({woods = 0, stream = 0, lake = 0, animal} = {}) {
             const t = ctx.currentTime;
             if (night !== dark.matches) {
@@ -220,6 +234,7 @@
                 if (t >= nextAnimal && t >= nextVisit[animal]) {
                     if (animal === "kitten") meow(t + 0.04);
                     else if (animal === "monkey") chatter(t + 0.04);
+                    else if (animal === "hillMonkey") hillChatter(t + 0.04);
                     nextAnimal = t + 1.2;
                     nextVisit[animal] = t + (animal === "kitten" ? 12 : 3);
                     nextCall = Math.max(nextCall, t + 1.55);

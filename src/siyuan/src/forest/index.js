@@ -30,12 +30,17 @@ let viewerZ = clearing;
 let monkeySwinging = false;
 export function surroundings() {
     const toCats = viewerZ - boulder.z;
+    // 两只猴子的树枝分处木桥两侧，只有正在摆动的那只会回应。
+    let animal = null;
+    if (!dark.matches) {
+        if (monkeySwinging) animal = viewerZ > bridge ? "monkey" : "hillMonkey";
+        else if (toCats > 0.35 && toCats < 5.1) animal = "kitten";
+    }
     return {
         stream: 1 - smoothstep(Math.abs(viewerZ - bridge), 1, 12),
         lake: smoothstep(-viewerZ, 54, 64),
         woods: 1 - smoothstep(viewerZ, 10, clearing),
-        // 猴子离开树枝后不会随回滚重现。小猫只在走近右侧岩石时回应。
-        animal: dark.matches ? null : monkeySwinging ? "monkey" : toCats > 0.35 && toCats < 5.1 ? "kitten" : null,
+        animal,
     };
 }
 
