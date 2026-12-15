@@ -304,12 +304,13 @@ test("both homepages introduce the manifesto, source code and community bazaar b
     }
 });
 
-test("hero and guide intros stay concise and keep their metadata separate", () => {
+test("intro lines omit trailing periods and hero and guide copy stays separate from metadata", () => {
     for (const {key, html} of documents.values()) {
         const intro = html.match(/<p class="(?:home|page)__intro">([\s\S]*?)<\/p>/)?.[1];
+        if (intro) assert.doesNotMatch(intro, /[。.]\s*(?:<br\s*\/?>|<\/span>|$)/, key);
         if (key.includes("features/") || key.endsWith("index")) {
             assert.ok(intro, key);
-            assert.doesNotMatch(intro, /[。.]\s*$|<span>|<br>/, key);
+            assert.doesNotMatch(intro, /<span>|<br>/, key);
             assert.notEqual(intro, tags(html, "meta").find(tag => tag.name === "description").content);
         }
     }
@@ -420,7 +421,7 @@ test("the forest is confined to the homepages and adds no empty sections without
     }
 });
 
-function loadAmbience(AudioContext, localStorage, hidden = false) {
+function loadAmbience(AudioContext, localStorage, hidden = false, forest) {
     const button = {
         hidden: true, dataset: {play: "Play", mute: "Mute", wait: "Waiting"},
         contains(node) { return node === this; },
@@ -435,12 +436,65 @@ function loadAmbience(AudioContext, localStorage, hidden = false) {
         },
         addEventListener(name, handler) { this[name] = handler; },
     };
+    let update;
+    const dark = {matches: false};
     vm.runInNewContext(fs.readFileSync(path.join(root, "static/ambient.js"), "utf8"), {
-        document, window: {}, localStorage, AudioContext, matchMedia: () => ({matches: false}),
-        setInterval: () => 1, clearInterval() {}, setTimeout: fn => fn(),
+        document, window: {SiYuanForest: forest}, localStorage, AudioContext, matchMedia: () => dark,
+        setInterval(fn) { update = fn; return 1; }, clearInterval() { update = null; }, setTimeout: fn => fn(),
     });
-    return {button, document};
+    return {button, document, dark, tick: () => update?.()};
 }
+
+test("frog calls need sound enabled and a sustained visit to the lake at night", () => {
+    let clock = 0, lake = 1;
+    const calls = [], buffers = [];
+    const frogs = [{pan: -0.18, pitch: 1, call: seconds => calls.push(seconds)}];
+    const connect = node => node;
+    class Audio {
+        state = "running";
+        sampleRate = 24000;
+        get currentTime() { return clock; }
+        createBuffer(channels, length) {
+            const samples = new Float32Array(length);
+            if (channels === 1) buffers.push(samples);
+            return {getChannelData: () => samples};
+        }
+        createGain() { return {connect, gain: {setTargetAtTime() {}, setValueAtTime() {}}}; }
+        createBufferSource() { return {connect, playbackRate: {}, start() {}}; }
+        createBiquadFilter() { return {connect, frequency: {}}; }
+        createConvolver() { return {connect}; }
+        createStereoPanner() { return {connect, pan: {}}; }
+        createPeriodicWave() {}
+        close() {}
+    }
+    const {button, dark, tick} = loadAmbience(Audio, null, false, {surroundings: () => ({lake, frogs})});
+    button.click();
+    clock = 0.6;
+    tick();
+    dark.matches = true;
+    tick();
+    lake = 0;
+    clock = 0.8;
+    tick();
+    lake = 1;
+    clock = 1.2;
+    tick();
+    assert.equal(calls.length, 0);
+    clock = 1.8;
+    dark.matches = false;
+    tick();
+    dark.matches = true;
+    tick();
+    clock = 2.4;
+    tick();
+    assert.equal(calls.length, 1);
+    assert.equal(buffers[0].length, Math.round(24000 * calls[0]));
+    assert.ok(buffers[0].every(Number.isFinite) && buffers[0].some(v => v !== 0));
+    button.click();
+    clock = 10;
+    tick();
+    assert.equal(calls.length, 1);
+});
 
 test("only the speaker button opts into nature sounds and each visit starts silent", () => {
     const stored = new Map();

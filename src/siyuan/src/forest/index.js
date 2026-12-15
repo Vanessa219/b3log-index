@@ -28,6 +28,7 @@ const {lerp, clamp, smoothstep} = MathUtils;
 // 环境声按需读取实际镜头的位置。试绘期间和切换到静态背景后都在草甸。
 let viewerZ = clearing;
 let monkeySwinging = false;
+let frogVoices;
 export function surroundings() {
     const toCats = viewerZ - boulder.z;
     // 两只猴子的树枝分处木桥两侧，只有正在摆动的那只会回应。
@@ -39,6 +40,7 @@ export function surroundings() {
     return {
         stream: 1 - smoothstep(Math.abs(viewerZ - bridge), 1, 12),
         lake: smoothstep(-viewerZ, 54, 64),
+        frogs: frogVoices,
         woods: 1 - smoothstep(viewerZ, 10, clearing),
         animal,
     };
@@ -270,7 +272,7 @@ async function run(renderer, signal, stop) {
         pathside(z);
         land(z);
         vista(z);
-        swinging = life(clock, z, arrival);
+        swinging = life.animate(clock, z, arrival);
         const shadowUpdated = shadows(z, shadowDirty || !active, shrubs, budget.economical);
         shadowDirty = false;
         // 桥头两侧留出转头和后退的余量。上坡后可从树隙看到湖面，需在林中提前更新湖光。
@@ -302,6 +304,7 @@ async function run(renderer, signal, stop) {
         if (!probing) {
             viewerZ = z;
             monkeySwinging = swinging;
+            frogVoices = dark.matches ? life.frogVoices : undefined;
         }
         if (active) request();
     }
@@ -309,6 +312,7 @@ async function run(renderer, signal, stop) {
     signal.addEventListener("abort", () => {
         viewerZ = clearing;
         monkeySwinging = false;
+        frogVoices = undefined;
         cancelAnimationFrame(pending);
         layout.disconnect();
         hint.hidden = true;
@@ -360,12 +364,12 @@ async function buildWorld(scene, renderer, camera, uniforms) {
     const shadows = daylight(scene, renderer, uniforms);
     const {water, sky} = lake(scene, uniforms, waterSurface());
     const stars = starField(sky, uniforms);
-    const {trees, finish} = botany(scene, mat);
+    const {trees, finish, lilyPads} = botany(scene, mat);
     await yieldToPage();
     const vista = mountains(scene, uniforms, trees);
     const photograph = lens(renderer, uniforms, camera, mat.depth);
     await yieldToPage();
-    const life = await wildlife(scene, mat, uniforms);
+    const life = await wildlife(scene, mat, uniforms, lilyPads);
     await yieldToPage();
     // 生成地形的同时预编译全部材质。溪水和倒影第一次进入视野时不再临时编译。
     const programs = renderer.compileAsync(scene, camera);

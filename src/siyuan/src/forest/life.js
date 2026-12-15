@@ -4,6 +4,7 @@ import {random, yieldToPage} from "./math.js";
 import {beach, bend, bridge, clearing, span, streamWidth, streamZ, trailWidth} from "./route.js";
 import {ground} from "./ground.js";
 import {nocturnal} from "./nocturnal.js";
+import {lakeFrogs} from "./frogs.js";
 import {lakeBirds} from "./gulls.js";
 import {grazers} from "./grazers.js";
 import {school} from "./koi.js";
@@ -145,7 +146,7 @@ function driftingLights(scene, uniforms) {
     };
 }
 
-export async function wildlife(scene, mat, uniforms) {
+export async function wildlife(scene, mat, uniforms, lilyPads) {
     const day = new Group();
     const night = new Group();
     scene.add(day, night);
@@ -161,13 +162,15 @@ export async function wildlife(scene, mat, uniforms) {
     const swim = school(day, uniforms);
     await yieldToPage();
     const forage = nocturnal(scene, mat, night);
+    const frogs = lakeFrogs(night, mat, lilyPads);
     const lights = driftingLights(scene, uniforms);
-    return (t, z, arrival) => {
+    function animate(t, z, arrival) {
         night.visible = uniforms.night.value > 0;
         day.visible = !night.visible;
         lights(night.visible);
         const swinging = swing(t, z);
         forage(t, z);
+        frogs.animate(t, z);
         visit(t, z);
         if (night.visible) return false;
         graze(t, z);
@@ -190,5 +193,6 @@ export async function wildlife(scene, mat, uniforms) {
         });
         swim(t, z);
         return swinging;
-    };
+    }
+    return {animate, frogVoices: frogs.voices};
 }

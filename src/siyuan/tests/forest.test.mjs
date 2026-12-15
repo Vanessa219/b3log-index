@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {registerHooks} from "node:module";
 import {test} from "node:test";
-import {DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from "three";
+import {Box3, DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from "three";
 
 // 还原 webpack.forest.js 的内联资源规则，在 Node 中直接执行场景的蒙皮和运动代码。
 const forest = new URL("../src/forest/", import.meta.url).href;
@@ -34,6 +34,8 @@ const {beach, streamWidth, streamZ, walk} = await import("../src/forest/route.js
 const {monkeys} = await import("../src/forest/monkeys.js");
 const {visitors} = await import("../src/forest/visitors.js");
 const {nocturnal} = await import("../src/forest/nocturnal.js");
+const {botany} = await import("../src/forest/botany.js");
+const {lakeFrogs} = await import("../src/forest/frogs.js");
 hooks.deregister();
 
 const mat = {solid: new MeshBasicMaterial({side: DoubleSide}), foliage: new MeshBasicMaterial()};
@@ -492,6 +494,33 @@ test("the rabbit and squirrel retreat once and wait until the viewer has left", 
         animate(20, 31.15);
         animate(22, z + 2);
         assert.ok(animal.visible && subject.position.distanceTo(initial) < 0.05);
+    }
+});
+
+test("calling frogs stay on the lily pads and smaller than adjacent blooms", () => {
+    const {lilyPads} = botany(new Group(), mat);
+    const night = new Group();
+    const frogs = lakeFrogs(night, mat, lilyPads);
+    assert.equal(frogs.voices.length, 3);
+    frogs.animate(0, -35);
+    assert.ok(night.children.every(frog => !frog.visible));
+    frogs.animate(1, -64.66);
+    night.updateMatrixWorld();
+    for (const [i, frog] of night.children.entries()) {
+        const {center, size} = lilyPads[i];
+        assert.ok(frog.visible && frog.position.equals(center));
+        assert.ok(ground(center.x, center.z) < 0);
+        const [body, , sac] = frog.children;
+        const foot = new Box3().setFromObject(body, true).min.y;
+        assert.ok(Math.abs(foot - center.y) < 0.001);
+        frogs.voices[i].call(0.35);
+        frogs.animate(1.15 + i, -64.66);
+        const inflated = sac.scale.y;
+        const span = new Box3().setFromObject(frog, true).getSize(new Vector3());
+        assert.ok(Math.max(span.x, span.z) < 0.12 * size);
+        frogs.animate(2 + i, -64.66);
+        assert.ok(inflated > 1.5 * sac.scale.y);
+        assert.equal(new Box3().setFromObject(body, true).min.y, foot);
     }
 });
 

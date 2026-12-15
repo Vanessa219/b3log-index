@@ -28,6 +28,13 @@ const names = [
 ];
 const {abs} = Math;
 
+// 每丛五朵，给宽叶旁的一朵上色。只取图集中的三排花瓣，瓣尖比瓣根更粉，保留金色花蕊。
+const pinkLily = v(-0.12, 0.03, 0.48);
+function lilyPigment(point, u, w) {
+    if (u > 72 || w < 190 || point.distanceToSquared(pinkLily) > 0.12 ** 2) return 0xffffff;
+    return w === 190 ? 0xff669e : 0xffe4ed;
+}
+
 // 只解码一次，每种植物共享顶点和叶片图集。桦树的枝干与叶片共用变换，分别进入实体和透光材质。
 function nursery() {
     const bytes = Uint8Array.from(atob(data.split(",")[1]), (c) => c.charCodeAt(0));
@@ -76,11 +83,13 @@ function nursery() {
                     shade = (info >> 4) / 15,
                     flex = (info & 15) / 15;
                 if (leaf) {
-                    const u = ((cell % 4) + bytes[2 * cursor + 6] / 255) / 4;
-                    const w = (Math.floor(cell / 4) + bytes[2 * cursor + 7] / 255) / 4;
+                    const x = bytes[2 * cursor + 6], y = bytes[2 * cursor + 7];
+                    const u = ((cell % 4) + x / 255) / 4;
+                    const w = (Math.floor(cell / 4) + y / 255) / 4;
+                    const pigment = name === "lily" ? lilyPigment(point, x, y) : 0xffffff;
                     const wind =
                         name === "lily" || name === "moss" ? 0 : name === "reed" || name === "oats" ? 0.064 : 0.036;
-                    batch.vertex(point, n, u, w, 0xffffff, shade, 0, flex * wind, 24);
+                    batch.vertex(point, n, u, w, pigment, shade, 0, flex * wind, 24);
                 } else {
                     const birch = name === "birch";
                     batch.vertex(
@@ -194,6 +203,7 @@ export function botany(scene, mat) {
             const joint = v(-0.39, 7.08, -1.23).applyMatrix4(m);
             plant("moss", joint, 0.82 * size, angle + 0.81);
         }
+        return m;
     }
     function verge(id, z, side, d, size) {
         const x = bend(z) + side * (trailWidth(z) + d);
@@ -258,6 +268,13 @@ export function botany(scene, mat) {
         verge("lupine", z - 0.4, s, 1.05, 0.62);
         verge("clover", z + 0.21, s, 0.23, 0.94);
     }
+    // 睡莲模型中朝外的宽叶，取叶心顶点，和整丛共用旋转、缩放及水面高度。
+    const lilyPads = [];
+    function lilies(p, size, angle) {
+        const matrix = plant("lily", p, size, angle);
+        const center = v().fromArray(stock.lily.patch.sprays.xyz, 297 * 3).applyMatrix4(matrix);
+        lilyPads.push({center, size});
+    }
     // 岸边留出视线和浅滩。苔草、香蒲靠水扎根，睡莲只落在水面上。
     for (const s of [-1, 1]) {
         for (let i = 0; i < 10; i++) {
@@ -271,10 +288,14 @@ export function botany(scene, mat) {
                 if (i % 3 === 1) plant("cattail", v(x, -0.09, z - side * 0.047), 0.39 + rand() * 0.26);
             }
         }
-        plant("lily", v(s * (s > 0 ? 2.86 : 3.47), 0.013, beach(s * 2.96) - (s > 0 ? 2.74 : 1.4)), s > 0 ? 0.87 : 0.58);
+        // 左侧避开岸边的芦苇，右侧的叶丛稍靠近岸。
+        if (s < 0) lilies(v(-2.58, 0.013, beach(-2.58) - 2.23), 0.82);
+        else lilies(v(2.86, 0.013, beach(2.86) - 2.53), 0.96);
         plant("lily", v(s * 5.46, 0.019, beach(s * 5.46) - 1.73), 1.11);
         plant("lily", v(s * 3.56, 0.016, streamZ(s * 3.56) - s * 0.83), 0.8);
     }
+    // 近岸这丛在竖屏视野内，中间留出月光的倒影。
+    lilies(v(-1.24, 0.014, beach(-1.24) - 1.24), 1.03, 0.57);
     const groups = Object.values(stock)
         .filter((entry) => entry.sites.length)
         .map((entry) => instances(scene, mat, entry));
@@ -291,6 +312,7 @@ export function botany(scene, mat) {
     };
     return {
         trees,
+        lilyPads,
         finish() {
             for (const entry of trees.groups) {
                 if (entry.sites.length) groups.push(instances(scene, mat, entry));

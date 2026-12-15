@@ -68,6 +68,7 @@
 
         // 短促、分散的反射声让远处的鸣叫有纵深，只给动物声加混响。
         const calls = gain(master, 1);
+        const pond = gain(calls, 0);
         const echo = ctx.createConvolver();
         const impulse = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 0.52), ctx.sampleRate);
         for (let channel = 0; channel < 2; channel++) {
@@ -129,7 +130,7 @@
 
         // 每个控制点依次是基频、响度和两个共振峰。口形随发声变化，
         // 给每个声带振动周期加少许偏差，保留气声和喉音。
-        function syllable(time, pan, level, duration, scale, frames) {
+        function syllable(time, pan, level, duration, scale, frames, trill = 0) {
             const buffer = ctx.createBuffer(1, Math.round(duration * rate / scale), rate);
             const samples = buffer.getChannelData(0);
             const step = 2 * PI / rate;
@@ -161,12 +162,19 @@
                 older = prior;
                 prior = source;
                 const vowel = 0.28 * source + throat(value(2) * scale, pulse) + 0.94 * mouth(value(3) * scale, pulse);
-                samples[i] = value(1) * vowel;
+                // 蛙鸣由一串短脉冲组成，一声将尽时脉冲略微放慢。
+                let amplitude = value(1);
+                if (trill) {
+                    const u = i / samples.length;
+                    const beat = 2 * PI * trill * duration * u * (1.28 - 0.28 * u);
+                    amplitude *= 0.21 + 0.79 * (0.5 + 0.5 * sin(beat)) ** 2;
+                }
+                samples[i] = amplitude * vowel;
                 peak = Math.max(peak, Math.abs(samples[i]));
             }
             const position = ctx.createStereoPanner();
             position.pan.value = pan;
-            position.connect(calls);
+            position.connect(trill ? pond : calls);
             const source = ctx.createBufferSource();
             source.buffer = buffer;
             source.connect(gain(position, level / peak));
@@ -207,10 +215,45 @@
             ]);
         }
 
+        // 湖岸近处先叫，另一片叶子上的小蛙偶尔接声。每次只安排一声，离开湖边时淡出。
+        const croak = [
+            [154, 0, 470, 1020], [237, 0.84, 650, 1890], [274, 1, 824, 2100],
+            [259, 0.91, 795, 1940], [241, 0.78, 736, 1840], [230, 0.82, 664, 1620],
+            [219, 0.83, 617, 1420], [182, 0.47, 470, 1190], [143, 0, 390, 890],
+        ];
+        const answer = [
+            [238, 0, 428, 1320], [343, 0.95, 722, 1620], [327, 1, 747, 2010],
+            [287, 0.87, 611, 1830], [248, 0.61, 513, 1550], [188, 0, 432, 1210],
+        ];
+        let nextFrog, caller, reply;
+        function chorus(t, frogs, lake) {
+            if (!frogs?.length) {
+                if (nextFrog !== undefined) pond.gain.setTargetAtTime(0, t, 0.045);
+                nextFrog = undefined;
+                return;
+            }
+            pond.gain.setTargetAtTime(lake, t, 0.15);
+            if (nextFrog === undefined) {
+                nextFrog = t + 0.42;
+                caller = frogs.length - 1;
+                reply = false;
+            }
+            if (t < nextFrog) return;
+            const frog = frogs[caller];
+            const scale = frog.pitch * random(0.95, 1.05);
+            const duration = reply ? random(0.15, 0.24) : random(0.25, 0.38);
+            frog.call(duration / scale);
+            syllable(t + 0.04, frog.pan, reply ? 0.044 : 0.061, duration, scale,
+                reply ? answer : croak, random(27, 39));
+            caller = (caller + 1 + Math.floor(random(0, frogs.length - 1))) % frogs.length;
+            reply = !reply && Math.random() < 0.72;
+            nextFrog = t + (reply ? random(0.55, 0.93) : random(2.6, 5.4));
+        }
+
         let nextCall = 0, nextOwl = 0, nextAnimal = 0;
         let night, nearby, responded;
         const nextVisit = {kitten: 0, monkey: 0, hillMonkey: 0};
-        function update({woods = 0, stream = 0, lake = 0, animal} = {}) {
+        function update({woods = 0, stream = 0, lake = 0, animal, frogs} = {}) {
             const t = ctx.currentTime;
             if (night !== dark.matches) {
                 night = dark.matches;
@@ -224,6 +267,7 @@
             leaves.setTargetAtTime(air * (0.005 + 0.024 * gust ** 2) * (1 + 0.5 * woods), t, 0.25);
             current.setTargetAtTime(stream * (0.016 + 0.009 * gust), t, 0.22);
             trickle.setTargetAtTime(stream * (0.16 + 0.048 * sin(2.12 * t)), t, 0.18);
+            chorus(t, night && lake > 0.5 ? frogs : undefined, lake);
 
             // 连续两次采样都在附近才回应。快速跳转、原地停留和小幅回滚不重复触发。
             if (nearby !== animal) {
