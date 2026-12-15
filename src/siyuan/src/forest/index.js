@@ -16,7 +16,7 @@ import {
 import {textures} from "./textures.js";
 import {materials} from "./materials.js";
 import {lake} from "./lake.js";
-import {walk, stops, approachZ, bridge} from "./route.js";
+import {walk, stops, approachZ, boulder, bridge, clearing} from "./route.js";
 
 const approach = document.querySelector(".forest-approach");
 const chapters = [...document.querySelectorAll(".forest-chapter")];
@@ -24,6 +24,20 @@ const motion = document.querySelector(".forest-motion");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const dark = matchMedia("(prefers-color-scheme: dark)");
 const {lerp, clamp, smoothstep} = MathUtils;
+
+// 环境声按需读取实际镜头的位置。试绘期间和切换到静态背景后都在草甸。
+let viewerZ = clearing;
+let monkeySwinging = false;
+export function surroundings() {
+    const toCats = viewerZ - boulder.z;
+    return {
+        stream: 1 - smoothstep(Math.abs(viewerZ - bridge), 1, 12),
+        lake: smoothstep(-viewerZ, 54, 64),
+        woods: 1 - smoothstep(viewerZ, 10, clearing),
+        // 猴子离开树枝后不会随回滚重现。小猫只在走近右侧岩石时回应。
+        animal: dark.matches ? null : monkeySwinging ? "monkey" : toCats > 0.35 && toCats < 5.1 ? "kitten" : null,
+    };
+}
 
 export async function start(context, fallback) {
     const controller = new AbortController();
@@ -87,17 +101,13 @@ async function run(renderer, signal, stop) {
         lastMirror = -1,
         path = -1.12,
         goal = -1.12;
-    let width,
-        height,
-        footerEdge = Infinity;
-    const footer = document.querySelector(".footer");
+    let width, height;
     const request = () => {
         if (!pending && !document.hidden && !signal.aborted) pending = requestAnimationFrame(draw);
     };
     function measure() {
         if (probing) return;
         const y = window.scrollY;
-        footerEdge = footer.getBoundingClientRect().top + y - innerHeight;
         const frame = approach.getBoundingClientRect();
         // 在演示窗口和标语仍可见时就推进镜头，缩短纯背景段落也能保持平缓。
         entry = Math.max(1, y + frame.top - innerHeight * 0.92);
@@ -130,7 +140,6 @@ async function run(renderer, signal, stop) {
         }
         // 系统要求减少动态效果时，每一章保留一个静止视角。用户仍可显式开启动画。
         if (!active && reduced.matches) goal = goal < 0.5 ? (y < entry * 0.53 ? -1.12 : -0.64) : Math.round(goal);
-        motion.parentElement.style.transform = "translateY(" + Math.min(0, footerEdge - y) + "px)";
         if (!active) path = goal;
         request();
     }
@@ -285,10 +294,16 @@ async function run(renderer, signal, stop) {
         }
         shrubs(z, camera);
         photograph(scene, arrival, active ? resolution : 1);
+        if (!probing) {
+            viewerZ = z;
+            monkeySwinging = swinging;
+        }
         if (active) request();
     }
     const layout = new ResizeObserver(measure);
     signal.addEventListener("abort", () => {
+        viewerZ = clearing;
+        monkeySwinging = false;
         cancelAnimationFrame(pending);
         layout.disconnect();
         hint.hidden = true;

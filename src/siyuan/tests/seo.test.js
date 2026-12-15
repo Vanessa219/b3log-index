@@ -261,12 +261,13 @@ test("the forest is confined to the homepages and adds no empty sections without
         const forest = tags(html, "(?:div|canvas|button|section)").filter((tag) => tag.class?.startsWith("forest-"));
         assert.equal(html.includes("forest.js?"), home, url);
         assert.equal(html.includes("forest.css?"), home, url);
+        assert.equal(html.includes("ambient.js?"), home, url);
         assert.ok(forest.every((tag) => "hidden" in tag), url);
         if (!home) {
             assert.equal(forest.length, 0, url);
             continue;
         }
-        for (const item of ["forest-scene", "forest-approach", "forest-motion"]) {
+        for (const item of ["forest-scene", "forest-approach", "forest-motion", "forest-sound"]) {
             assert.equal(forest.filter((tag) => tag.class === item).length, 1, item);
         }
         assert.doesNotMatch(html, /<section class="forest-chapter"[^>]*>\s*<span/);
@@ -282,7 +283,74 @@ test("the forest is confined to the homepages and adds no empty sections without
         const motion = forest.find((tag) => tag.class === "forest-motion");
         assert.ok(motion["data-play"] && motion["data-pause"]);
         assert.notEqual(motion["data-play"], motion["data-pause"]);
+        const sound = forest.find((tag) => tag.class === "forest-sound");
+        assert.equal(sound["aria-pressed"], "true");
+        assert.equal(sound["aria-label"], url === siteRoot ? "自然环境声" : "Nature sounds");
+        assert.ok(sound["data-play"] && sound["data-mute"] && sound["data-wait"]);
     }
+});
+
+function loadAmbience(AudioContext, localStorage, hidden = false) {
+    const button = {
+        hidden: true, dataset: {play: "Play", mute: "Mute", wait: "Waiting"},
+        contains(node) { return node === this; },
+        setAttribute(name, value) { this[name] = value; },
+        addEventListener(name, handler) { this[name] = handler; },
+    };
+    const document = {
+        hidden, querySelectorAll: () => [],
+        querySelector(selector) {
+            assert.equal(selector, ".forest-sound");
+            return button;
+        },
+        addEventListener(name, handler) { this[name] = handler; },
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(root, "static/ambient.js"), "utf8"), {
+        document, window: {}, localStorage, AudioContext, matchMedia: () => ({matches: false}),
+        clearInterval, setTimeout: fn => fn(),
+    });
+    return {button, document};
+}
+
+test("nature sounds default on, retry suspended playback and remember an explicit mute", () => {
+    const stored = new Map();
+    const storage = {
+        getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value),
+        removeItem: key => stored.delete(key),
+    };
+    let attempts = 0, closed = 0;
+    class SuspendedAudio {
+        state = "suspended";
+        async resume() { attempts++; }
+        close() { closed++; }
+    }
+    const first = loadAmbience(SuspendedAudio, storage, true);
+    assert.equal(first.button["aria-pressed"], "true");
+    assert.equal(attempts, 0);
+    first.document.hidden = false;
+    first.document.visibilitychange();
+    assert.equal(first.button.title, "Waiting");
+    assert.equal(attempts, 1);
+    first.document.click({target: first.document});
+    first.document.keydown({target: first.button});
+    assert.equal(attempts, 2);
+    first.button.click();
+    assert.equal(closed, 1);
+    assert.equal(first.button["aria-pressed"], "false");
+    const next = loadAmbience(SuspendedAudio, storage);
+    assert.equal(next.button.title, "Play");
+    next.document.keydown({target: next.document});
+    assert.equal(attempts, 2);
+    next.button.click();
+    assert.equal(attempts, 3);
+    assert.equal(stored.size, 0);
+});
+
+test("unavailable audio and blocked storage do not break the homepage", () => {
+    const {button} = loadAmbience(class {
+        constructor() { throw new Error("Audio unavailable"); }
+    }, {getItem() { throw new Error("Storage blocked"); }});
+    assert.equal(button.hidden, true);
 });
 
 test("static homepages avoid the 3D bundle and allow an explicit retry after choosing a still image", () => {

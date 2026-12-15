@@ -136,12 +136,19 @@ const type = () => {
   const links = Array.from(document.querySelectorAll(".feature__link"));
   const captions = links.map((link) => link.querySelector(".feature__desc"));
   const slogan = document.getElementById("slogan");
+  const controls = document.querySelector(".forest-controls");
+  const footer = document.querySelector(".footer");
   let activeSection;
   let activeLink = 0;
   let typing = false;
 
   bar.classList.add("is-floating");
   const updateHome = () => {
+    // 静态背景也可以播放环境声，两种模式下都要给页脚链接让位。
+    if (controls && footer) {
+      const offset = Math.min(0, footer.getBoundingClientRect().top - window.innerHeight);
+      controls.style.transform = offset ? "translateY(" + offset + "px)" : "";
+    }
     // 功能卡片进入视口中部后再显示导航，林间开场和湖面留给画面。
     const midpoint = window.innerHeight / 2;
     const showBar = sections[0].getBoundingClientRect().top <= midpoint &&
