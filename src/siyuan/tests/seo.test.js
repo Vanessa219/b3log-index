@@ -710,7 +710,7 @@ test("secondary pages use local day and night stills for their section", () => {
     }
 });
 
-test("scenery mode unlocks at the open source section and restores the first screen on return", () => {
+test("scenery mode needs a visible forest at the open source section and restores content on fallback", () => {
     const script = fs.readFileSync(path.join(root, "static/index.js"), "utf8");
     const listeners = {};
     const button = {
@@ -725,6 +725,7 @@ test("scenery mode unlocks at the open source section and restores the first scr
         ".home__ownership": {getBoundingClientRect: () => ({top: 1120 - window.scrollY, bottom: 1420 - window.scrollY})},
         "#feature": {getBoundingClientRect: () => ({bottom: 0})},
         ".in-forest .forest-text": button,
+        ".forest-scene:not([hidden])": {},
     };
     vm.runInNewContext(script, {
         document: {body, querySelector: selector => elements[selector], querySelectorAll: () => []},
@@ -734,8 +735,13 @@ test("scenery mode unlocks at the open source section and restores the first scr
     window.scrollY = 800;
     listeners.scroll();
     assert.ok(button.hidden);
+    delete elements[".forest-scene:not([hidden])"];
+    listeners.forestvisibilitychange();
     window.scrollY = 912;
     listeners.scroll();
+    assert.ok(button.hidden, "a static background has no scenery toggle");
+    elements[".forest-scene:not([hidden])"] = {};
+    listeners.forestvisibilitychange();
     assert.equal(button.hidden, false);
     button.click();
     assert.ok(body["scenery-only"]);
@@ -743,6 +749,16 @@ test("scenery mode unlocks at the open source section and restores the first scr
     window.scrollY = 8000;
     listeners.scroll();
     assert.ok(!button.hidden && body["scenery-only"]);
+    delete elements[".forest-scene:not([hidden])"];
+    listeners.forestvisibilitychange();
+    assert.ok(button.hidden && !body["scenery-only"]);
+    assert.equal(button.title, "隐藏文字");
+    listeners.scroll();
+    assert.ok(button.hidden);
+    elements[".forest-scene:not([hidden])"] = {};
+    listeners.forestvisibilitychange();
+    assert.ok(!button.hidden && !body["scenery-only"]);
+    button.click();
     listeners.keydown({key: "Escape"});
     assert.equal(body["scenery-only"], false);
     button.click();

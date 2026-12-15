@@ -175,6 +175,10 @@ async function run(renderer, signal, stop) {
         request();
     }
     const hint = document.querySelector(".forest-hint");
+    function showScene(visible) {
+        canvas.hidden = motion.hidden = !visible;
+        window.dispatchEvent(new Event("forestvisibilitychange"));
+    }
     function dismissHint() {
         if (hint.contains(document.activeElement)) motion.focus({preventScroll: true});
         hint.hidden = true;
@@ -218,7 +222,7 @@ async function run(renderer, signal, stop) {
             if (result === "suggest") hint.hidden = false;
             if (probing && result) {
                 probing = false;
-                canvas.hidden = motion.hidden = false;
+                showScene(true);
                 measure();
                 path = goal;
                 lastTime = 0;
@@ -316,7 +320,7 @@ async function run(renderer, signal, stop) {
         cancelAnimationFrame(pending);
         layout.disconnect();
         hint.hidden = true;
-        canvas.hidden = motion.hidden = true;
+        showScene(false);
     }, {once: true});
     layout.observe(document.body);
     window.addEventListener("scroll", scroll, {passive: true, signal});

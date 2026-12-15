@@ -100,11 +100,12 @@
 
   const updateHome = () => {
     const introRect = intro.getBoundingClientRect();
-    // “代码向世界开放”到达镜头的第一个停靠点后才显示开关。
+    // 只在动态场景可见且到达“代码向世界开放”后显示。暂停时画布仍可随滚动换景。
     if (textButton) {
       const reached = window.scrollY > 0 && introRect.top <= window.innerHeight * 0.26 + 1;
-      if (!reached && sceneryOnly) setSceneryOnly(false);
-      textButton.hidden = !reached;
+      const available = reached && !!document.querySelector(".forest-scene:not([hidden])");
+      if (!available && sceneryOnly) setSceneryOnly(false);
+      textButton.hidden = !available;
     }
     positionControls();
     const midpoint = window.innerHeight / 2;
@@ -135,6 +136,7 @@
     }
   };
   window.addEventListener("scroll", updateHome, {passive: true});
+  window.addEventListener("forestvisibilitychange", updateHome);
   window.addEventListener("resize", updateHome);
   window.addEventListener("load", updateHome);
   updateHome();

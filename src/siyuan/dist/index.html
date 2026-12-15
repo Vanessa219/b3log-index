@@ -179,7 +179,7 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
         if (window.SiYuanForest) return start();
         const script = document.createElement("script");
         script.fetchPriority = "low";
-        script.src = new URL("forest.js?v=14", style.href);
+        script.src = new URL("forest.js?v=15", style.href);
         script.onload = () => {
             script.remove();
             if (window.SiYuanForest && !gl.isContextLost()) start();
@@ -222,7 +222,7 @@ const folder = ["macos", "linux"].includes(screenshotPlatform) ? screenshotPlatf
 document.querySelectorAll("img[data-screenshot]").forEach((image) => {
     if (folder) image.src = assetRoot + (lang === "zh" ? "zh/" : "") + folder + image.dataset.screenshot;
 });</script><script>const indexScript = document.createElement("script");
-indexScript.src = assetRoot + "index.js?v=10";
+indexScript.src = assetRoot + "index.js?v=11";
 document.body.appendChild(indexScript);
 if (document.body.classList.contains("in-forest") && window.AudioContext) {
     const soundScript = document.createElement("script");
