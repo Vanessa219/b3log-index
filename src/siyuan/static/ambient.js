@@ -255,18 +255,23 @@
     }
 
     const muteKey = "siyuan.forest.muted";
+    // 播放偏好与实际播放状态分开。浏览器等待用户交互时，喇叭仍应提供播放操作。
     let enabled = true;
     try { enabled = localStorage.getItem(muteKey) !== "1"; } catch {}
     let context, sound, timer;
 
+    function isPlaying() {
+        return !document.hidden && context?.state === "running" && timer !== undefined;
+    }
     function showState() {
-        button.setAttribute("aria-pressed", String(enabled));
-        button.title = !enabled ? button.dataset.play :
-            context?.state === "running" ? button.dataset.mute : button.dataset.wait;
+        const playing = isPlaying();
+        button.setAttribute("aria-pressed", String(playing));
+        button.title = playing ? button.dataset.mute : enabled ? button.dataset.wait : button.dataset.play;
     }
     function pauseUpdates() {
         clearInterval(timer);
         timer = undefined;
+        showState();
     }
     function stop() {
         pauseUpdates();
@@ -277,7 +282,6 @@
             setTimeout(() => previous.close(), sound ? 120 : 0);
         }
         context = sound = null;
-        showState();
     }
     function unavailable() {
         enabled = false;
@@ -285,7 +289,6 @@
         button.hidden = true;
     }
     function playbackChanged() {
-        showState();
         if (document.hidden || context?.state !== "running") return pauseUpdates();
         if (timer !== undefined) return;
         try {
@@ -298,6 +301,7 @@
         timer = setInterval(update, 200);
         sound.volume.setValueAtTime(0, context.currentTime);
         sound.volume.setTargetAtTime(1, context.currentTime, 0.32);
+        showState();
     }
     // 自动播放被拦截时，resume 可能一直等待。首次交互时在同一个上下文上重试。
     function resume(event) {
@@ -324,8 +328,9 @@
         resume();
     }
     function listenForInteraction(doc) {
-        doc?.addEventListener("click", resume, true);
-        doc?.addEventListener("keydown", resume, true);
+        for (const type of ["mousedown", "touchend", "keydown", "click"]) {
+            doc?.addEventListener(type, resume, {capture: true, passive: true});
+        }
     }
     listenForInteraction(document);
     // 首次点击可能落在嵌入的笔记或关系图上，事件不会冒泡到首页。
@@ -334,7 +339,7 @@
         frame.addEventListener("load", () => listenForInteraction(frame.contentDocument));
     }
     button.addEventListener("click", () => {
-        enabled = !enabled;
+        enabled = !isPlaying();
         try {
             if (enabled) localStorage.removeItem(muteKey);
             else localStorage.setItem(muteKey, "1");

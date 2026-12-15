@@ -24,10 +24,10 @@ mixin forestScene()
             svg(width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true")
                 path.forest-pause(d="M5 4h3v12H5zm7 0h3v12h-3z")
                 path.forest-play(d="M5 3l12 7-12 7z")
-        button.forest-sound(hidden type="button" aria-pressed="true" aria-label=forestEnglish ? "Nature sounds" : "自然环境声"
+        button.forest-sound(hidden type="button" aria-pressed="false" aria-label=forestEnglish ? "Nature sounds" : "自然环境声"
             data-play=forestEnglish ? "Play nature sounds" : "开启自然环境声"
             data-mute=forestEnglish ? "Mute nature sounds" : "关闭自然环境声"
-            data-wait=forestEnglish ? "Nature sounds will start on interaction. Click to mute." : "首次互动后将播放自然环境声，点击关闭")
+            data-wait=forestEnglish ? "Click to play nature sounds" : "点击播放自然环境声")
             svg(width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
                 path(d="M3 9h4l5-4v14l-5-4H3z")
                 path.forest-muted(d="m16 10 5 5m0-5-5 5")

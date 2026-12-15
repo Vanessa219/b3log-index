@@ -284,7 +284,7 @@ test("the forest is confined to the homepages and adds no empty sections without
         assert.ok(motion["data-play"] && motion["data-pause"]);
         assert.notEqual(motion["data-play"], motion["data-pause"]);
         const sound = forest.find((tag) => tag.class === "forest-sound");
-        assert.equal(sound["aria-pressed"], "true");
+        assert.equal(sound["aria-pressed"], "false");
         assert.equal(sound["aria-label"], url === siteRoot ? "自然环境声" : "Nature sounds");
         assert.ok(sound["data-play"] && sound["data-mute"] && sound["data-wait"]);
     }
@@ -307,33 +307,54 @@ function loadAmbience(AudioContext, localStorage, hidden = false) {
     };
     vm.runInNewContext(fs.readFileSync(path.join(root, "static/ambient.js"), "utf8"), {
         document, window: {}, localStorage, AudioContext, matchMedia: () => ({matches: false}),
-        clearInterval, setTimeout: fn => fn(),
+        setInterval: () => 1, clearInterval() {}, setTimeout: fn => fn(),
     });
     return {button, document};
 }
 
-test("nature sounds default on, retry suspended playback and remember an explicit mute", () => {
+test("a blocked autoplay starts with one speaker click and only a second click stores mute", () => {
     const stored = new Map();
     const storage = {
         getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value),
         removeItem: key => stored.delete(key),
     };
-    let attempts = 0, closed = 0;
+    let attempts = 0, closed = 0, context;
     class SuspendedAudio {
         state = "suspended";
+        currentTime = 0;
+        sampleRate = 24000;
+        constructor() { context = this; }
         async resume() { attempts++; }
         close() { closed++; }
+        createBuffer(channels, length) { return {getChannelData: () => new Float32Array(length)}; }
+        createGain() {
+            return {
+                connect: node => node, gain: {setTargetAtTime() {}, setValueAtTime() {}},
+            };
+        }
+        createBufferSource() { return {connect: node => node, playbackRate: {}, start() {}}; }
+        createBiquadFilter() { return {connect: node => node, frequency: {}}; }
+        createConvolver() { return {connect: node => node}; }
+        createPeriodicWave() {}
     }
     const first = loadAmbience(SuspendedAudio, storage, true);
-    assert.equal(first.button["aria-pressed"], "true");
+    assert.equal(first.button["aria-pressed"], "false");
     assert.equal(attempts, 0);
     first.document.hidden = false;
     first.document.visibilitychange();
     assert.equal(first.button.title, "Waiting");
+    assert.equal(first.button["aria-pressed"], "false");
     assert.equal(attempts, 1);
-    first.document.click({target: first.document});
-    first.document.keydown({target: first.button});
+    first.document.mousedown({target: first.button});
+    first.document.click({target: first.button});
+    first.button.click();
     assert.equal(attempts, 2);
+    assert.equal(closed, 0);
+    assert.equal(stored.size, 0);
+    context.state = "running";
+    context.onstatechange();
+    assert.equal(first.button["aria-pressed"], "true");
+    assert.equal(first.button.title, "Mute");
     first.button.click();
     assert.equal(closed, 1);
     assert.equal(first.button["aria-pressed"], "false");
@@ -344,6 +365,9 @@ test("nature sounds default on, retry suspended playback and remember an explici
     next.button.click();
     assert.equal(attempts, 3);
     assert.equal(stored.size, 0);
+    next.document.touchend({target: next.document});
+    next.document.keydown({target: next.document});
+    assert.equal(attempts, 5);
 });
 
 test("unavailable audio and blocked storage do not break the homepage", () => {
