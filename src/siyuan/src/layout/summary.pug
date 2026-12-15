@@ -1,0 +1,13 @@
++row(tr("AI 编辑", "AI editing"),
+    tr("从一段文字中提取线索", "Summarize a passage"),
+    tr("选中一段文字，在 AI 菜单中选择「提取摘要」。对照原文，看看摘要有没有漏掉重要线索。", "Select the original text and choose Extract summary in the AI menu. Compare the summary with the passage to see which clues it kept."), true)
+    .paper-example
+        .example-bar= tr("原文与摘要示例", "Sample passage and summary")
+        .example-body
+            p= tr("一段时间以来，许多船只在海上遇到了一个庞然大物。它狭长如梭，有时发出磷光，比鲸大得多，行动也比鲸迅速得多。", "Several ships reported seeing an enormous object at sea. It was spindle-shaped, sometimes glowed in the dark, and was much larger and faster than a whale.")
+            .example-result
+                strong= tr("摘要", "Summary")
+                p= tr("船员看到一个形似纺锤的庞然大物，偶尔发光，比鲸更大、游得更快。", "The spindle-shaped object sometimes glowed and was bigger and faster than a whale.")
+            details
+                summary= tr("查看 AI 菜单截图", "See the AI menu")
+                +shot("2-3", 1004, 614, tr("选中一段文字后打开 AI 编辑菜单", "AI editing actions for a selected passage"))

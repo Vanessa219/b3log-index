@@ -1,77 +1,11 @@
-const type = () => {
-  const typeElement = document.querySelector('#slogan')
-  let texts
-  if (typeof lang !== 'undefined' && 'zh' === lang) {
-    texts = [
-      '随时随地，离线写作',
-      '从一句引用，回到整篇笔记',
-      '思源有云，往来随心',
-    ]
-  } else {
-    texts = [
-      'Write anywhere, even offline',
-      'Follow a quote back to your notes',
-      'With SiYuan Cloud, your notes go where you go',
-    ]
-  }
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    typeElement.textContent = texts[0];
-    return;
-  }
-  let time = 0
-  texts.forEach((text, i) => {
-    const last = i === texts.length - 1
-    for (let j = 0; j < text.length; j++) {
-      time += 150
-      setTimeout(() => {
-        if (last && j === text.length - 1) {
-          typeElement.textContent = text
-          return
-        }
-        typeElement.innerHTML = text.slice(0, j + 1) +
-          `<span class="second__caret" style="${(j === text.length - 1
-            ? 'animation-name:flash'
-            : '')}"></span>`
-      }, time)
-    }
-    if (!last) {
-      time += 2000
-      for (let k = 0; k < text.length; k++) {
-        time += 50
-        setTimeout(() => {
-          typeElement.innerHTML = typeElement.textContent.substr(0,
-              typeElement.textContent.length - 1) +
-            '<span class="second__caret"></span>'
-        }, time)
-      }
-    }
-  })
-}
-
 (function () {
   const bar = document.querySelector(".navigation");
   if (!bar) {
     return
   }
 
-  // 原生懒加载会在森林初始化前预取多屏截图，限制为即将出现在视口中的功能。
-  const previews = new IntersectionObserver((entries) => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue;
-      target.src = target.dataset.src;
-      previews.unobserve(target);
-    }
-  }, {rootMargin: "480px 0px"});
-  document.querySelectorAll(".feature img[data-screenshot]").forEach((image) => previews.observe(image));
-
-  const outline = document.querySelector(".outline-example > button");
-  outline?.addEventListener("click", () => {
-    const folded = outline.getAttribute("aria-expanded") === "true";
-    outline.setAttribute("aria-expanded", String(!folded));
-    outline.textContent = folded ? outline.dataset.expand : outline.dataset.fold;
-  });
-
-  document.querySelector("[data-agent-demo]")?.addEventListener("click", () => {
+  const demoButton = document.querySelector("[data-agent-demo]");
+  demoButton?.addEventListener("click", () => {
     const demo = document.getElementById("siyuanShowcase");
     demo.contentWindow.postMessage("show-weekly-update", "*");
     demo.scrollIntoView({block: "center"});
@@ -94,7 +28,7 @@ const type = () => {
     button.addEventListener("click", () => {
       const source = button.closest(".feature__link")?.querySelector("img") || button.querySelector("img");
       const image = preview.querySelector("img");
-      image.src = source.dataset.src;
+      image.src = source.currentSrc || source.src;
       image.alt = source.alt;
       preview.classList.remove("is-zoomed");
       preview.showModal();
@@ -113,53 +47,52 @@ const type = () => {
     preview.scrollTo(x * image.width - preview.clientWidth / 2, y * image.height - preview.clientHeight / 2);
   });
 
-  const observer = new IntersectionObserver((e) => {
-    e.forEach(item => {
-      if (item.isIntersecting) {
-        item.target.classList.add('animate--in')
-      } else {
-        item.target.classList.remove('animate--in')
+  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.remove("awaiting-reveal");
+          observer.unobserve(entry.target);
+        }
       }
-    })
-  }, {
-    rootMargin: "120px 0px",
-    threshold: 0,
-  })
+    }, {rootMargin: "120px 0px"});
+    document.querySelectorAll(".animate").forEach(item => {
+      if (item.getBoundingClientRect().top > window.innerHeight + 120) {
+        item.classList.add("awaiting-reveal");
+        observer.observe(item);
+      }
+    });
+  }
 
-  document.querySelectorAll('.animate').forEach(item => {
-    observer.observe(item)
-  })
-
+  const intro = document.querySelector(".home__ownership");
   const items = Array.from(bar.querySelectorAll(".item"));
   const navigation = bar.querySelector(".navigation__warp");
   const sections = items.map((item) => document.querySelector(item.hash));
   const links = Array.from(document.querySelectorAll(".feature__link"));
   const captions = links.map((link) => link.querySelector(".feature__desc"));
-  const slogan = document.getElementById("slogan");
+
   const controls = document.querySelector(".forest-controls");
   const footer = document.querySelector(".footer");
   let activeSection;
   let activeLink = 0;
-  let typing = false;
 
-  bar.classList.add("is-floating");
   const updateHome = () => {
     // 静态背景也可以播放环境声，两种模式下都要给页脚链接让位。
     if (controls && footer) {
       const offset = Math.min(0, footer.getBoundingClientRect().top - window.innerHeight);
       controls.style.transform = offset ? "translateY(" + offset + "px)" : "";
     }
-    // 功能卡片进入视口中部后再显示导航，林间开场和湖面留给画面。
     const midpoint = window.innerHeight / 2;
-    const showBar = sections[0].getBoundingClientRect().top <= midpoint &&
-      sections[sections.length - 1].getBoundingClientRect().bottom > midpoint;
     const threshold = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 1;
+    // 简介滑出视口后，导航直接在顶部出现，离开功能区后让出画面。
+    const showBar = intro.getBoundingClientRect().bottom <= 0 &&
+      sections[sections.length - 1].getBoundingClientRect().bottom > midpoint;
     const current = showBar
-      ? Math.max(0, sections.findLastIndex((section) => section.getBoundingClientRect().top <= threshold))
+      ? Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= threshold))
       : -1;
     const link = captions.findLastIndex((caption) => caption.getBoundingClientRect().top <= midpoint);
-    bar.toggleAttribute("inert", !showBar);
     if (current !== activeSection) {
+      bar.toggleAttribute("data-visible", showBar);
       items[activeSection]?.removeAttribute("aria-current");
       const item = items[current];
       item?.setAttribute("aria-current", "location");
@@ -174,10 +107,6 @@ const type = () => {
       links[activeLink]?.classList.remove("is-current");
       links[nextLink].classList.add("is-current");
       activeLink = nextLink;
-    }
-    if (!typing && slogan.getBoundingClientRect().top < window.innerHeight + 240) {
-      typing = true;
-      type();
     }
   };
   window.addEventListener("scroll", updateHome, {passive: true});

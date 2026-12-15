@@ -1,0 +1,22 @@
+extends layout/layout.pug
+
+block page
+    - var pageKey = decodeURIComponent(topicKey);
+
+block content
+    - const tr = (zh, en) => page.language === "zh" ? zh : en
+    - const guideTitle = (entry) => entry.heading || entry.title.replace(/ (?:- 思源笔记|– SiYuan)$/, "")
+    - const prefix = page.language === "zh" ? "features/" : "en/features/"
+    main.page.wrapper.page--guide
+        h1.page__title= guideTitle(page)
+        p.page__intro= page.intro
+        article.document.guide
+            include layout/topics.pug
+            .feature__actions
+                a.feature__action(href=homeHref+"download.html")= tr("免费下载思源", "Download SiYuan")
+                a(href=homeHref+"pricing.html")= tr("比较免费与付费功能", "Compare free and paid features")
+            nav.guide__links(aria-label=tr("更多使用指南", "More guides"))
+                h2= tr("更多指南", "More guides")
+                each entry, key in sitePages
+                    if key.startsWith(prefix) && key !== pageKey
+                        a(href=key.slice(prefix.length)+".html")= guideTitle(entry)

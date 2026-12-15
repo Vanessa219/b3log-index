@@ -25,9 +25,6 @@
 @media (orientation: portrait) and (prefers-color-scheme: dark) {
     .in-forest::before { background-image: url("scenery/meadow-portrait-night.webp"); }
 }
-.homepage img[data-screenshot]:not([src]) {
-    visibility: hidden;
-}
 .in-forest .forest-controls > button[hidden] {
     display: none;
 }
@@ -42,7 +39,7 @@
 }
 
 .in-forest .navigation {
-    background: transparent;
+    background: rgb(8 30 24 / .68);
     border-bottom-color: transparent;
 }
 
@@ -75,27 +72,38 @@
     pointer-events: none;
     mask-image: linear-gradient(transparent, #000 62px);
     background:
-        radial-gradient(ellipse 60% 355px at 50% 170px,
+        radial-gradient(ellipse 60% 405px at 50% 180px,
             rgb(var(--veil) / 0.54) 12%, rgb(var(--veil) / 0.46) 44%,
             rgb(var(--veil) / 0.14) 75%, transparent),
         linear-gradient(rgb(var(--veil) / 0.15), transparent 380px);
 }
 .in-forest .home__slogan,
 .in-forest .home__intro,
+.in-forest .home__terms,
 .in-forest .second__type,
 .in-forest .second__highlights,
+.in-forest .home__principles,
 .in-forest .feature {
     color: var(--forest-ink);
     text-shadow:
         0 1px 3px rgb(4 18 13 / 0.63),
         0 3px 18px rgb(3 16 13 / 0.4);
 }
-.in-forest .home__slogan span {
+.in-forest .home__slogan span,
+.in-forest .home__principles a {
     color: var(--leaf);
 }
 
-.in-forest .second__caret {
-    background: var(--leaf);
+.in-forest .feature__guide,
+.in-forest .feature__answer {
+    background: rgb(var(--veil) / 0.72);
+    color: var(--forest-ink);
+    border-radius: 12px;
+}
+
+.in-forest .feature__answer {
+    padding: 10px 16px;
+    box-sizing: border-box;
 }
 
 /* 林间背景上的描边按钮保持不透明，交互颜色叠在底色上。 */
@@ -111,7 +119,7 @@
 }
 
 .in-forest .forest-approach {
-    height: 16svh;
+    height: 6svh;
 }
 
 .in-forest .forest-approach + .wrapper {
@@ -158,9 +166,7 @@
 }
 
 .in-forest .forest-approach + .wrapper::before {
-    --radius: clamp(232px, 17vw, 310px);
-    inset: calc(104px - var(--radius)) max(-7vw, -180px) auto;
-    height: calc(2 * var(--radius));
+    inset: -140px max(-7vw, -180px);
 }
 
 .in-forest .feature__link .feature__img {
@@ -169,7 +175,7 @@
 
 /* 分开连续的插图，标题两侧保留较短的段落间距。 */
 .in-forest .feature--privacy .feature__two + .feature__hr + .feature__two {
-    margin-top: clamp(30px, 6svh, 74px);
+    margin-top: 12px;
 }
 
 .in-forest .feature--privacy .feature__img {
@@ -179,7 +185,7 @@
     text-align: center;
     --extra: 0px;
     --caption-y: max(131px, 16svh);
-    height: calc(100svh + 2 * var(--extra));
+    height: calc(max(240px, 45svh) + 2 * var(--extra));
     padding-top: calc(max(108px, 13svh) + var(--extra));
     box-sizing: border-box;
     color: #fffef6;
@@ -200,10 +206,7 @@
         animation: forest-arrive 720ms ease-out;
     }
     .in-forest .forest-chapter[data-chapter="1"] {
-        --extra: 54svh;
-    }
-    .in-forest .forest-chapter[data-chapter="5"] {
-        --extra: 39svh;
+        --extra: 8svh;
     }
 }
 .forest-chapter h2 {
@@ -308,7 +311,7 @@
         padding-inline: 6%;
     }
     .in-forest .home::before {
-        background: radial-gradient(ellipse 104% 332px at 50% 159px,
+        background: radial-gradient(ellipse 104% 409px at 50% 180px,
             rgb(var(--veil) / 0.63) 12%, rgb(var(--veil) / 0.55) 46%,
             rgb(var(--veil) / 0.2) 76%, transparent);
     }
@@ -358,7 +361,7 @@
 @media (max-width: 900px) and (orientation: landscape) {
     .in-forest .forest-chapter {
         --caption-y: max(102px, 17svh);
-        height: calc(110svh + 2 * var(--extra));
+        height: calc(62svh + 2 * var(--extra));
         padding-top: calc(max(74px, 14svh) + var(--extra));
     }
     .in-forest .home::before {
@@ -366,7 +369,10 @@
     }
 }
 
-.in-forest .forest-chapter[aria-hidden="true"] {
+/* 镜头以末章中心为终点。两侧留出滚动余量，避开页脚向上延伸的渐变。 */
+.in-forest .forest-chapter[data-chapter="5"]:not([hidden]) {
+    height: calc(122vh + 100px);
+    height: calc(122lvh + 100px);
     background: none;
     padding-top: 0;
 }

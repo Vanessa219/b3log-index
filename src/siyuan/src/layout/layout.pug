@@ -21,15 +21,16 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
     head
         meta(charset="UTF-8")
         meta(http-equiv="X-UA-Compatible", content="IE=edge")
-        meta(name="viewport", content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0")
-        meta(name="robots", content="index,follow,archive")
+        meta(name="viewport", content="width=device-width, initial-scale=1.0")
+        meta(name="robots", content="index,follow,max-image-preview:large")
         meta(name="copyright", content="B3log")
         meta(name="apple-mobile-web-app-capable" content="yes")
         meta(name="mobile-web-app-capable" content="yes")
         meta(name="apple-mobile-web-app-status-bar-style" content="black")
         meta(http-equiv="Window-target" content="_top")
         meta(property="og:locale" content=page.language === "zh" ? "zh_CN" : "en_US")
-        meta(property="og:image" content="https://b3log.org/images/brand/siyuan-128.png")
+        meta(property="og:type" content="website")
+        include preview.pug
         meta(property="og:url" content=canonicalUrl)
         title= page.title
         meta(name="description" content=page.description)
@@ -43,7 +44,6 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         meta(name="twitter:card" content="summary_large_image")
         meta(name="twitter:title" content=page.title)
         meta(name="twitter:description" content=page.description)
-        meta(name="twitter:image" content="https://b3log.org/images/brand/siyuan-128.png")
         meta(name="twitter:url" content=canonicalUrl)
         meta(name="twitter:site" content="@"+xHandle)
         meta(name="twitter:creator" content="@"+xHandle)
@@ -56,10 +56,10 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             const localPreview = location.protocol === "file:" || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
             const assetRoot = localPreview ? "!{relativeRoot}../static/" : "!{siteRoot}static/";
-            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=6">'];
+            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=12">'];
         if section === "index"
             script.
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=6">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=10">');
                 (() => {
                     const link = document.createElement("link");
                     link.rel = "preload";
@@ -72,6 +72,8 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 })();
         script.
             document.write(styles.join(""));
+        noscript
+            link(rel="stylesheet" href=siteRoot + "static/base.css?v=12")
     body(class=section === "index" ? "homepage" : "subpage" data-scenery=section === "index" ? null : scenery)
         include language.pug
         script.
@@ -114,8 +116,8 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 });
                 document.querySelectorAll("a[href]").forEach((element) => {
                     const href = element.getAttribute("href");
-                    if (href && !/^(?:[a-z]+:|\/\/|#)/i.test(href) && href.endsWith("/")) {
-                        element.setAttribute("href", href + "index.html");
+                    if (href && !/^(?:[a-z]+:|\/\/|#)/i.test(href) && /\/(?:#.*)?$/.test(href)) {
+                        element.setAttribute("href", href.replace(/\/(?=#|$)/, "/index.html"));
                     }
                 });
             }
@@ -124,21 +126,14 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 const screenshotPlatform = document.documentElement.dataset.screenshotPlatform;
                 const folder = ["macos", "linux"].includes(screenshotPlatform) ? screenshotPlatform + "/" : "";
                 document.querySelectorAll("img[data-screenshot]").forEach((image) => {
-                    image.dataset.src = assetRoot + (lang === "zh" ? "zh/" : "") + folder + image.dataset.screenshot;
-                    image.style.aspectRatio = image.getAttribute("width") + " / " + image.getAttribute("height");
+                    if (folder) image.src = assetRoot + (lang === "zh" ? "zh/" : "") + folder + image.dataset.screenshot;
                 });
             script.
                 const indexScript = document.createElement("script");
-                indexScript.src = assetRoot + "index.js?v=7";
-                indexScript.onerror = () => {
-                    document.querySelectorAll("img[data-screenshot]").forEach((image) => {
-                        image.loading = "lazy";
-                        image.src = image.dataset.src;
-                    });
-                };
+                indexScript.src = assetRoot + "index.js?v=9";
                 document.body.appendChild(indexScript);
                 if (document.body.classList.contains("in-forest") && window.AudioContext) {
                     const soundScript = document.createElement("script");
-                    soundScript.src = assetRoot + "ambient.js?v=6";
+                    soundScript.src = assetRoot + "ambient.js?v=7";
                     document.body.appendChild(soundScript);
                 }

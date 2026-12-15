@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <title>SiYuan Interactive Showcase</title>
+    <title>SiYuan Preview</title>
     <link rel="preload" as="image" href="./feature0-nautilus.webp" fetchpriority="high">
     <script>
         document.documentElement.toggleAttribute("data-embedded", window.self !== window.top);
@@ -12,7 +12,7 @@
         const isZh = params.get("lang") === "zh";
         if (isZh) {
             document.documentElement.lang = "zh-Hans";
-            document.title = "思源笔记交互演示";
+            document.title = "思源笔记预览";
         }
         const platform = params.get("platform");
         document.documentElement.dataset.platform = platform || (/Mac|iPhone|iPad/.test(navigator.platform) ? "macos" :
@@ -799,6 +799,11 @@
 
         .block-ref:hover {
             background-color: var(--surface-hover);
+        }
+
+        .reading-hint {
+            font-size: .92em;
+            font-weight: 500;
         }
 
         .decision {
@@ -1746,7 +1751,7 @@
             <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
         </symbol>
     </svg>
-    <main class="siyuan-showcase" id="showcase" aria-label="Interactive SiYuan desktop and mobile interface preview" data-zh-label="思源笔记桌面端和移动端交互演示">
+    <main class="siyuan-showcase" id="showcase" aria-label="SiYuan desktop and mobile preview" data-zh-label="思源笔记桌面端和移动端预览">
         <section class="desktop-window is-top-fused" aria-label="SiYuan desktop preview" data-zh-label="思源笔记桌面端预览">
             <header class="titlebar">
                 <div class="traffic-lights" aria-hidden="true">
@@ -1842,7 +1847,7 @@
                             </span>
                         </header>
                         <div id="agentMessages" tabindex="0"></div>
-                        <small data-zh="示例对话，不会调用模型或修改你的笔记。">Sample conversation. No model is called or notes changed.</small>
+                        <small data-zh="这是预设对话，不会调用模型或修改笔记。">This sample doesn’t use a live model or change your notes.</small>
                         <div class="composer" aria-hidden="true">
                             <span data-zh="输入消息，/技能…">Message, /skills…</span>
                             <div class="agent-tools">
@@ -1977,7 +1982,7 @@
             </table>`;
         const schedule = table(t(["时间", "安排", "负责人"], ["When", "Task", "Who"]), [
             [t("周四", "Thu"), reference("passages", t("挑选朗读片段", "Choose a passage")), t("林夏", "Lin")],
-            [t("周五", "Fri"), reference("invite", t("确认场地后发邀请", "Send invites once confirmed")), t("许宁", "Ning")],
+            [t("周五", "Fri"), reference("invite", t("确认场地后发出邀请", "Send invitations once the room is confirmed")), t("许宁", "Ning")],
             [t("周六", "Sat"), reference("outline", t("主持共读讨论", "Lead the discussion")), t("林夏", "Lin")],
         ]);
         const summary = [
@@ -2039,8 +2044,8 @@
                         cover: "./feature0-nautilus.webp",
                         sections: [
                             [t("本周读什么", "This week’s reading"),
-                                `<p>${t("按会上约定，", "")}${reference("meeting", decision + t("。", "."))}</p>
-                                 <small>${t("点击引用，看看为什么只读两章。", "Our book is Twenty Thousand Leagues Under the Sea.")}</small>`],
+                                `<p>${t("会上说好了，", "")}${reference("meeting", decision + t("。", "."))}</p>
+                                 <small class="reading-hint">${t("点开上面这句话，看看大家为什么只读两章。", "Follow the link to see why we chose only two chapters of Twenty Thousand Leagues Under the Sea.")}</small>`],
                             [t("共读前的准备", "Before the session"),
                                 `<ul class="tasks">
                                     ${checkbox(0, t("整理前两章的线索", "Collect clues from both chapters"))}
@@ -2058,7 +2063,7 @@
                         cover: "./feature0-nautilus.webp",
                         sections: [
                             [t("飞逝的巨礁", "A shifting reef"),
-                                t("几艘船先后遇到一个奇怪的庞然大物。远看像浮出海面的礁石，可是礁石怎么会移动？", "Several ships report an enormous object at sea. From a distance it looks like a reef. But how could a reef move?")],
+                                t("几艘船先后遇到了一个庞然大物。远看像是露出海面的礁石，可礁石怎么会移动？", "Several ships report an enormous object at sea. From a distance it looks like a reef. But how could a reef move?")],
                             [t("目击者的描述", "Eyewitness accounts"),
                                 table(t(["线索", "看到的现象"], ["Clue", "Observation"]), [
                                     [t("外形", "Shape"), t("细长，像一根纺锤", "Long and spindle-shaped")],
@@ -2066,20 +2071,20 @@
                                     [t("速度", "Speed"), t("比鲸游得还快", "Faster than a whale")],
                                 ])],
                             [t("留给读书会的问题", "Question for the group"),
-                                t("哪条线索最先让你怀疑这是一块礁石？", "Which clue first made you doubt it was a reef?")],
+                                t("哪条线索最先让你觉得那可能不是礁石？", "Which clue first made you doubt it was a reef?")],
                             [t("接着读", "Read next"), `${reference("second")}　${reference("passages")}`],
                         ],
                     };
                 case "second":
                     return {
                         sections: [
-                            [t("赞成与反对", "The arguments"), t("面对同一组目击记录，大家提出了两种相反的解释。先站在各自的立场上，看看哪种解释更有说服力。", "Two theories emerge from the same eyewitness reports. What’s the strongest case for each one?")],
+                            [t("赞成与反对", "The arguments"), t("同一批目击记录引出了两种猜测。每种猜测最有说服力的证据是什么？", "Two theories emerge from the same eyewitness reports. What’s the strongest case for each one?")],
                             [t("两种猜测", "Two theories"),
                                 table(t(["猜测", "支持的理由", "疑点"], ["Theory", "Evidence", "Puzzle"]), [
                                     [t("未知生物", "A creature"), t("能在水下游动", "Moves underwater"), t("体型有多大？", "How big could it be?")],
                                     [t("人造潜艇", "A submarine"), t("外形细长", "Streamlined shape"), t("谁建造了它？", "Who built it?")],
                                 ])],
-                            [t("我的猜测", "My guess"), t("我暂时更相信是某种生物。我想再读一遍目击记录，看看哪些描述容易受距离和光线影响。", "I’m leaning toward a creature. I want to check which observations might be affected by distance or light.")],
+                            [t("我的猜测", "My guess"), t("我更倾向于相信那是一种生物。再读一遍目击记录，看看距离和光线会影响哪些判断。", "I’m leaning toward a creature. I want to check which observations might be affected by distance or light.")],
                             [t("回看线索", "Check the evidence"), `${reference("first")}　${reference("characters")}`],
                         ],
                     };
@@ -2097,9 +2102,9 @@
                     return {
                         sections: [
                             [t("阿龙纳斯教授", "Professor Aronnax"),
-                                t("他研究海洋生物，也在这场争论中发表了自己的看法。先把他亲眼见过的事和他根据资料作出的推断分开。", "A naturalist who joins the debate about the mysterious object. Which details did he observe, and which did he infer from the reports?")],
+                                t("他研究海洋生物，也参与了这场争论。他说的哪些是亲眼所见，哪些是根据资料作出的推断？", "A naturalist who joins the debate about the mysterious object. Which details did he observe, and which did he infer from the reports?")],
                             [t("他相信什么？", "What does he believe?"),
-                                `<p class="decision">${t("他倾向于认为，深海里可能生活着人们还不了解的巨大生物。", "He suspects that the depths may hold a creature much larger than those we know.")}</p>`],
+                                `<p class="decision">${t("他猜想，深海里也许生活着一种人类还不了解的巨大生物。", "He suspects that the depths may hold a creature much larger than those we know.")}</p>`],
                             [t("讨论时问一问", "Ask the group"), t("如果教授研究的是机械，他会怎样解读同一组证据？", "How might an engineer interpret the same evidence?")],
                             [t("相关笔记", "Related notes"), `${reference("second")}　${reference("outline")}`],
                         ],
@@ -2111,7 +2116,7 @@
                             [t("一起找线索 · 15 分钟", "Find clues · 15 min"),
                                 `<p>${reference("passages")} · ${t("朗读目击记录，把大家听到的线索记下来。", "Read the account aloud and note each clue.")}</p>
                                  <p>${reference("second")} · ${t("按两种猜测分组，分别找出依据。", "Split into two groups and argue for each theory.")}</p>`],
-                            [t("收尾 · 10 分钟", "Wrap-up · 10 min"), t("听完别人的理由后，你改变主意了吗？写下让你动摇的那条线索。", "Did anyone change your mind? Write down the clue that made the difference.")],
+                            [t("收尾 · 10 分钟", "Wrap-up · 10 min"), t("听完大家的理由，你改变主意了吗？如果有，记下让你改变想法的那条线索。", "Did anyone change your mind? Write down the clue that made the difference.")],
                             [t("活动资料", "Session notes"), `${reference("plan")}　${reference("recap")}`],
                         ],
                     };
@@ -2154,7 +2159,7 @@
                     return {
                         sections: [
                             [t("本周进展", "This week"),
-                                `<p>${reference("meeting", decision)}</p><p>${t("前两章的线索和讨论提纲已备好。等图书馆确认场地后，再发邀请。", "The clues and discussion outline are ready. Send invitations once the library confirms the room.")}</p>`],
+                                `<p>${reference("meeting", decision)}</p><p>${t("前两章的线索已经整理好，讨论提纲也写完了。等图书馆确认场地后，再发邀请。", "The clues and discussion outline are ready. Send invitations once the library confirms the room.")}</p>`],
                             [t("下一步", "Next step"), `${reference("plan")}　${reference("invite")}`],
                         ],
                     };

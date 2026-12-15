@@ -71,7 +71,7 @@ after(() => {
 });
 
 test("all pages have distinct metadata, correct language and reciprocal language alternatives", () => {
-    assert.equal(documents.size, 15);
+    assert.equal(documents.size, 37);
     const titles = new Set();
     for (const [url, {key, html}] of documents) {
         const english = key.startsWith("en/");
@@ -83,6 +83,17 @@ test("all pages have distinct metadata, correct language and reciprocal language
         assert.ok(tags(html, "meta").find((tag) => tag.name === "description").content.length > 10);
         const title = html.match(/<title>(.*?)<\/title>/)[1];
         assert.ok(!titles.has(title), key);
+        assert.equal(tags(html, "h1").length, 1, key);
+        assert.match(html, /<main\b[^>]*>(?:(?!<\/main>)[\s\S])*?<h1\b/, key);
+        const preview = tags(html, "meta").find(tag => tag.property === "og:image");
+        assert.ok(preview.content.startsWith(siteRoot + "static/" + (english ? "feature" : "zh/feature")), key);
+        assert.equal(tags(html, "meta").find(tag => tag.name === "twitter:image").content, preview.content);
+        const image = fs.readFileSync(path.join(root, preview.content.slice(siteRoot.length)));
+        for (const [name, offset] of [["width", 16], ["height", 20]]) {
+            assert.equal(Number(tags(html, "meta").find(tag => tag.property === "og:image:" + name).content), image.readUInt32BE(offset), key);
+        }
+        const illustrations = tags(html, "img").filter(img => img.src?.endsWith(".png") && img.src.includes("/feature"));
+        if (illustrations.length) assert.ok(illustrations.some(img => img.src === preview.content), key);
         titles.add(title);
         const alternates = tags(html, "link").filter((tag) => tag.rel === "alternate");
         assert.equal(alternates.length, key === "distributors/lizhi" ? 0 : 2);
@@ -97,6 +108,51 @@ test("all pages have distinct metadata, correct language and reciprocal language
             assert.ok(!/location\.(?:href\s*=|replace\(|assign\()/.test(source[1]), key);
         }
     }
+});
+
+test("external web links open separately and internal navigation stays in the current tab", () => {
+    for (const [url, {html}] of documents) {
+        for (const link of tags(html, "a")) {
+            if (!link.href) continue;
+            const target = new URL(link.href, url);
+            if (!["http:", "https:"].includes(target.protocol)) continue;
+            const context = url + " → " + link.href;
+            const rel = (link.rel || "").split(/\s+/);
+            if (target.origin !== new URL(url).origin) {
+                assert.equal(link.target, "_blank", context);
+                assert.ok(rel.includes("noopener"), context);
+                if (["help.obsidian.md", "www.notion.com"].includes(target.hostname)) {
+                    assert.ok(!rel.includes("nofollow"), context);
+                }
+            } else if (!target.pathname.includes("/static/")) {
+                assert.notEqual(link.target, "_blank", context);
+            }
+        }
+    }
+});
+
+test("internal page links and section references point to the published content", () => {
+    for (const [url, {key, html}] of documents) {
+        for (const {href} of tags(html, "a")) {
+            if (!href) continue;
+            const target = new URL(href, url);
+            if (!target.href.startsWith(siteRoot) || target.href.startsWith(siteRoot + "static/")) continue;
+            const destination = documents.get(target.origin + target.pathname);
+            assert.ok(destination, key + " → " + href);
+            if (target.hash) {
+                const id = decodeURIComponent(target.hash.slice(1));
+                assert.ok(destination.html.includes('id="' + id + '"'), key + " → " + href);
+            }
+        }
+    }
+});
+
+test("the privacy policy contents list the eight sections in order", () => {
+    const {html} = documents.get(siteRoot + "privacy.html");
+    const contents = html.match(/<nav aria-label="隐私政策目录">([\s\S]*?)<\/nav>/)[1];
+    const sections = tags(html, "h2").map(heading => "#" + heading.id);
+    assert.equal(sections.length, 8);
+    assert.deepEqual(tags(contents, "a").map(a => a.href).filter(href => href !== "#protection"), sections);
 });
 
 test("language links preserve the page and brand links stay in the current language", () => {
@@ -147,6 +203,7 @@ test("both community pages link to public accounts with local platform icons", (
     for (const prefix of ["", "en/"]) {
         const {html} = documents.get(siteRoot + prefix + "community.html");
         const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
+        assert.equal(main.match(/<h1\b[^>]*>([^<]+)<\/h1>/)[1], prefix ? "Community" : "社区");
         const links = tags(main, "a");
         assert.ok(links.some(({href}) => href === (prefix ? "https://liuyun.io" : "https://ld246.com/tag/siyuan")));
         assert.ok(links.some(({href}) => href === "https://github.com/orgs/siyuan-note/projects/1"));
@@ -174,9 +231,15 @@ test("both community pages link to public accounts with local platform icons", (
     }
     for (const [url, {html}] of documents) {
         const footer = html.match(/<footer\b[\s\S]*?<\/footer>/);
-        if (footer) {
-            assert.ok(tags(footer[0], "a").some(({href}) => href === "https://x.com/siyuan_note"), url);
-        }
+        assert.ok(footer, url);
+        assert.doesNotMatch(footer[0], /<(?:img|svg)\b|class="icon"/, url);
+        const nav = footer[0].match(/<nav class="footer__nav"[^>]*>([\s\S]*?)<\/nav>/);
+        assert.ok(nav, url);
+        assert.equal(tags(nav[1], "a").length, 8, url);
+        assert.doesNotMatch(nav[1], /滇ICP备|©/, url);
+        assert.match(footer[0], /<\/nav>\s*<div class="footer__legal">[\s\S]*?滇ICP备14007358号-1[\s\S]*?© 2020/, url);
+        assert.equal(tags(footer[0], "a").length, 8, url);
+        assert.ok(tags(footer[0], "a").every(link => link.class === "item"), url);
         for (const key of ["twitter:site", "twitter:creator"]) {
             assert.equal(tags(html, "meta").find(({name}) => name === key).content, "@siyuan_note", url);
         }
@@ -212,10 +275,43 @@ test("language suggestions respect browser language, explicit legacy links and d
 });
 
 test("homepage descriptions include all three product priorities as static content", () => {
-    assert.ok(documents.get(siteRoot).html.includes("开源、本地优先、隐私优先的笔记软件"));
+    assert.ok(documents.get(siteRoot).html.includes("开源、本地优先、隐私优先的个人知识管理软件"));
     assert.ok(documents.get(siteRoot + "en/").html.includes("open-source, local-first, privacy-first note-taking app"));
     for (const url of [siteRoot, siteRoot + "en/"]) {
         assert.ok(documents.get(url).html.includes(`const lang = "${url === siteRoot ? "zh" : "en"}";`));
+    }
+});
+
+test("both homepages introduce the manifesto, source code and community bazaar before the features", () => {
+    for (const prefix of ["", "en/"]) {
+        const base = siteRoot + prefix;
+        const home = documents.get(base).html;
+        const principles = home.match(/<nav class="home__principles"[\s\S]*?<\/nav>/);
+        assert.ok(principles && principles.index < home.indexOf('id="feature1"'));
+        assert.equal(tags(principles[0], "a")[0].class, "home__manifesto");
+        assert.deepEqual(tags(principles[0], "a").map(a => a.href), [
+            "manifesto.html", "https://github.com/siyuan-note/siyuan", "community.html#bazaar",
+        ]);
+        const manifesto = documents.get(base + "manifesto.html").html;
+        assert.ok(manifesto.includes(prefix ? "The SiYuan Manifesto" : "思源宣言"));
+        assert.equal(tags(manifesto, "h2").length, 4);
+        assert.ok(manifesto.includes(prefix ? "outlive the code we write" : "比我们写下的代码更长久"));
+        const community = documents.get(base + "community.html").html;
+        const bazaar = community.match(/<section [^>]*id="bazaar"[\s\S]*?<\/section>/)[0];
+        const projects = tags(bazaar.match(/<ul class="bazaar__projects">[\s\S]*?<\/ul>/)[0], "a");
+        assert.equal(new Set(projects.map(link => link.href)).size, 5);
+        assert.ok(projects.every(link => link.href.startsWith("https://github.com/")));
+    }
+});
+
+test("hero and guide intros stay concise and keep their metadata separate", () => {
+    for (const {key, html} of documents.values()) {
+        const intro = html.match(/<p class="(?:home|page)__intro">([\s\S]*?)<\/p>/)?.[1];
+        if (key.includes("features/") || key.endsWith("index")) {
+            assert.ok(intro, key);
+            assert.doesNotMatch(intro, /[。.]\s*$|<span>|<br>/, key);
+            assert.notEqual(intro, tags(html, "meta").find(tag => tag.name === "description").content);
+        }
     }
 });
 
@@ -226,10 +322,19 @@ test("both homepages link to each feature and include local previews and illustr
         if (!home) {
             continue;
         }
-        const anchors = tags(html, "a").filter(({href}) => href?.startsWith("#feature"));
-        const sections = tags(html, "div").filter(({id}) => id?.startsWith("feature"));
-        assert.equal(anchors.length, 5);
+        const anchors = tags(html, "a").filter(tag => tag.class === "item" && tag.href.startsWith("#"));
+        const sections = tags(html, "div").filter(tag => tag.class?.split(" ").includes("feature"));
+        assert.equal(anchors.length, 6);
         assert.deepEqual(anchors.map(({href}) => href.slice(1)), sections.map(({id}) => id));
+        assert.match(html, /<h1 class="home__slogan">/);
+        const allDownloads = tags(html, "a").find(a => a.class === "home__download-all");
+        assert.equal(allDownloads.href, "download.html");
+        assert.ok(html.includes(url === siteRoot ? "查看全部下载" : "View all downloads"));
+        assert.doesNotMatch(html, /体验交互演示|Try the demo|home__choices|outlineShots|data-fold|feature4-2\.png/);
+        assert.ok(html.includes("feature4-1.png"));
+        assert.ok(html.indexOf("data-agent-demo") > html.indexOf('id="ai"'));
+        assert.match(html, /<mark>[^<]+<\/mark>/);
+        assert.ok(html.includes('class="example-result"'));
         const preview = tags(html, "iframe").find(({id}) => id === "siyuanShowcase");
         assert.ok(preview.title);
         assert.equal(preview["data-remote-src"], siteRoot + "static/feature0.html");
@@ -243,11 +348,36 @@ test("both homepages link to each feature and include local previews and illustr
     }
 });
 
+test("reading examples share the highlighted passage and the book club flashcard", () => {
+    for (const prefix of ["", "en/"]) {
+        const base = siteRoot + prefix;
+        const home = documents.get(base).html;
+        for (const html of [home, documents.get(base + "features/pdf.html").html]) {
+            const quote = html.match(/<span class="reader-quote">([^<]+)<\/span>/)[1];
+            assert.equal(quote, html.match(/<mark>([^<]+)<\/mark>/)[1]);
+            const panels = tags(html, "div").filter(tag => tag["data-panel"]);
+            assert.deepEqual(panels.map(tag => tag["data-panel"]), ["note", "source", "web", "saved"]);
+            assert.deepEqual(panels.map(tag => "hidden" in tag), [false, true, true, true]);
+            assert.equal((html.match(/bookclub\.example\/saturday/g) || []).length, 2);
+        }
+        for (const html of [home, documents.get(base + "features/flashcards.html").html]) {
+            const card = tags(html, "img").find(tag => tag.src?.endsWith("/feature2-4.png"));
+            assert.match(card.alt, prefix ? /Twenty Thousand Leagues/ : /海底两万里/);
+            for (const folder of ["", "macos/", "linux/"]) {
+                const source = path.join(root, "static", prefix ? "" : "zh", folder, "feature2-4.png");
+                const png = fs.readFileSync(source);
+                assert.equal(png.readUInt32BE(16), Number(card.width));
+                assert.equal(png.readUInt32BE(20), Number(card.height));
+            }
+        }
+    }
+});
+
 test("the forest keeps its short chapter captions with a compact approach to the slogan", () => {
     const {html} = documents.get(siteRoot);
     const captions = Array.from(html.matchAll(/<section class="forest-chapter"[^>]*>\s*<h2>([^<]+)<\/h2>/g), m => m[1]);
     assert.deepEqual(captions, [
-        "从一个想法，走到另一个", "记下此刻的灵感", "收起细节，脉络渐清",
+        "记下此刻的灵感", "从一个想法，走到另一个", "循着记忆，找回原话",
         "重读旧笔记，遇见新想法", "把记忆留在自己手里",
     ]);
     const css = fs.readFileSync(path.join(root, "static/forest.css"), "utf8");
@@ -276,7 +406,7 @@ test("the forest is confined to the homepages and adds no empty sections without
         assert.equal(chapters[5]["aria-hidden"], "true");
         assert.doesNotMatch(html, /数字花园|digital garden/i);
         assert.ok(html.indexOf('id="siyuanShowcase"') < html.indexOf('class="forest-approach"'));
-        assert.ok(html.indexOf('class="forest-approach"') < html.indexOf('id="slogan"'));
+        assert.ok(html.indexOf('class="forest-approach"') < html.indexOf('class="wrapper home__ownership"'));
         for (const item of ["forest-scene", "forest-approach"]) {
             assert.equal(forest.find((tag) => tag.class === item)["aria-hidden"], "true");
         }
@@ -312,7 +442,7 @@ function loadAmbience(AudioContext, localStorage, hidden = false) {
     return {button, document};
 }
 
-test("a blocked autoplay starts with one speaker click and only a second click stores mute", () => {
+test("only the speaker button opts into nature sounds and each visit starts silent", () => {
     const stored = new Map();
     const storage = {
         getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value),
@@ -342,13 +472,14 @@ test("a blocked autoplay starts with one speaker click and only a second click s
     assert.equal(attempts, 0);
     first.document.hidden = false;
     first.document.visibilitychange();
-    assert.equal(first.button.title, "Waiting");
-    assert.equal(first.button["aria-pressed"], "false");
-    assert.equal(attempts, 1);
-    first.document.mousedown({target: first.button});
-    first.document.click({target: first.button});
+    assert.equal(first.button.title, "Play");
+    assert.equal(attempts, 0);
+    for (const event of ["click", "mousedown", "touchend", "keydown"]) {
+        assert.equal(first.document[event], undefined);
+    }
     first.button.click();
-    assert.equal(attempts, 2);
+    assert.equal(first.button.title, "Waiting");
+    assert.equal(attempts, 1);
     assert.equal(closed, 0);
     assert.equal(stored.size, 0);
     context.state = "running";
@@ -360,20 +491,18 @@ test("a blocked autoplay starts with one speaker click and only a second click s
     assert.equal(first.button["aria-pressed"], "false");
     const next = loadAmbience(SuspendedAudio, storage);
     assert.equal(next.button.title, "Play");
-    next.document.keydown({target: next.document});
-    assert.equal(attempts, 2);
+    assert.equal(attempts, 1);
     next.button.click();
-    assert.equal(attempts, 3);
+    assert.equal(attempts, 2);
     assert.equal(stored.size, 0);
-    next.document.touchend({target: next.document});
-    next.document.keydown({target: next.document});
-    assert.equal(attempts, 5);
 });
 
 test("unavailable audio and blocked storage do not break the homepage", () => {
     const {button} = loadAmbience(class {
         constructor() { throw new Error("Audio unavailable"); }
     }, {getItem() { throw new Error("Storage blocked"); }});
+    assert.equal(button.hidden, false);
+    button.click();
     assert.equal(button.hidden, true);
 });
 
@@ -522,7 +651,7 @@ test("secondary pages use local day and night stills for their section", () => {
     }
 });
 
-test("the feature bar appears at the first section and clears the last section in both directions", () => {
+test("the fixed navigation only appears after the introduction and hides past the features in both directions", () => {
     const script = fs.readFileSync(path.join(root, "static/index.js"), "utf8");
     const listeners = {};
     let offset = 0;
@@ -533,14 +662,17 @@ test("the feature bar appears at the first section and clears the last section i
         getBoundingClientRect: () => ({top: 1000 + index * 800 - offset, bottom: 1800 + index * 800 - offset}),
     }));
     const bar = {
-        classList: {add() {}},
         toggleAttribute(key, value) { this[key] = value; },
         querySelectorAll: () => items,
         querySelector: () => ({scrollWidth: 480, clientWidth: 480}),
     };
     vm.runInNewContext(script, {
         document: {
-            querySelector: (selector) => selector === ".navigation" ? bar : items.find(({hash}) => hash === selector),
+            querySelector: (selector) => {
+                if (selector === ".navigation") return bar;
+                if (selector === ".home__ownership") return {getBoundingClientRect: () => ({bottom: 600 - offset})};
+                return items.find(({hash}) => hash === selector);
+            },
             querySelectorAll: () => [],
             getElementById: () => ({getBoundingClientRect: () => ({top: Infinity})}),
         },
@@ -551,11 +683,11 @@ test("the feature bar appears at the first section and clears the last section i
         getComputedStyle: () => ({scrollMarginTop: "64px"}),
         IntersectionObserver: class {},
     });
-    assert.equal(bar.inert, true);
-    for (const [scroll, current] of [[599, -1], [600, 0], [1736, 1], [2200, -1], [2199, 1], [600, 0], [599, -1]]) {
+    assert.equal(bar["data-visible"], false);
+    for (const [scroll, current] of [[599, -1], [600, 0], [936, 0], [1736, 1], [2200, -1], [2199, 1], [936, 0], [600, 0], [599, -1]]) {
         offset = scroll;
         listeners.scroll();
-        assert.equal(bar.inert, current < 0);
+        assert.equal(bar["data-visible"], current >= 0);
         assert.deepEqual(items.map((item) => item["aria-current"]), items.map((_, i) => i === current ? "location" : undefined));
     }
 });
@@ -575,6 +707,42 @@ test("sitemap lists exactly the canonical pages", () => {
     const urls = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1]);
     assert.equal(new Set(urls).size, urls.length);
     assert.deepEqual(urls.sort(), Array.from(documents.keys()).sort());
+    for (const [, entry] of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+        const url = entry.match(/<loc>(.*?)<\/loc>/)[1];
+        const images = Array.from(entry.matchAll(/<image:loc>(.*?)<\/image:loc>/g), m => m[1]);
+        const shots = tags(documents.get(url).html, "img").filter(img => img.src?.endsWith(".png") && img.src.includes("/feature"));
+        assert.deepEqual(images.sort(), [...new Set(shots.map(img => img.src))].sort(), url);
+    }
+});
+
+test("the homepage links each translated guide and the guides contain real instructions", () => {
+    for (const lang of ["", "en/"]) {
+        const home = documents.get(siteRoot + lang).html;
+        const links = tags(home, "a").filter(a => a.href.startsWith("features/"));
+        assert.equal(new Set(links.map(a => a.href)).size, 10);
+        for (const link of links) {
+            const {html} = documents.get(siteRoot + lang + link.href);
+            const article = html.match(/<article class="document guide">([\s\S]+?)<\/article>/)[1];
+            assert.ok(tags(article, "h2").length >= 4, link.href);
+            for (const img of tags(article, "img")) {
+                assert.ok(img.alt && img.loading === "lazy");
+                const png = fs.readFileSync(path.join(root, img.src.slice(siteRoot.length)));
+                assert.equal(png.readUInt32BE(16), Number(img.width));
+                assert.equal(png.readUInt32BE(20), Number(img.height));
+            }
+        }
+    }
+});
+
+test("migration guides explain both source formats and link to export instructions", () => {
+    for (const lang of ["", "en/"]) {
+        const {html} = documents.get(siteRoot + lang + "features/migration.html");
+        assert.match(html, /Obsidian/);
+        assert.match(html, /Notion/);
+        assert.match(html, /CSV/);
+        const hosts = tags(html, "a").map(a => new URL(a.href, siteRoot).hostname);
+        assert.ok(hosts.includes("help.obsidian.md") && hosts.includes("www.notion.com"));
+    }
 });
 
 test("the bilingual preview keeps tasks in sync and shows the agent conversation in the dock", () => {
@@ -692,8 +860,8 @@ test("both homepages select matching screenshots and window controls", () => {
         const {html} = documents.get(url);
         const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image)
             .map((image) => ({...image, name: image["data-screenshot"]}));
-        assert.ok(screenshots.every((image) => !image.src));
-        assert.equal(new Set(screenshots.map(({name}) => name)).size, 13);
+        assert.ok(screenshots.every(image => image.src === siteRoot + "static/" + (url === siteRoot ? "zh/" : "") + image.name && image.loading === "lazy"));
+        assert.equal(new Set(screenshots.map(({name}) => name)).size, 11);
         assert.doesNotMatch(html, /theme-gallery|data-theme=|home-img\.png/);
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
         for (const [platform, userAgent, folder] of [
@@ -717,8 +885,7 @@ test("both homepages select matching screenshots and window controls", () => {
                 vm.runInNewContext(script, context);
             }
             assert.equal(iframe.src, "feature0.html?platform=" + (folder.slice(0, -1) || "windows") + "&lang=" + context.lang);
-            for (const {dataset, width, height, alt} of images) {
-                const src = dataset.src;
+            for (const {src, width, height, alt} of images) {
                 assert.ok(alt);
                 assert.equal(src, siteRoot + "static/" + (url === siteRoot ? "zh/" : "") + folder + path.basename(src));
                 const png = fs.readFileSync(path.join(root, src.slice(siteRoot.length)));

@@ -1,0 +1,94 @@
+-
+    const book = tr("《海底两万里》", "Twenty Thousand Leagues Under the Sea")
+    const chapter = tr("第一章", "Chapter 1")
+    const passage = [
+        tr("它狭长如梭，有时发出磷光", "It was spindle-shaped and sometimes glowed in the dark"),
+        tr("比鲸大得多，行动也比鲸迅速得多", "far larger and faster than a whale")
+    ]
+    const clipTitle = tr("周六共读《海底两万里》", "Saturday’s reading club")
+    const clipText = tr("周六下午三点，我们一起读前两章。请带上书，挑一条最让你印象深刻的线索，和大家分享。", "Join us at 3 pm on Saturday for the first two chapters of Twenty Thousand Leagues Under the Sea. Bring your book and a clue to share.")
+    const sourceLabel = "bookclub.example/saturday"
+    const backLabel = tr("返回笔记", "Back to note")
+.reading-demo(data-reading-demo)
+    .reader-switch(role="group" aria-label=tr("阅读示例", "Reading examples"))
+        button(type="button" data-mode="pdf" aria-pressed="true")= tr("PDF 标注", "PDF highlights")
+        button(type="button" data-mode="web" aria-pressed="false")= tr("网页剪藏", "Web clipper")
+        small= tr("示例", "Example")
+    .reader-views
+        .reader-panel(data-panel="note")
+            .reader-label= tr("海洋读书会 / 读书笔记", "Ocean reading club / Reading notes")
+            b.reader-title= tr("为什么船员怀疑那不是礁石？", "Why did the crew rule out a reef?")
+            p= tr("我记下了两条线索，一条是外形，一条是速度。", "I noted its shape and how fast it moved.")
+            button.reader-citation(type="button" data-open="source")
+                span.reader-quote= passage[1]
+                span.reader-location
+                    span= book + " · " + chapter
+                    span= tr("查看原文 →", "View source →")
+        .reader-panel.reader-source(data-panel="source" hidden)
+            .reader-tools
+                button.reader-back(type="button" data-open="note")= "← " + backLabel
+                small= tr("PDF 节选", "PDF excerpt")
+            .reader-paper
+                b= book + " · " + chapter
+                p
+                    = tr("一段时间以来，许多船只在海上遇到了一个庞然大物。", "Several ships had reported an enormous object at sea. ")
+                    span(role="button" tabindex="0" data-line aria-pressed="false")= passage[0]
+                    = tr("，", ", ")
+                    span(role="button" tabindex="0" data-line aria-pressed="true")
+                        mark= passage[1]
+                    = tr("。", ".")
+            .reader-tools
+                small= tr("点选原文可更换标注", "Select a phrase to highlight it")
+                button.reader-action(type="button" data-open="cite")= tr("引用到笔记", "Quote in note")
+        .reader-panel(data-panel="web" hidden)
+            .reader-label= sourceLabel
+            b.reader-title= clipTitle
+            p= clipText
+            button.reader-action(type="button" data-open="saved")= tr("剪藏到思源", "Clip to SiYuan")
+        .reader-panel(data-panel="saved" hidden)
+            .reader-label= tr("✓ 已剪藏到示例笔记本「海洋读书会」", "✓ Saved to the sample Ocean reading club notebook")
+            b.reader-title= clipTitle
+            p= clipText
+            button.reader-back(type="button" data-open="web")= tr("来源", "Source") + " · " + sourceLabel + " →"
+    script.
+        (() => {
+            const demo = document.currentScript.parentElement;
+            const panels = [...demo.querySelectorAll("[data-panel]")];
+            const modes = [...demo.querySelectorAll("[data-mode]")];
+            const lines = [...demo.querySelectorAll("[data-line]")];
+            const quote = demo.querySelector(".reader-quote");
+            const mark = demo.querySelector("mark");
+            function highlight(line) {
+                if (line.contains(mark)) return;
+                const text = line.textContent;
+                mark.replaceWith(mark.textContent);
+                mark.textContent = text;
+                line.replaceChildren(mark);
+                for (const item of lines) item.setAttribute("aria-pressed", String(item === line));
+            }
+            function show(name, focus) {
+                if (name === "source") highlight(lines.find(line => line.textContent === quote.textContent));
+                if (name === "cite") {
+                    quote.textContent = mark.textContent;
+                    name = "note";
+                }
+                const active = panels.find(panel => panel.dataset.panel === name);
+                for (const panel of panels) panel.hidden = panel !== active;
+                const mode = name === "note" || name === "source" ? "pdf" : "web";
+                for (const tab of modes) tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
+                if (focus) active.querySelector("button").focus({preventScroll: true});
+            }
+            demo.addEventListener("keydown", event => {
+                if (event.target.hasAttribute("data-line") && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault();
+                    event.target.click();
+                }
+            });
+            demo.addEventListener("click", event => {
+                const button = event.target.closest("button, [data-line]");
+                if (!button) return;
+                if (button.hasAttribute("data-line")) highlight(button);
+                else if (button.dataset.open) show(button.dataset.open, true);
+                else if (button.dataset.mode) show(button.dataset.mode === "pdf" ? "note" : "web", false);
+            });
+        })();

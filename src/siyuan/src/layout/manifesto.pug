@@ -1,0 +1,28 @@
+- const zh = page.language === "zh"
+- const tr = (cn, en) => zh ? cn : en
+main.page.wrapper.page--guide.manifesto
+    h1.page__title= tr("思源宣言", "The SiYuan Manifesto")
+    p.page__intro
+        if zh
+            span 笔记属于写下它的人
+            | &emsp;
+            span 这个信念决定了我们如何实现思源
+        else
+            | Notes belong to the people who write them. That belief shapes how we build SiYuan
+    article.document.guide
+        h2= tr("信任应该经得起检验", "Trust should stand up to scrutiny")
+        p= tr("你有权知道思源如何处理你的笔记。我们公开了从编辑器到内核的源代码。你可以亲自查看，也可以请你信任的人帮忙核实。", "You deserve to know how SiYuan handles your notes. We publish the source code for everything from the editor to the kernel. You can read it yourself or ask someone you trust to check our work.")
+        h2= tr("你的笔记不该依赖我们的服务器", "Your notes should never depend on our servers")
+        p= tr("即使有一天我们停止运营，你也应该能打开昨天的笔记，继续写下今天的想法。笔记保存在你的设备上。读写本地笔记，无需注册、联网或订阅。", "Even if we closed our doors tomorrow, you should still be able to open yesterday’s notes and keep writing. SiYuan stores your notes on your device. You can read and write them without an account, an internet connection or a subscription.")
+        h2= tr("每个人都有改变思源的自由", "Everyone should be free to change SiYuan")
+        p= tr("哪怕一个想法只对你有用，也值得实现。你可以直接修改源码或开发插件，不必等我们把它列入开发计划。你也可以把作品分享到社区集市。", "An idea that matters to just one person is worth pursuing. Even if it never makes our roadmap, you can change the code, build a plugin or share your work in the community bazaar.")
+        h2= tr("我们也为离开的人设计思源", "We design SiYuan for people who leave, too")
+        p= tr("我们希望你留下，是因为今天的思源依然值得选择。如果有一天你找到了更合适的工具，可以把笔记导出为 Markdown 文件，连同附件一起带走。", "We hope you’ll keep choosing SiYuan because it works well for you. If another tool suits you better, you can export your notes as Markdown files and take your attachments with you.")
+        p.manifesto__closing
+            = tr("愿你写下的文字，", "May the words you write ")
+            span= tr("比我们写下的代码更长久", "outlive the code we write")
+        nav.manifesto__links(aria-label=tr("了解思源如何实践这些理念", "See these principles in practice"))
+            a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= tr("查看源码", "Source code")
+            a(href="features/local-first.html")= tr("本地存储", "Local storage")
+            a(href="community.html#bazaar")= tr("社区集市", "Community bazaar")
+            a(href="features/migration.html")= tr("导入与导出", "Import and export")

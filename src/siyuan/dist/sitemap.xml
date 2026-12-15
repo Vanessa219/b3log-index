@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://b3log.org/siyuan/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://b3log.org/siyuan/</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature1-2.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature1-3.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature4-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature1-4.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature3-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature3-2.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature3-3.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature1-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature2-4.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature2-5.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature2-3.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/manifesto.html</loc></url>
   <url><loc>https://b3log.org/siyuan/download.html</loc></url>
   <url><loc>https://b3log.org/siyuan/pricing.html</loc></url>
   <url><loc>https://b3log.org/siyuan/community.html</loc></url>
@@ -8,11 +21,68 @@
   <url><loc>https://b3log.org/siyuan/eula.html</loc></url>
   <url><loc>https://b3log.org/siyuan/privacy.html</loc></url>
   <url><loc>https://b3log.org/siyuan/distributors/lizhi.html</loc></url>
-  <url><loc>https://b3log.org/siyuan/en/</loc></url>
+  <url><loc>https://b3log.org/siyuan/en/</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature1-2.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature1-3.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature4-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature1-4.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature3-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature3-2.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature3-3.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature1-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature2-4.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature2-5.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature2-3.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/en/manifesto.html</loc></url>
   <url><loc>https://b3log.org/siyuan/en/download.html</loc></url>
   <url><loc>https://b3log.org/siyuan/en/pricing.html</loc></url>
   <url><loc>https://b3log.org/siyuan/en/community.html</loc></url>
   <url><loc>https://b3log.org/siyuan/en/sponsor.html</loc></url>
   <url><loc>https://b3log.org/siyuan/en/eula.html</loc></url>
   <url><loc>https://b3log.org/siyuan/en/privacy.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/features/local-first.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/en/features/local-first.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/features/markdown.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature1-3.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature4-3.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/en/features/markdown.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature1-3.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature4-3.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/features/bidirectional-links.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature3-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature3-2.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/en/features/bidirectional-links.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature3-1.png</image:loc></image:image>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature3-2.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/features/pdf.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/en/features/pdf.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/features/flashcards.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature2-4.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/en/features/flashcards.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature2-4.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/features/database.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature2-5.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/en/features/database.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature2-5.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/features/ai.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/zh/feature2-3.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/en/features/ai.html</loc>
+    <image:image><image:loc>https://b3log.org/siyuan/static/feature2-3.png</image:loc></image:image>
+  </url>
+  <url><loc>https://b3log.org/siyuan/features/sync.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/en/features/sync.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/features/migration.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/en/features/migration.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/features/self-hosting.html</loc></url>
+  <url><loc>https://b3log.org/siyuan/en/features/self-hosting.html</loc></url>
 </urlset>

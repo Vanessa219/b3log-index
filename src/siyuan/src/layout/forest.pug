@@ -1,15 +1,15 @@
 - const forestEnglish = page.language === "en"
 -
     const forestChapters = forestEnglish ? [
-        "Follow one idea to the next",
         "Capture a passing thought",
-        "Fold the details to see the outline",
+        "Follow one idea to the next",
+        "Find a passage you remember",
         "Find something new in an old note",
         "Your notes stay in your hands"
     ] : [
-        "从一个想法，走到另一个",
         "记下此刻的灵感",
-        "收起细节，脉络渐清",
+        "从一个想法，走到另一个",
+        "循着记忆，找回原话",
         "重读旧笔记，遇见新想法",
         "把记忆留在自己手里"
     ];
@@ -54,7 +54,7 @@ mixin forestScene()
             function showChapters(visible) {
                 let anchor;
                 if (window.scrollY > 0) {
-                    for (const section of document.querySelectorAll("#slogan, .feature, .feature__two, .feature__link .feature__desc")) {
+                    for (const section of document.querySelectorAll(".home__ownership, .feature, .feature__two, .feature__link .feature__desc")) {
                         if (section.getBoundingClientRect().top <= innerHeight * 0.36) anchor = section;
                     }
                     const footer = document.querySelector(".footer");

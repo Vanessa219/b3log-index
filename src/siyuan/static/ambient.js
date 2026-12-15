@@ -254,10 +254,8 @@
         return {volume: master.gain, update};
     }
 
-    const muteKey = "siyuan.forest.muted";
-    // 播放偏好与实际播放状态分开。浏览器等待用户交互时，喇叭仍应提供播放操作。
-    let enabled = true;
-    try { enabled = localStorage.getItem(muteKey) !== "1"; } catch {}
+    // 每次打开页面都静音，只响应用户对声音按钮的操作。
+    let enabled = false;
     let context, sound, timer;
 
     function isPlaying() {
@@ -303,10 +301,8 @@
         sound.volume.setTargetAtTime(1, context.currentTime, 0.32);
         showState();
     }
-    // 自动播放被拦截时，resume 可能一直等待。首次交互时在同一个上下文上重试。
-    function resume(event) {
+    function resume() {
         if (!context || document.hidden || context.state === "running") return;
-        if (event && button.contains(event.target)) return;
         context.resume().catch(() => {});
     }
     function sync() {
@@ -327,23 +323,8 @@
         playbackChanged();
         resume();
     }
-    function listenForInteraction(doc) {
-        for (const type of ["mousedown", "touchend", "keydown", "click"]) {
-            doc?.addEventListener(type, resume, {capture: true, passive: true});
-        }
-    }
-    listenForInteraction(document);
-    // 首次点击可能落在嵌入的笔记或关系图上，事件不会冒泡到首页。
-    for (const frame of document.querySelectorAll(".home__showcase, .graph-demo iframe")) {
-        listenForInteraction(frame.contentDocument);
-        frame.addEventListener("load", () => listenForInteraction(frame.contentDocument));
-    }
     button.addEventListener("click", () => {
         enabled = !isPlaying();
-        try {
-            if (enabled) localStorage.removeItem(muteKey);
-            else localStorage.setItem(muteKey, "1");
-        } catch {}
         sync();
     });
     document.addEventListener("visibilitychange", sync);

@@ -17,14 +17,14 @@
     var order = zh ? ["channels", "bilibili", "xiaohongshu", "douyin", "zhihu", "toutiao", "weibo", "youtube", "x"]
                    : ["youtube", "x", "bilibili", "xiaohongshu", "douyin", "zhihu", "toutiao", "weibo", "channels"];
 main(class="page wrapper community")
-    h2(class="page__title")= zh ? "社区" : "Community"
-    p.page__intro= zh ? "在论坛里看看别人怎样做读书笔记、搭建项目库，也可以提问或一起改进思源。" : "Explore reading notes and project setups in the forum, ask a question or contribute to SiYuan."
+    h1(class="page__title")= zh ? "社区" : "Community"
+    p.page__intro= zh ? "无论是提问、分享经验，还是贡献代码，你都能帮助我们把思源做得更好" : "Every question and every contribution can shape SiYuan"
     div(class="community__resources")
         a(class="community__resource community__link" href=zh ? "https://ld246.com/tag/siyuan" : "https://liuyun.io" target="_blank" rel="noopener")
             img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="" width="48" height="48")
             div
                 h3= zh ? "链滴" : "LiuYun"
-                span(class="download__link")= zh ? "浏览用法和提问" : "Browse examples and ask questions"
+                span(class="download__link")= zh ? "交流经验，提出问题" : "Share tips and ask questions"
         div(class="community__resource")
             img(src="https://b3log.org/siyuan/static/logo-github.svg" alt="" width="48" height="48")
             div
@@ -33,6 +33,27 @@ main(class="page wrapper community")
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="nofollow noopener")= zh ? "参与开发" : "Contribute code"
                     a(class="download__link" href="https://github.com/siyuan-note/bazaar" target="_blank" rel="nofollow noopener")= zh ? "贡献插件" : "Submit plugins"
                     a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow noopener")= zh ? "查看路线图" : "View roadmap"
+    section.community__bazaar#bazaar(aria-labelledby="bazaar-title")
+        h2#bazaar-title= zh ? "社区集市" : "Community bazaar"
+        p= zh ? "下面是五位社区作者的作品。在思源桌面端打开「设置 → 集市」，就能浏览和安装更多作品。" : "These five projects come from the SiYuan community. Open Settings → Bazaar in the desktop app to browse and install more."
+        -
+            const entries = [
+                ["插件", "Plugin", "日历面板", "Calendar Panel", "svchord/siyuan-arco-calendar"],
+                ["主题", "Theme", "積読", "Tsundoku", "Achuan-2/siyuan-themes-tsundoku"],
+                ["模板", "Template", "本周更新的笔记列表", "List of Updated Notes", "ttimasdf/siyuan-template-weekly-updated-notes"],
+                ["图标", "Icons", "写味", "Savor", "royc01/Savor-icon"],
+                ["挂件", "Widget", "任务进度条", "progressBarT", "OpaqueGlass/progressBarT-sywidget"]
+            ]
+        ul.bazaar__projects
+            each entry in entries
+                li
+                    a(href="https://github.com/" + entry[4] target="_blank" rel="noopener")
+                        span= zh ? entry[0] : entry[1]
+                        strong= zh ? entry[2] : entry[3]
+                        small= "@" + entry[4].split("/")[0]
+        .bazaar__links
+            a(href="manifesto.html")= zh ? "思源宣言" : "Our manifesto"
+            a(href=zh ? "https://github.com/siyuan-note/bazaar/blob/main/README.zh-CN.md" : "https://github.com/siyuan-note/bazaar" target="_blank" rel="noopener")= zh ? "提交你的作品" : "Submit your work"
     section(class="community__profiles" aria-label=zh ? "社交媒体" : "Social media")
         each id in order
             - var channel = channels[id];

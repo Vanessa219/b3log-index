@@ -14,7 +14,9 @@ module.exports = (env, argv) => {
       publicPath: "",
       path: path.resolve(__dirname, "dist"),
     },
-    entry: Object.fromEntries(Object.keys(sitePages).map((key) => [key, `./src/${key}.pug`])),
+    entry: Object.fromEntries(Object.entries(sitePages).map(([key, page]) => [
+      key, page.topic ? `./src/guide.pug?topicKey=${encodeURIComponent(key)}` : `./src/${key}.pug`,
+    ])),
     plugins: [
       new PugPlugin(),
       {
@@ -22,15 +24,25 @@ module.exports = (env, argv) => {
           compiler.hooks.thisCompilation.tap("SiYuanSitemap", (compilation) => {
             compilation.hooks.processAssets.tap({
               name: "SiYuanSitemap",
-              stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
+              stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE,
             }, () => {
               const urls = Object.keys(sitePages).map((key) => {
                 const pagePath = key === "index" ? "" : key === "en/index" ? "en/" : key + ".html";
-                return `  <url><loc>https://b3log.org/siyuan/${pagePath}</loc></url>`;
+                const root = "https://b3log.org/siyuan/";
+                const loc = `<loc>${root}${pagePath}</loc>`;
+                // 从最终页面提取图片，以免图片站点地图与实际展示内容分离。
+                const html = compilation.getAsset(key + ".html").source.source().toString();
+                const images = new Set(Array.from(html.matchAll(/<img\b[^>]*\bsrc="(https:\/\/b3log\.org\/siyuan\/static\/[^"]*feature\d+-\d+\.png)"/g), m => m[1]));
+                if (!images.size) return `  <url>${loc}</url>`;
+                return [
+                  `  <url>${loc}`,
+                  ...Array.from(images, url => `    <image:image><image:loc>${url}</image:loc></image:image>`),
+                  "  </url>",
+                ].join("\n");
               });
               const sitemap = [
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-                "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">",
+                "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">",
                 ...urls,
                 "</urlset>",
                 "",
