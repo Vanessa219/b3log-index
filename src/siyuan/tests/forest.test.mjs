@@ -280,7 +280,7 @@ test("monkeys travel into the woods and release the branch before the next appro
 });
 
 // 从实际绘制的网格还原关节。每圈最后一点与首点重合，左右肢体之后是 24 圈尾巴。
-function hands(body) {
+function monkeyPose(body) {
     const {position} = body.children[2].geometry.attributes;
     const half = (position.count - 24 * 9) / 2;
     function center(start, count = 8) {
@@ -302,7 +302,12 @@ function hands(body) {
         const length = shoulder.distanceTo(wrist);
         assert.ok(length < 0.505, "arm stretched");
         const bend = elbow.clone().sub(shoulder).angleTo(wrist.clone().sub(elbow));
-        return {height: palm.applyQuaternion(body.quaternion).y, length, bend};
+        // 腿在每侧网格的最后十圈，取髋、膝和踝。
+        const leg = start + half - 10 * 9;
+        const hip = center(leg);
+        const knee = center(leg + 3 * 9);
+        const ankle = center(leg + 6 * 9);
+        return {height: palm.applyQuaternion(body.quaternion).y, length, bend, elbow, hip, knee, ankle};
     });
 }
 
@@ -316,12 +321,40 @@ test("a swinging monkey hangs from a straight supporting arm and hooks its finge
         for (let frame = 0; frame < 330; frame++) {
             animate(1 + frame / 50, z);
             if (!body.visible) break;
-            const [support, free] = hands(body).sort((a, b) => b.height - a.height);
+            const [support, free] = monkeyPose(body).sort((a, b) => b.height - a.height);
             if (support.height - free.height < 0.145) continue;
             assert.ok(support.bend < Math.PI / 60 && support.length > 0.503, `bent elbow at site ${i}, frame ${frame}`);
             airborne++;
         }
         assert.ok(airborne > 30);
+    }
+});
+
+test("monkeys pump both legs through the swing without snapping their elbows at handover", () => {
+    const day = new Group();
+    const animate = monkeys(new Group(), mat, day);
+    for (const [i, z] of sites.entries()) {
+        const body = day.children[i];
+        animate(0, 33);
+        animate(1, z);
+        let previous, back = 0, forward = 0;
+        for (let frame = 0; frame <= 360; frame++) {
+            animate(1 + frame / 120, z);
+            const pose = monkeyPose(body);
+            for (const [side, {hip, knee, ankle, elbow}] of pose.entries()) {
+                assert.ok(Math.abs(hip.distanceTo(knee) - 0.166) < 0.001);
+                assert.ok(Math.abs(knee.distanceTo(ankle) - 0.166) < 0.001);
+                body.localToWorld(elbow);
+                if (previous) assert.ok(elbow.distanceTo(previous[side].elbow) < 0.06, `elbow jump at frame ${frame}`);
+            }
+            previous = pose;
+            if (frame < 90) continue;
+            // 两腿只做反向踏步时，双踝中点相对骨盆的前后位移接近零。
+            const swing = pose.reduce((sum, {hip, ankle}) => sum + ankle.z - hip.z, 0) / 2;
+            back = Math.min(back, swing);
+            forward = Math.max(forward, swing);
+        }
+        assert.ok(back < -0.07 && forward > 0.06, `leg swing at site ${i}: ${back} to ${forward}`);
     }
 });
 

@@ -143,7 +143,8 @@ export function limb(scene, mat, points, seed, size) {
     if (size === undefined) return {show};
     const updateWood = skin(mesh, bark);
     const updateLeaves = skin(mesh.children[0], leaves);
-    const spacing = size * 0.409;
+    // 换手时两掌相距略短于臂长，给肩膀留出绕支点摆过的弧度。
+    const spacing = size * 0.474;
     const distance = branch.getLength();
     const count = 1 + Math.floor((distance - 1.49) / spacing);
     const holds = Array.from({length: count}, (_, i) => {

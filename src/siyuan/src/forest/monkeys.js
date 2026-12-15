@@ -7,8 +7,8 @@ import {encounter, tau} from "./math.js";
 
 const {sin, cos, PI, abs} = Math;
 const armLength = 0.504;
-const windUp = 0.16;
-const acceleration = 1.06;
+const windUp = 0.28;
+const acceleration = 1.12;
 const releaseAt = windUp + acceleration * 0.5;
 const knuckleLengths = [0.017, 0.0205, 0.021, 0.019];
 const {smoothstep, lerp} = MathUtils;
@@ -35,7 +35,8 @@ function primate(parent, mat, coatColor) {
         20,
         12700
     );
-    parent.add(body.mesh(mat));
+    const trunk = body.mesh(mat);
+    parent.add(trunk);
     const head = new Patch(828, Surface.pelt, 19);
     coat(
         head,
@@ -73,7 +74,7 @@ function primate(parent, mat, coatColor) {
     const face = head.mesh(mat);
     face.position.set(0, 0.071, 0.088);
     parent.add(face);
-    return face;
+    return {trunk, face};
 }
 
 // 四肢和长尾共用一个动态网格。按关节位置重排每圈截面，肘、膝弯曲时保留连贯的轮廓。
@@ -139,24 +140,39 @@ function skeleton(parent, mat, color) {
     return {pair, tail, update};
 }
 
-// 由肩腕或髋踝的位置反求中间的肘膝，弯曲平面随身体旋转。
-function bendJoint(chain, origin, end, length, pole) {
-    const axis = end.clone().sub(origin);
-    const depth = Math.sqrt(Math.max(0, length * length - axis.lengthSq() * 0.25));
-    const hinge = chain[3].lerpVectors(origin, end, 0.5).addScaledVector(pole.projectOnPlane(axis).normalize(), depth);
-    chain[0].copy(origin);
+function shapeLimb(chain) {
+    const origin = chain[0], hinge = chain[3], end = chain[6];
     chain[1].lerpVectors(origin, hinge, 0.31);
     chain[2].lerpVectors(origin, hinge, 0.82);
     chain[4].lerpVectors(hinge, end, 0.21);
     chain[5].lerpVectors(hinge, end, 0.64);
-    chain[6].copy(end);
+}
+
+// 手腕跟随树枝，由肩腕反求肘部。后腿悬空，由髋部带动膝盖，小腿和脚尖稍后才甩过最低点。
+function bendArm(arm, side) {
+    const axis = v().subVectors(arm[6], arm[0]);
+    const depth = 0.5 * Math.sqrt(Math.max(0, armLength ** 2 - axis.lengthSq()));
+    const pole = v(1.23 * side, -0.15, -0.91).projectOnPlane(axis).normalize();
+    arm[3].lerpVectors(arm[0], arm[6], 0.5).addScaledVector(pole, depth);
+    shapeLimb(arm);
+}
+
+function swingLeg(leg, side, hips, thigh, shin, toe) {
+    const hip = leg[0].set(0.052 * side, -0.22, -0.02);
+    const knee = leg[3].set(0.055 * side, -0.157 * cos(thigh), 0.157 * sin(thigh)).add(hip);
+    const ankle = leg[6].set(0.02 * side, -0.165 * cos(shin), 0.165 * sin(shin)).add(knee);
+    leg[7].set(0, -0.04 * sin(toe), 0.04 * cos(toe)).add(ankle);
+    leg[8].set(0.012 * side, -0.087 * sin(toe), 0.087 * cos(toe)).add(ankle);
+    leg[9].set(0, -0.031 * sin(toe + 0.58), 0.031 * cos(toe + 0.58)).add(leg[8]);
+    shapeLimb(leg);
+    for (const p of leg) p.applyQuaternion(hips);
 }
 
 // 先侧身避开林道，再顺着朝林内抬升的长枝换手。加速后借每次摆动继续前行。
 function stride(t, last) {
     const step = Math.max(0, t - windUp);
     const pace = step < acceleration ? (step * step) / (2 * acceleration) : step - acceleration * 0.5;
-    const rhythm = 0.058 * sin(pace * 1.13) + 0.022 * sin(pace * 1.84);
+    const rhythm = 0.103 * sin(pace * 1.13) + 0.036 * sin(pace * 1.84);
     const left = Math.max(0, last - pace - rhythm * smoothstep(last - pace, 0, 1.7));
     const progress = left < 0.62 ? left * (1 - (1 - left / 0.62) ** 2) : left;
     const i = Math.min(last - 1, Math.floor(progress));
@@ -204,7 +220,7 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
     const body = new Group();
     body.scale.setScalar(size);
     scene.add(body);
-    const face = primate(body, mat, color);
+    const {trunk, face} = primate(body, mat, color);
     const {pair, tail, update} = skeleton(body, mat, color);
     const {holds, dir} = branch;
     const inverse = new Quaternion();
@@ -232,27 +248,36 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
             }
             return false;
         }
-        const t = time * speed + offset;
+        const idle = time * 1.83 + offset;
         if (loadedAt !== move) {
             loadBranch(branch, move, speed, last);
             loadedAt = move;
         }
         const {progress, i, f} = stride(move, last);
-        const shift = smoothstep(f, 0, 1);
+        // 从后手松开到前手扣紧，空手先下探再前伸。两掌短暂同时握住树枝。
+        const shift = smoothstep(f, 0.09, 0.97);
         const reach = sin(PI * f) ** 2;
         const a = holds[i],
             support = holds[i + 1],
             b = holds[i + 2];
         // 起手时面向小路，靠树干一侧的手先承重。树枝长度不影响左右顺序。
         const sign = dir * ((last - i) % 2 ? -1 : 1);
-        const advance = f - 0.011 * sin(f * tau);
+        const advance = f - 0.032 * sin(f * tau);
         followBranch(body.position, a.position, support.position, b.position, advance);
-        const rest = 1 - smoothstep(move, 0, 1.51);
+        const rest = 1 - smoothstep(move, 0.12, 1.38);
+        const gather = smoothstep(move, 0, 0.43) * (1 - smoothstep(move, 0.43, 1.08));
+        const prepare = smoothstep(launch, -0.31, 0);
+        const dive = smoothstep(flight, 0, 0.39);
+        const land = smoothstep(flight, 0.3, 0.62);
+        // 每次换手走半个周期，左右重心交替。纵向的俯仰和收腿则每摆一次重复。
+        const phase = PI * (last - progress);
+        const beat = 2 * phase;
+        const drive = (1 - rest) * (1 - prepare);
         const travel = -dir * (1 - rest * 0.46);
-        const sway = 0.051 * rest * sin(t * 1.32);
+        const sway = 0.044 * rest * sin(idle) - 0.035 * drive * sin(phase);
         followBranch(across, a.tangent, support.tangent, b.tangent, advance).normalize();
         // 肩膀在胸口后方，换手时让重心提前越过两掌的中点，上坡时再向较高的一侧挪。
-        const lead = size * (0.285 * across.y - 0.033) * (1 - rest);
+        const lead = size * ((0.285 * across.y - 0.033) * (1 - rest) + 0.036 * gather);
         body.position.x += across.x * lead;
         body.position.z += across.z * lead;
         // 最后一摆先向较低的枝丛探身，再松手。离枝时保留水平方向的速度。
@@ -261,28 +286,32 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
         const yaw = Math.atan2(-dir * across.z, dir * across.x);
         body.position.x += sin(yaw) * sway;
         body.position.z += cos(yaw) * sway;
-        const lean = 0.079 * sin(progress * tau - 0.19) * (1 - rest) + sway * 1.6;
+        const lean = 0.135 * drive * sin(beat + 0.42) + sway - 0.16 * gather - 0.18 * prepare;
         // 在上扬的枝段先抬起将要落手的一侧肩膀，接住后再把重心移过去。
         const slope = (support.position.y - lerp(a.position.y, b.position.y, advance)) / size;
-        const roll = 0.222 * Math.tanh(11 * slope) * sign;
-        const twist = lerp(0.29, 0.157, smoothstep(progress, 0, 1.35)) * sign * cos(PI * f) * (1 - rest);
-        body.rotation.set(0.084 + lean, yaw + travel * 1.57 + twist, roll + 0.028 * sin(t * 3), "YXZ");
+        const roll = 0.222 * Math.tanh(11 * slope) * sign - 0.093 * drive * sin(phase);
+        const twist = dir * (0.245 * drive * cos(phase + 0.23) + 0.29 * prepare * cos(phase));
+        body.rotation.set(0.06 + lean, yaw + travel * PI * 0.5 + twist, roll + 0.033 * rest * sin(idle), "YXZ");
+        // 视线先从小路移向前方的握点，胸肩转动时保持头部稳定，跃下前先看向落脚枝。
+        const watch = 1 - smoothstep(move, 0, 0.64);
+        const glance = smoothstep(sin(0.67 * idle), 0.53, 0.96);
+        const turn = Math.atan2(leap.x, leap.z) - body.rotation.y;
+        const aim = Math.atan2(sin(turn), cos(turn));
         face.rotation.set(
-            -0.046 + 0.115 * sin(t * 1.72) - 0.54 * lean,
-            -0.124 * travel + 0.18 * cos(1.49 * t) + dir * rest * 0.738 - twist * 0.73,
-            -0.105 * sin(3.28 * t) - 0.56 * roll,
+            -0.199 + watch * (0.32 + 0.077 * sin(1.72 * idle) - 0.25 * glance) - 0.8 * lean + 0.44 * prepare,
+            dir * (0.14 + watch * (1.03 + 0.13 * cos(idle) - 0.57 * glance)) - twist * 0.78 + aim * 0.59 * prepare,
+            watch * (0.19 * glance - 0.085 * sin(1.82 * idle)) - 0.69 * roll,
             "YXZ"
         );
         inverse.copy(body.quaternion).invert();
         up.set(0, 1, 0).applyQuaternion(inverse);
-        let drop = Infinity;
-        let suspended = 0;
+        let suspended, other;
         for (const {side, arm, grip} of pair) {
             const {normal, along, across} = grip;
             const shoulder = arm[0].set(side * 0.108, -0.021, -0.024);
             const palm = arm[8];
             const fixed = side === sign;
-            const free = fixed ? 0 : reach;
+            const free = fixed ? 0 : reach * smoothstep(reach, 0, 0.39);
             if (fixed) {
                 palm.copy(support.position);
                 across.copy(support.tangent);
@@ -303,8 +332,8 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
             normal.copy(sideways).multiplyScalar(cos(angle)).addScaledVector(top, sin(angle));
             along.copy(top).multiplyScalar(cos(angle)).addScaledVector(sideways, -sin(angle));
             palm.addScaledVector(normal, radius + 0.026)
-                .addScaledVector(sideways, 0.023 * open + 0.104 * free)
-                .addScaledVector(top, -0.161 * free * smoothstep(free, 0, 0.26));
+                .addScaledVector(sideways, 0.023 * open + 0.123 * free)
+                .addScaledVector(top, -0.211 * free);
             const wrist = arm[6].copy(palm).addScaledVector(along, -0.054);
             // 单臂悬垂时肩膀沿腕部下方的圆弧移动，树枝挠度和沿枝方向的位移都参与计算。
             span.subVectors(wrist, shoulder);
@@ -317,34 +346,45 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
             grip.radius = radius;
             grip.available = available;
             if (fixed) suspended = available;
-            drop = Math.min(drop, available);
+            else other = available;
         }
         // 重心连续经过两个握点的中间。空手刚够到前方时由肩胛滑动接住，随后才承担体重。
-        const pendulum = Math.sqrt(armLength ** 2 - (0.12 * cos(PI * f)) ** 2);
+        const pendulum = Math.sqrt(armLength ** 2 - (0.224 * cos(PI * f)) ** 2);
         // 起摆后先卸去另一只手的负荷，松手时不再由它限制肩膀高度。
-        const hanging = 1 - smoothstep(move, windUp, 0.62);
-        drop = lerp(lerp(pendulum, suspended, 0.51 * reach), drop - 0.015 - 0.004 * sin(t * 3), hanging);
+        const hanging = 1 - smoothstep(move, windUp, 0.85);
+        const hang = 0.5 * (suspended + other - Math.hypot(suspended - other, 0.014));
+        const restDrop = hang - 0.019 - 0.008 * sin(idle * 1.16);
+        const drop = lerp(lerp(pendulum, suspended, 0.45 * reach), restDrop, hanging) - 0.029 * gather;
         body.position.y -= size * drop;
-        const dive = smoothstep(flight, 0, 0.36);
-        const extend = smoothstep(flight, 0, 0.24);
         if (flight > 0) {
             body.position.addScaledVector(leap, flight);
             body.position.y -= 4.905 * flight ** 2;
-            const turn = Math.atan2(leap.x, leap.z) - body.rotation.y;
-            body.rotation.y += Math.atan2(sin(turn), cos(turn)) * smoothstep(flight, 0, 0.34);
-            body.rotation.x += 0.91 * dive;
-            face.rotation.x -= 0.53 * dive;
+            body.rotation.y += aim * dive;
+            body.rotation.x += 1.19 * dive - 0.22 * land;
+            face.rotation.x -= 0.79 * dive + 0.1 * land;
+            face.rotation.y *= 1 - dive;
         }
+        // 髋部比肩带稍晚摆过，同时抵消肩部的扭转。腿和尾根都从同一骨盆出发。
+        trunk.rotation.set(
+            drive * 0.134 * sin(beat - 0.54) - 0.12 * gather + 0.18 * dive - 0.29 * land,
+            -0.81 * twist + 0.09 * drive * sin(phase),
+            -0.63 * roll + 0.067 * drive * sin(phase - 0.57),
+            "YXZ"
+        );
+        const tuck = gather + prepare * (1 - dive);
         for (const {side, arm, fingers, thumb, grip, leg} of pair) {
             const {across, normal, along, radius} = grip;
+            const extend = smoothstep(flight, 0, 0.28 + side * 0.04);
             const open = Math.max(grip.open, smoothstep(flight, 0, 0.083));
             const wrist = arm[6].addScaledVector(up, drop);
             const palm = arm[8].addScaledVector(up, drop);
             const glide = drop - grip.available;
             const load = side === sign ? smoothstep(reach, 0, 0.19) : 0;
-            arm[0].addScaledVector(up, (Math.max(0, glide) + load * Math.min(0, glide)) * (1 - extend));
+            // 双手交接时保留一点屈肘余量，肩胛随负荷平滑上提，避免肘尖突然弹直。
+            const relaxed = 0.5 * (glide + Math.hypot(glide, 0.024));
+            arm[0].addScaledVector(up, lerp(relaxed, glide, load) * (1 - extend));
             if (flight > 0) {
-                wrist.lerp(v(side * 0.168, 0.24 + 0.029 * side, 0.338), extend);
+                wrist.lerp(v(side * 0.168, 0.25 + 0.029 * side - 0.19 * land, 0.327 + 0.134 * land), extend);
                 wrist.x += side * 0.059 * sin(extend * PI);
                 normal.lerp(v(side, 0, 0), extend).normalize();
                 along
@@ -355,7 +395,7 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
                 grip.roll *= 1 - open;
                 palm.copy(wrist).addScaledVector(along, 0.054);
             }
-            bendJoint(arm, arm[0], wrist, armLength * 0.5, v(1.23 * side, -0.15, -0.91));
+            bendArm(arm, side);
             arm[7].copy(palm).addScaledVector(along, -0.029);
             arm[9].copy(palm).addScaledVector(along, 0.013).addScaledVector(normal, -0.005);
             arm[10].copy(palm).addScaledVector(along, 0.023).addScaledVector(normal, -0.015);
@@ -382,26 +422,32 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
             thumb[1].copy(thumb[0]).addScaledVector(across, 0.018).addScaledVector(normal, -0.009);
             thumb[2].copy(thumb[1]).addScaledVector(normal, -0.013).addScaledVector(along, -0.015);
             thumb[3].copy(thumb[2]).addScaledVector(normal, -0.007).addScaledVector(across, -0.003);
-            const kick = 0.5 + 0.5 * side * cos(PI * progress + 0.52 + 1.72 * dive);
-            const step = 0.65 * abs(travel) + 0.27;
-            const ankle = v(
-                side * (0.124 + 0.037 * kick),
-                -0.5 + step * (0.131 * kick + 0.03 * sin(t * 2)) + 0.046 * dive,
-                step * (0.234 * kick - 0.119) - 0.052 * dive
+            // 落手时屈膝，随后让双腿向后拖，过垂线后顺势向前送。主导腿隔一摆交换。
+            const leadLeg = side * cos(phase + 0.36);
+            const stretch = rest * smoothstep(side * sin(0.79 * idle), 0.51, 1);
+            const thigh = 0.95 + rest * (0.16 * side + 0.12 * sin(idle + side)) - 0.42 * stretch
+                + 0.61 * tuck + drive * (0.5 * leadLeg - 0.46 * sin(beat - 0.26));
+            const shin = -0.82 + rest * (0.14 * side + 0.12 * sin(idle - 0.7)) + 0.24 * stretch
+                - 0.19 * tuck + drive * (0.31 * side * cos(phase - 0.29) - 0.37 * sin(beat - 0.95));
+            swingLeg(
+                leg, side, trunk.quaternion,
+                lerp(thigh, 0.41 + side * 0.28 + 1.01 * land, dive),
+                lerp(shin, -0.93 + side * 0.14 + 0.52 * land, dive),
+                0.59 - 0.35 * shin + 0.25 * drive * sin(beat - 1.52) + 0.37 * dive - 0.89 * land
             );
-            bendJoint(leg, v(0.049 * side, -0.22, -0.02), ankle, 0.166, v(side * 0.47, 0.1, 1));
-            leg[7].copy(ankle).add(v(0, -0.019, 0.034));
-            leg[8].copy(ankle).add(v(0.012 * side, -0.041, 0.078));
-            leg[9].copy(ankle).add(v(0.012 * side, -0.069, 0.088));
         }
-        // 尾部越靠近末端，跟随摆动的延迟越大。等长小段使尾巴弯曲时不被拉伸。
-        tail[0].set(0, -0.251, -0.078);
+        // 尾根随骨盆摆动，波动沿等长尾节向末端传递。起跳后逐节舒展，准备落地时再翘起。
+        tail[0].set(0, -0.251, -0.078).applyQuaternion(trunk.quaternion);
         for (let j = 1; j < tail.length; j++) {
             const u = j / (tail.length - 1);
-            const a = 0.23 + 0.49 * sin(t * 2.75 - u * 3.6) + 3.87 * u * u;
-            const twist = 0.42 * sin(t * 1.61 - u * 2.5) + dir * (1 - abs(travel)) * 0.92;
+            const trail = smoothstep(flight - 0.21 * u, 0, 0.28);
+            const a = 0.38 + 3.47 * u * u + rest * 0.32 * sin(1.66 * idle - u * 3.6)
+                + drive * (0.35 * sin(beat - 4.8 * u) + 0.21 * sin(phase - 2.8 * u));
+            const angle = lerp(a, 1.46 - 1.81 * u + 0.63 * land, trail);
+            const wave = rest * (0.33 * sin(idle - u * 2.5) + dir * 0.45) + drive * 0.43 * sin(phase - u * 3);
             tail[j]
-                .set(sin(twist) * cos(a), -sin(a), -cos(twist) * cos(a))
+                .set(sin(wave) * cos(angle), -sin(angle), -cos(wave) * cos(angle))
+                .applyQuaternion(trunk.quaternion)
                 .multiplyScalar(0.034)
                 .add(tail[j - 1]);
         }
@@ -417,18 +463,18 @@ export function monkeys(scene, mat, day) {
             size: 0.91,
             color: 0xa65829,
             near: 12.4,
-            speed: 3.62,
+            speed: 2.5,
             offset: 2.79,
-            leap: v(0.82, 0.43, -2.28),
+            leap: v(0.82, 0.43, -2.41),
         },
         null,
         {
             size: 0.89,
             color: 0x955025,
             near: -39.7,
-            speed: 3.73,
+            speed: 2.94,
             offset: 6.08,
-            leap: v(1.42, 0.37, -2.03),
+            leap: v(1.42, 0.37, -2.19),
         },
     ];
     const troop = sites.map((site, i) => {
