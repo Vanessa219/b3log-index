@@ -687,7 +687,8 @@ test("secondary pages use local day and night stills for their section", () => {
         assert.equal(scene, {download: "lake", pricing: "trail", community: "bridge"}[section] || "path", key);
         scenes.add(scene);
     }
-    const images = new Set(Array.from(css.matchAll(/url\("(scenery\/[^"]+)"\)/g), (match) => match[1]));
+    assert.match(css, /--scene-day: url\("scenery\/lake-day\.webp\?v=\d+"\)/);
+    const images = new Set(Array.from(css.matchAll(/url\("(scenery\/[^"]+)"\)/g), (match) => match[1].split("?")[0]));
     const bank = (scene, side) => {
         const selector = scene ? `.subpage[data-scenery="${scene}"]` : ".subpage";
         const block = css.split(selector + " {")[1].split("}")[0];

@@ -1661,13 +1661,13 @@ html:has(.shot-preview[open]) {
 }
 
 .subpage[data-scenery="lake"] {
-    --scene-day: url("scenery/lake-day.webp");
+    --scene-day: url("scenery/lake-day.webp?v=2");
     --scene-night: url("scenery/lake-night.webp");
     --right-crown: url("scenery/willow.webp");
     --left-bank: url("scenery/rushes.webp");
     --left-span: .49;
     --reach: clamp(14px, 20vw - 211px, 56px);
-    --shade: rgb(4 25 43 / 62%);
+    --shade: rgb(4 44 90 / 46%);
     --position: 64% center;
 }
 
@@ -1831,6 +1831,17 @@ html:has(.shot-preview[open]) {
 .in-forest .navigation::before,
 .subpage .header {
     background: linear-gradient(rgb(3 18 20 / 82%), rgb(5 20 22 / 57%) 42%, rgb(5 20 22 / 15%) 78%, transparent);
+}
+
+/* 白天的湖景从顶部取景，宽屏也保留山峰上方的蓝天。 */
+@media (prefers-color-scheme: light) {
+    .subpage[data-scenery="lake"] {
+        --position: 64% top;
+    }
+
+    .subpage[data-scenery="lake"] .header {
+        background: linear-gradient(rgb(3 39 82 / 68%), rgb(3 47 92 / 54%) 43%, rgb(3 47 92 / 9%) 81%, transparent);
+    }
 }
 
 /* 首页保持场景加载前的导航占位，渐变不增加正文的偏移。 */
