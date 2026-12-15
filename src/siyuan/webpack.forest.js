@@ -15,6 +15,7 @@ module.exports = {
     optimization: {
         splitChunks: {
             cacheGroups: {
+                recordings: {name: "forest-voices", test: /[\\/](croaks|meow|monkey|hill-monkey)\.bin$/, chunks: "async", enforce: true},
                 shared: {name: "forest-shared", chunks: "async", minChunks: 2, minSize: 0, priority: 10},
             },
         },

@@ -1,19 +1,9 @@
 import {Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial} from "three";
 import {Patch, Surface, v} from "./geometry.js";
-import croaks from "./maps/croaks.bin";
+import {frogRecording} from "./recordings.js";
 
 const {sin, cos} = Math;
 const {smoothstep} = MathUtils;
-
-// 三段池塘实录，各 360 毫秒。第一次听到蛙叫时才展开压缩的振幅。
-let recordings;
-function recording(i) {
-    if (!recordings) {
-        const bytes = Int8Array.from(atob(croaks.split(",")[1]), c => c.charCodeAt(0));
-        recordings = Float32Array.from(bytes, x => x * Math.abs(x) / (127 * 127));
-    }
-    return recordings.subarray(i * 4320, (i + 1) * 4320);
-}
 
 // 背、眼眶和吻部由连续截面构成。每行是纵向位置、半宽、口线高度、背高和腹深。
 function trunk(patch) {
@@ -155,7 +145,7 @@ export function lakeFrogs(night, mat, lilyPads) {
         voices.push({
             pan: center.x / 6,
             pitch: 1.54 - 0.54 * size,
-            get samples() { return recording(i); },
+            get samples() { return frogRecording(i); },
             call(seconds) {
                 onset = clock;
                 duration = seconds;

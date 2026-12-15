@@ -128,88 +128,28 @@
             }
         }
 
-        // 每个控制点依次是基频、响度和两个共振峰。口形随发声变化，
-        // 给每个声带振动周期加少许偏差，保留气声和喉音。
-        function syllable(time, pan, level, duration, scale, frames) {
-            const buffer = ctx.createBuffer(1, Math.round(duration * rate / scale), rate);
-            const samples = buffer.getChannelData(0);
-            const step = 2 * PI / rate;
-            function resonance(r) {
-                let last = 0, previous = 0;
-                return (hz, pulse) => {
-                    const next = (1 - r) * pulse + 2 * r * Math.cos(step * hz) * last - r * r * previous;
-                    previous = last;
-                    last = next;
-                    return next;
-                };
+        // 同一只动物只解码并定位一次，每声使用独立的播放节点。
+        const recordings = new WeakMap();
+        function playVoice(voice, destination, time, level, speed = 1) {
+            if (!recordings.has(voice)) {
+                const samples = voice.samples;
+                const buffer = ctx.createBuffer(1, samples.length, 12000);
+                buffer.getChannelData(0).set(samples);
+                const position = ctx.createStereoPanner();
+                position.pan.value = voice.pan;
+                position.connect(destination);
+                recordings.set(voice, {buffer, position});
             }
-            const throat = resonance(0.966);
-            const mouth = resonance(0.949);
-            let phase = 0, jitter = 1, prior = 0, older = 0, peak = 0;
-            for (let i = 0; i < samples.length; i++) {
-                const at = i * (frames.length - 1) / samples.length;
-                const index = Math.floor(at);
-                const a = frames[index], b = frames[index + 1];
-                const value = k => a[k] + (b[k] - a[k]) * (at - index);
-                const flutter = 1 + 0.014 * sin(48 * i / rate) + 0.006 * sin(117 * i / rate);
-                phase += step * value(0) * scale * flutter * jitter;
-                if (phase >= 2 * PI) {
-                    phase -= 2 * PI;
-                    jitter = random(0.975, 1.025);
-                }
-                const source = 0.36 * sin(phase) / (1 - 0.94 * Math.cos(phase)) + random(-0.065, 0.065);
-                const pulse = source - older;
-                older = prior;
-                prior = source;
-                const vowel = 0.28 * source + throat(value(2) * scale, pulse) + 0.94 * mouth(value(3) * scale, pulse);
-                samples[i] = value(1) * vowel;
-                peak = Math.max(peak, Math.abs(samples[i]));
-            }
-            const position = ctx.createStereoPanner();
-            position.pan.value = pan;
-            position.connect(calls);
+            const {buffer, position} = recordings.get(voice);
             const source = ctx.createBufferSource();
             source.buffer = buffer;
-            source.connect(gain(position, level / peak));
+            source.playbackRate.value = speed;
+            source.connect(gain(position, level));
             source.start(time);
-        }
-
-        function meow(time) {
-            syllable(time, 0.44, 0.095, 0.64, random(0.94, 1.07), [
-                [420, 0, 530, 2650], [523, 0.26, 605, 2860], [677, 0.56, 740, 3010],
-                [765, 0.84, 1180, 2670], [782, 1, 1510, 2330], [743, 0.95, 1470, 2150],
-                [700, 0.86, 1340, 1930], [658, 0.78, 1110, 1660], [592, 0.67, 840, 1380],
-                [495, 0.55, 650, 1150], [421, 0.31, 520, 1050], [389, 0.12, 470, 980], [347, 0, 445, 930],
-            ]);
-        }
-        function chatter(time) {
-            const scale = random(0.9, 1.1);
-            const hoot = [[235, 0, 460, 1180], [381, 0.93, 580, 1310], [458, 1, 560, 1170],
-                [369, 0.63, 460, 990], [256, 0, 395, 930]];
-            syllable(time, -0.34, 0.096, 0.14, scale, hoot);
-            syllable(time + 0.19, -0.41, 0.11, 0.15, scale * 1.13, hoot);
-            syllable(time + 0.41, -0.51, 0.085, 0.21, scale, [
-                [315, 0, 530, 1310], [525, 0.77, 850, 1540], [733, 1, 1140, 1850],
-                [641, 0.8, 1090, 1610], [410, 0.48, 750, 1320], [285, 0, 560, 1130],
-            ]);
-        }
-
-        // 过桥后的猴子声音更高，先短促上扬，再拖着尾音回落。
-        function hillChatter(time) {
-            const scale = random(1.04, 1.08);
-            syllable(time, -0.32, 0.082, 0.115, scale, [
-                [410, 0, 640, 1460], [553, 0.84, 720, 1610], [652, 1, 795, 1540],
-                [624, 0.69, 735, 1410], [498, 0, 590, 1280],
-            ]);
-            syllable(time + 0.155, -0.45, 0.088, 0.255, scale, [
-                [445, 0, 710, 1450], [584, 0.76, 890, 1700], [729, 1, 1070, 1960],
-                [813, 0.91, 1190, 2030], [762, 0.82, 1060, 1880], [653, 0.73, 860, 1600],
-                [558, 0.54, 705, 1370], [504, 0.24, 640, 1200], [415, 0, 550, 1080],
-            ]);
+            return buffer.duration / speed;
         }
 
         // 湖岸近处先叫，另一片叶子上的小蛙偶尔接声。每次只安排一声，离开湖边时淡出。
-        const croaks = new WeakMap();
         let nextFrog, caller, reply;
         function chorus(t, frogs, lake) {
             if (!frogs?.length) {
@@ -225,23 +165,9 @@
             }
             if (t < nextFrog) return;
             const frog = frogs[caller];
-            if (!croaks.has(frog)) {
-                const samples = frog.samples;
-                const buffer = ctx.createBuffer(1, samples.length, 12000);
-                buffer.getChannelData(0).set(samples);
-                const position = ctx.createStereoPanner();
-                position.pan.value = frog.pan;
-                position.connect(pond);
-                croaks.set(frog, {buffer, position});
-            }
-            const {buffer, position} = croaks.get(frog);
-            const source = ctx.createBufferSource();
             const speed = frog.pitch * random(0.96, 1.05);
-            source.buffer = buffer;
-            source.playbackRate.value = speed;
-            source.connect(gain(position, reply ? random(0.036, 0.05) : random(0.056, 0.071)));
-            source.start(t + 0.04);
-            frog.call(buffer.duration / speed);
+            const level = reply ? random(0.036, 0.05) : random(0.056, 0.071);
+            frog.call(playVoice(frog, pond, t + 0.04, level, speed));
             // 让这声蛙鸣先落下，再起一组近处的虫鸣。
             nextCall = Math.max(nextCall, t + 0.65);
             caller = (caller + 1 + Math.floor(random(0, frogs.length - 1))) % frogs.length;
@@ -252,7 +178,7 @@
         let nextCall = 0, nextOwl = 0, nextAnimal = 0;
         let night, nearby, responded;
         const nextVisit = {kitten: 0, monkey: 0, hillMonkey: 0};
-        function update({woods = 0, stream = 0, lake = 0, animal, frogs} = {}) {
+        function update({woods = 0, stream = 0, lake = 0, animal, voice, frogs} = {}) {
             const t = ctx.currentTime;
             if (night !== dark.matches) {
                 night = dark.matches;
@@ -261,7 +187,7 @@
             }
             const gust = 0.55 + 0.23 * sin(0.58 * t) + 0.14 * sin(1.34 * t) + random(-0.08, 0.08);
             // 湖面平静，岸边只留轻风和远处的鸣叫。流水声仅在木桥附近出现。
-            const air = (night ? 0.68 : 1) * (1 - 0.44 * stream - 0.58 * lake);
+            const air = 0.4 * (night ? 0.68 : 1) * (1 - 0.44 * stream - 0.58 * lake);
             breeze.setTargetAtTime(air * (0.05 + 0.07 * gust), t, 0.4);
             leaves.setTargetAtTime(air * (0.005 + 0.024 * gust ** 2) * (1 + 0.5 * woods), t, 0.25);
             current.setTargetAtTime(stream * (0.016 + 0.009 * gust), t, 0.22);
@@ -272,12 +198,10 @@
             if (nearby !== animal) {
                 nearby = animal;
                 responded = false;
-            } else if (!night && animal && !responded) {
+            } else if (!night && animal && voice && !responded) {
                 responded = true;
                 if (t >= nextAnimal && t >= nextVisit[animal]) {
-                    if (animal === "kitten") meow(t + 0.04);
-                    else if (animal === "monkey") chatter(t + 0.04);
-                    else if (animal === "hillMonkey") hillChatter(t + 0.04);
+                    playVoice(voice, calls, t + 0.04, voice.level);
                     nextAnimal = t + 1.2;
                     nextVisit[animal] = t + (animal === "kitten" ? 12 : 3);
                     nextCall = Math.max(nextCall, t + 1.55);

@@ -5,6 +5,7 @@ import {beach, bend, bridge, clearing, span, streamWidth, streamZ, trailWidth} f
 import {ground} from "./ground.js";
 import {nocturnal} from "./nocturnal.js";
 import {lakeFrogs} from "./frogs.js";
+import {animalVoices} from "./recordings.js";
 import {lakeBirds} from "./gulls.js";
 import {grazers} from "./grazers.js";
 import {school} from "./koi.js";
@@ -194,5 +195,5 @@ export async function wildlife(scene, mat, uniforms, lilyPads) {
         swim(t, z);
         return swinging;
     }
-    return {animate, frogVoices: frogs.voices};
+    return {animate, voices: {...animalVoices, frogs: frogs.voices}};
 }

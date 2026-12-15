@@ -28,7 +28,7 @@ const {lerp, clamp, smoothstep} = MathUtils;
 // 环境声按需读取实际镜头的位置。试绘期间和切换到静态背景后都在草甸。
 let viewerZ = clearing;
 let monkeySwinging = false;
-let frogVoices;
+let voices;
 export function surroundings() {
     const toCats = viewerZ - boulder.z;
     // 两只猴子的树枝分处木桥两侧，只有正在摆动的那只会回应。
@@ -40,7 +40,8 @@ export function surroundings() {
     return {
         stream: 1 - smoothstep(Math.abs(viewerZ - bridge), 1, 12),
         lake: smoothstep(-viewerZ, 54, 64),
-        frogs: frogVoices,
+        frogs: dark.matches ? voices?.frogs : undefined,
+        voice: animal ? voices?.[animal] : undefined,
         woods: 1 - smoothstep(viewerZ, 10, clearing),
         animal,
     };
@@ -308,7 +309,7 @@ async function run(renderer, signal, stop) {
         if (!probing) {
             viewerZ = z;
             monkeySwinging = swinging;
-            frogVoices = dark.matches ? life.frogVoices : undefined;
+            voices = life.voices;
         }
         if (active) request();
     }
@@ -316,7 +317,7 @@ async function run(renderer, signal, stop) {
     signal.addEventListener("abort", () => {
         viewerZ = clearing;
         monkeySwinging = false;
-        frogVoices = undefined;
+        voices = undefined;
         cancelAnimationFrame(pending);
         layout.disconnect();
         hint.hidden = true;

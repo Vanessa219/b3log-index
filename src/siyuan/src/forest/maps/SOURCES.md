@@ -2,6 +2,16 @@
 
 页面使用本地资源。修改 `src/forest` 后，在 `src/siyuan` 运行 `pnpm run build` 生成网页与场景分包。
 
+## 林间动物叫声
+
+以下录音均来自 Freesound，按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。取高清预览中的片段，滤除低频噪声，首尾淡入淡出，按下方蛙鸣的格式编码。页面从本地的 `forest-voices.js` 播放。
+
+| 文件 | 录音 | 截取时间（秒） |
+| --- | --- | --- |
+| `meow.bin` | Luke100000 的 [Kitten meows](https://freesound.org/people/Luke100000/sounds/476918/) | 6.037–6.497 |
+| `monkey.bin` | TheKingOfGeeks360 的 [Primates - Vervet Monkey](https://freesound.org/people/TheKingOfGeeks360/sounds/839838/) | 0.090–1.070，降低两声之间的底噪 |
+| `hill-monkey.bin` | craigsmith 的 [G12-21-Monkey Chattering](https://freesound.org/people/craigsmith/sounds/437953/) | 6.710–7.260，低通滤波减轻高频噪声 |
+
 ## 湖边蛙鸣
 
 `croaks.bin` 取自 Breviceps 的池塘录音 [Croaking Frogs](https://freesound.org/people/Breviceps/sounds/573584/)（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。分别从 0.085、2.615 和 3.580 秒起截取 360 毫秒，滤除低频风噪并淡入淡出。三个片段依次存为 12 kHz 单声道，每段 4320 个有符号字节，每个样本按 `127 × sign(x) × √|x|` 量化。页面在本地播放，不连接录音网站。

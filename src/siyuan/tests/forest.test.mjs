@@ -36,6 +36,7 @@ const {visitors} = await import("../src/forest/visitors.js");
 const {nocturnal} = await import("../src/forest/nocturnal.js");
 const {botany} = await import("../src/forest/botany.js");
 const {lakeFrogs} = await import("../src/forest/frogs.js");
+const {animalVoices} = await import("../src/forest/recordings.js");
 hooks.deregister();
 
 const mat = {solid: new MeshBasicMaterial({side: DoubleSide}), foliage: new MeshBasicMaterial()};
@@ -495,6 +496,17 @@ test("the rabbit and squirrel retreat once and wait until the viewer has left", 
         animate(22, z + 2);
         assert.ok(animal.visible && subject.position.distanceTo(initial) < 0.05);
     }
+});
+
+test("recorded visitors have distinct calls with quiet edges", () => {
+    const {kitten, monkey, hillMonkey} = animalVoices;
+    for (const voice of [kitten, monkey, hillMonkey]) {
+        const {samples} = voice;
+        assert.equal(voice.samples, samples);
+        assert.ok(samples.every(x => Math.abs(x) <= 1) && samples.some(x => Math.abs(x) > 0.8));
+        assert.ok(Math.abs(samples[0]) + Math.abs(samples.at(-1)) < 0.001);
+    }
+    assert.notDeepEqual(monkey.samples, hillMonkey.samples);
 });
 
 test("calling frogs stay on the lily pads and smaller than adjacent blooms", () => {
