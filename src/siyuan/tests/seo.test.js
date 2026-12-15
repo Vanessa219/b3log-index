@@ -398,7 +398,7 @@ test("the forest is confined to the homepages and adds no empty sections without
             assert.equal(forest.length, 0, url);
             continue;
         }
-        for (const item of ["forest-scene", "forest-approach", "forest-motion", "forest-sound"]) {
+        for (const item of ["forest-scene", "forest-approach", "forest-motion", "forest-sound", "forest-text"]) {
             assert.equal(forest.filter((tag) => tag.class === item).length, 1, item);
         }
         assert.doesNotMatch(html, /<section class="forest-chapter"[^>]*>\s*<span/);
@@ -411,6 +411,9 @@ test("the forest is confined to the homepages and adds no empty sections without
         for (const item of ["forest-scene", "forest-approach"]) {
             assert.equal(forest.find((tag) => tag.class === item)["aria-hidden"], "true");
         }
+        const text = forest.find((tag) => tag.class === "forest-text");
+        assert.equal(text["data-hide"], url === siteRoot ? "隐藏文字" : "Hide text");
+        assert.equal(text["data-show"], url === siteRoot ? "显示文字" : "Show text");
         const motion = forest.find((tag) => tag.class === "forest-motion");
         assert.ok(motion["data-play"] && motion["data-pause"]);
         assert.notEqual(motion["data-play"], motion["data-pause"]);
@@ -448,16 +451,18 @@ function loadAmbience(AudioContext, localStorage, hidden = false, forest) {
 test("frog calls need sound enabled and a sustained visit to the lake at night", () => {
     let clock = 0, lake = 1;
     const calls = [], buffers = [];
-    const frogs = [{pan: -0.18, pitch: 1, call: seconds => calls.push(seconds)}];
+    const samples = new Float32Array(4320);
+    samples[1200] = -0.37;
+    const frogs = [{samples, pan: -0.18, pitch: 1, call: seconds => calls.push(seconds)}];
     const connect = node => node;
     class Audio {
         state = "running";
         sampleRate = 24000;
         get currentTime() { return clock; }
-        createBuffer(channels, length) {
+        createBuffer(channels, length, rate) {
             const samples = new Float32Array(length);
             if (channels === 1) buffers.push(samples);
-            return {getChannelData: () => samples};
+            return {duration: length / rate, getChannelData: () => samples};
         }
         createGain() { return {connect, gain: {setTargetAtTime() {}, setValueAtTime() {}}}; }
         createBufferSource() { return {connect, playbackRate: {}, start() {}}; }
@@ -488,8 +493,8 @@ test("frog calls need sound enabled and a sustained visit to the lake at night",
     clock = 2.4;
     tick();
     assert.equal(calls.length, 1);
-    assert.equal(buffers[0].length, Math.round(24000 * calls[0]));
-    assert.ok(buffers[0].every(Number.isFinite) && buffers[0].some(v => v !== 0));
+    assert.deepEqual(buffers[0], samples);
+    assert.ok(calls[0] >= 0.34 && calls[0] <= 0.38);
     button.click();
     clock = 10;
     tick();
@@ -703,6 +708,50 @@ test("secondary pages use local day and night stills for their section", () => {
         const file = fs.readFileSync(path.join(assets, src));
         assert.equal(file.toString("ascii", 8, 12), "WEBP", src);
     }
+});
+
+test("scenery mode unlocks at the open source section and restores the first screen on return", () => {
+    const script = fs.readFileSync(path.join(root, "static/index.js"), "utf8");
+    const listeners = {};
+    const button = {
+        hidden: true, dataset: {hide: "隐藏文字", show: "显示文字"},
+        addEventListener(name, fn) { this[name] = fn; },
+        setAttribute(name, value) { this[name] = value; },
+    };
+    const window = {scrollY: 0, innerHeight: 800, addEventListener(name, fn) { listeners[name] = fn; }};
+    const body = {classList: {toggle(name, value) { body[name] = value; }}};
+    const elements = {
+        ".navigation": {querySelectorAll: () => [{hash: "#feature"}], querySelector() {}, toggleAttribute() {}},
+        ".home__ownership": {getBoundingClientRect: () => ({top: 1120 - window.scrollY, bottom: 1420 - window.scrollY})},
+        "#feature": {getBoundingClientRect: () => ({bottom: 0})},
+        ".in-forest .forest-text": button,
+    };
+    vm.runInNewContext(script, {
+        document: {body, querySelector: selector => elements[selector], querySelectorAll: () => []},
+        window, getComputedStyle: () => ({scrollMarginTop: "64px"}),
+    });
+    assert.ok(button.hidden);
+    window.scrollY = 800;
+    listeners.scroll();
+    assert.ok(button.hidden);
+    window.scrollY = 912;
+    listeners.scroll();
+    assert.equal(button.hidden, false);
+    button.click();
+    assert.ok(body["scenery-only"]);
+    assert.equal(button["aria-label"], "显示文字");
+    window.scrollY = 8000;
+    listeners.scroll();
+    assert.ok(!button.hidden && body["scenery-only"]);
+    listeners.keydown({key: "Escape"});
+    assert.equal(body["scenery-only"], false);
+    button.click();
+    button.click();
+    assert.equal(button.title, "隐藏文字");
+    button.click();
+    window.scrollY = 0;
+    listeners.scroll();
+    assert.ok(button.hidden && !body["scenery-only"]);
 });
 
 test("the fixed navigation only appears after the introduction and hides past the features in both directions", () => {

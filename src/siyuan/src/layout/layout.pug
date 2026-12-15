@@ -59,7 +59,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
             const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=12">'];
         if section === "index"
             script.
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=10">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=11">');
                 (() => {
                     const link = document.createElement("link");
                     link.rel = "preload";
@@ -130,10 +130,10 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 });
             script.
                 const indexScript = document.createElement("script");
-                indexScript.src = assetRoot + "index.js?v=9";
+                indexScript.src = assetRoot + "index.js?v=10";
                 document.body.appendChild(indexScript);
                 if (document.body.classList.contains("in-forest") && window.AudioContext) {
                     const soundScript = document.createElement("script");
-                    soundScript.src = assetRoot + "ambient.js?v=8";
+                    soundScript.src = assetRoot + "ambient.js?v=9";
                     document.body.appendChild(soundScript);
                 }

@@ -73,19 +73,44 @@
 
   const controls = document.querySelector(".forest-controls");
   const footer = document.querySelector(".footer");
+  const textButton = document.querySelector(".in-forest .forest-text");
+  let sceneryOnly = false;
+  function positionControls() {
+    // 页脚隐藏时，按钮留在右下角，不跟着页脚向上移动。
+    if (!controls || !footer) return;
+    const offset = sceneryOnly ? 0 : Math.min(0, footer.getBoundingClientRect().top - window.innerHeight);
+    controls.style.transform = offset ? "translateY(" + offset + "px)" : "";
+  }
+  function setSceneryOnly(value) {
+    sceneryOnly = value;
+    document.body.classList.toggle("scenery-only", value);
+    textButton.title = value ? textButton.dataset.show : textButton.dataset.hide;
+    textButton.setAttribute("aria-label", textButton.title);
+    positionControls();
+  }
+  if (textButton) {
+    setSceneryOnly(false);
+    textButton.addEventListener("click", () => setSceneryOnly(!sceneryOnly));
+    window.addEventListener("keydown", event => {
+      if (sceneryOnly && event.key === "Escape") setSceneryOnly(false);
+    });
+  }
   let activeSection;
   let activeLink = 0;
 
   const updateHome = () => {
-    // 静态背景也可以播放环境声，两种模式下都要给页脚链接让位。
-    if (controls && footer) {
-      const offset = Math.min(0, footer.getBoundingClientRect().top - window.innerHeight);
-      controls.style.transform = offset ? "translateY(" + offset + "px)" : "";
+    const introRect = intro.getBoundingClientRect();
+    // “代码向世界开放”到达镜头的第一个停靠点后才显示开关。
+    if (textButton) {
+      const reached = window.scrollY > 0 && introRect.top <= window.innerHeight * 0.26 + 1;
+      if (!reached && sceneryOnly) setSceneryOnly(false);
+      textButton.hidden = !reached;
     }
+    positionControls();
     const midpoint = window.innerHeight / 2;
     const threshold = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 1;
     // 简介滑出视口后，导航直接在顶部出现，离开功能区后让出画面。
-    const showBar = intro.getBoundingClientRect().bottom <= 0 &&
+    const showBar = introRect.bottom <= 0 &&
       sections[sections.length - 1].getBoundingClientRect().bottom > midpoint;
     const current = showBar
       ? Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= threshold))

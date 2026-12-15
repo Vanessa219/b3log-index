@@ -130,7 +130,7 @@
 
         // 每个控制点依次是基频、响度和两个共振峰。口形随发声变化，
         // 给每个声带振动周期加少许偏差，保留气声和喉音。
-        function syllable(time, pan, level, duration, scale, frames, trill = 0) {
+        function syllable(time, pan, level, duration, scale, frames) {
             const buffer = ctx.createBuffer(1, Math.round(duration * rate / scale), rate);
             const samples = buffer.getChannelData(0);
             const step = 2 * PI / rate;
@@ -162,19 +162,12 @@
                 older = prior;
                 prior = source;
                 const vowel = 0.28 * source + throat(value(2) * scale, pulse) + 0.94 * mouth(value(3) * scale, pulse);
-                // 蛙鸣由一串短脉冲组成，一声将尽时脉冲略微放慢。
-                let amplitude = value(1);
-                if (trill) {
-                    const u = i / samples.length;
-                    const beat = 2 * PI * trill * duration * u * (1.28 - 0.28 * u);
-                    amplitude *= 0.21 + 0.79 * (0.5 + 0.5 * sin(beat)) ** 2;
-                }
-                samples[i] = amplitude * vowel;
+                samples[i] = value(1) * vowel;
                 peak = Math.max(peak, Math.abs(samples[i]));
             }
             const position = ctx.createStereoPanner();
             position.pan.value = pan;
-            position.connect(trill ? pond : calls);
+            position.connect(calls);
             const source = ctx.createBufferSource();
             source.buffer = buffer;
             source.connect(gain(position, level / peak));
@@ -216,15 +209,7 @@
         }
 
         // 湖岸近处先叫，另一片叶子上的小蛙偶尔接声。每次只安排一声，离开湖边时淡出。
-        const croak = [
-            [154, 0, 470, 1020], [237, 0.84, 650, 1890], [274, 1, 824, 2100],
-            [259, 0.91, 795, 1940], [241, 0.78, 736, 1840], [230, 0.82, 664, 1620],
-            [219, 0.83, 617, 1420], [182, 0.47, 470, 1190], [143, 0, 390, 890],
-        ];
-        const answer = [
-            [238, 0, 428, 1320], [343, 0.95, 722, 1620], [327, 1, 747, 2010],
-            [287, 0.87, 611, 1830], [248, 0.61, 513, 1550], [188, 0, 432, 1210],
-        ];
+        const croaks = new WeakMap();
         let nextFrog, caller, reply;
         function chorus(t, frogs, lake) {
             if (!frogs?.length) {
@@ -240,11 +225,25 @@
             }
             if (t < nextFrog) return;
             const frog = frogs[caller];
-            const scale = frog.pitch * random(0.95, 1.05);
-            const duration = reply ? random(0.15, 0.24) : random(0.25, 0.38);
-            frog.call(duration / scale);
-            syllable(t + 0.04, frog.pan, reply ? 0.044 : 0.061, duration, scale,
-                reply ? answer : croak, random(27, 39));
+            if (!croaks.has(frog)) {
+                const samples = frog.samples;
+                const buffer = ctx.createBuffer(1, samples.length, 12000);
+                buffer.getChannelData(0).set(samples);
+                const position = ctx.createStereoPanner();
+                position.pan.value = frog.pan;
+                position.connect(pond);
+                croaks.set(frog, {buffer, position});
+            }
+            const {buffer, position} = croaks.get(frog);
+            const source = ctx.createBufferSource();
+            const speed = frog.pitch * random(0.96, 1.05);
+            source.buffer = buffer;
+            source.playbackRate.value = speed;
+            source.connect(gain(position, reply ? random(0.036, 0.05) : random(0.056, 0.071)));
+            source.start(t + 0.04);
+            frog.call(buffer.duration / speed);
+            // 让这声蛙鸣先落下，再起一组近处的虫鸣。
+            nextCall = Math.max(nextCall, t + 0.65);
             caller = (caller + 1 + Math.floor(random(0, frogs.length - 1))) % frogs.length;
             reply = !reply && Math.random() < 0.72;
             nextFrog = t + (reply ? random(0.55, 0.93) : random(2.6, 5.4));

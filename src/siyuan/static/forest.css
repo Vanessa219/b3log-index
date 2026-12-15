@@ -29,6 +29,16 @@
     display: none;
 }
 
+/* 保留所有段落的尺寸，切换时滚动距离和镜头位置保持不变。 */
+@media screen {
+    .in-forest.scenery-only > :not(.forest-scene, .forest-controls),
+    .in-forest.scenery-only .feature__link .feature__img,
+    .in-forest.scenery-only .forest-hint {
+        visibility: hidden;
+        transition: none;
+    }
+}
+
 .in-forest .forest-scene {
     position: fixed;
     pointer-events: none;
@@ -278,6 +288,8 @@
 .in-forest .forest-controls > button:hover {
     background: var(--canvas);
 }
+.scenery-only .forest-eye,
+body:not(.scenery-only) .forest-eye-off,
 .forest-sound[aria-pressed="true"] .forest-muted,
 .forest-sound[aria-pressed="false"] .forest-waves,
 .forest-motion.is-still .forest-pause,

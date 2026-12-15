@@ -2,6 +2,10 @@
 
 页面使用本地资源。修改 `src/forest` 后，在 `src/siyuan` 运行 `pnpm run build` 生成网页与场景分包。
 
+## 湖边蛙鸣
+
+`croaks.bin` 取自 Breviceps 的池塘录音 [Croaking Frogs](https://freesound.org/people/Breviceps/sounds/573584/)（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。分别从 0.085、2.615 和 3.580 秒起截取 360 毫秒，滤除低频风噪并淡入淡出。三个片段依次存为 12 kHz 单声道，每段 4320 个有符号字节，每个样本按 `127 × sign(x) × √|x|` 量化。页面在本地播放，不连接录音网站。
+
 ## 夜空
 
 `stars.bin` 取自 David Nash 的 [HYG 4.2 星表](https://www.astronexus.com/projects/hyg)，经筛选、旋转和量化后仍按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 发布。网页随场景加载这份星表子集，不请求定位或天文服务。镜头使用固定星空，月亮跟随场景的主光方向。

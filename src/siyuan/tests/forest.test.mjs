@@ -502,6 +502,11 @@ test("calling frogs stay on the lily pads and smaller than adjacent blooms", () 
     const night = new Group();
     const frogs = lakeFrogs(night, mat, lilyPads);
     assert.equal(frogs.voices.length, 3);
+    for (const {samples} of frogs.voices) {
+        assert.equal(samples.length, 4320);
+        assert.ok(samples.every(x => Math.abs(x) <= 1) && samples.some(x => Math.abs(x) > 0.8));
+        assert.ok(Math.abs(samples[0]) + Math.abs(samples.at(-1)) < 0.001);
+    }
     frogs.animate(0, -35);
     assert.ok(night.children.every(frog => !frog.visible));
     frogs.animate(1, -64.66);
@@ -510,17 +515,20 @@ test("calling frogs stay on the lily pads and smaller than adjacent blooms", () 
         const {center, size} = lilyPads[i];
         assert.ok(frog.visible && frog.position.equals(center));
         assert.ok(ground(center.x, center.z) < 0);
-        const [body, , sac] = frog.children;
-        const foot = new Box3().setFromObject(body, true).min.y;
+        const [legs, body, sac] = frog.children;
+        const foot = new Box3().setFromObject(legs, true).min.y;
         assert.ok(Math.abs(foot - center.y) < 0.001);
         frogs.voices[i].call(0.35);
         frogs.animate(1.15 + i, -64.66);
         const inflated = sac.scale.y;
-        const span = new Box3().setFromObject(frog, true).getSize(new Vector3());
+        // 只量青蛙本身，不计叶面上渐隐的投影。
+        const bounds = new Box3();
+        for (const part of [legs, body, sac]) bounds.expandByObject(part, true);
+        const span = bounds.getSize(new Vector3());
         assert.ok(Math.max(span.x, span.z) < 0.12 * size);
         frogs.animate(2 + i, -64.66);
         assert.ok(inflated > 1.5 * sac.scale.y);
-        assert.equal(new Box3().setFromObject(body, true).min.y, foot);
+        assert.equal(new Box3().setFromObject(legs, true).min.y, foot);
     }
 });
 

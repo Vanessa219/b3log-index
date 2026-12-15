@@ -350,6 +350,19 @@ const fragmentShader = (canopy) => `
                 color+=rimLight*vec3(.106,.094,.074);
                 roughness=.978;
                 scatter=.073;
+            } else if(kind==-1.) {
+                // 皮肤斑纹随身体移动。小于一个像素的斑点交给纹理层级过滤。
+                vec4 skin=texture2D(grain,coords*.057);
+                vec3 pores=texture2D(grain,coords*.19).gba;
+                float spots=smoothstep(.605,.755,skin.b*.72+skin.g*.28);
+                color*=.86+.28*skin.g+.19*(pores.r-.5);
+                color*=mix(vec3(1.),vec3(.48,.42,.34),spots*variant);
+                n=normalize(n+vec3(pores.rg-.5,pores.b-.5)*.29);
+                wet=.24+.49*skin.g;
+                roughness=.47;
+                float sky=pow(max(0.,reflect(-v,n).y),9.);
+                color+=vec3(.23,.26,.28)*sky*pores.g;
+                cavity=.74+.26*smoothstep(.023,.051,p.y);
             } else if(kind==15.) {
                 wet=.42;
                 roughness=.16;

@@ -20,6 +20,12 @@ mixin forestScene()
     div.forest-chapter(hidden data-chapter="5" aria-hidden="true")
     canvas.forest-scene(hidden aria-hidden="true")
     span.forest-controls
+        button.forest-text(hidden type="button" data-hide=forestEnglish ? "Hide text" : "隐藏文字" data-show=forestEnglish ? "Show text" : "显示文字")
+            svg(width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+                g.forest-eye
+                    path(d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z")
+                    circle(cx="12" cy="12" r="3")
+                path.forest-eye-off(d="M3 3l18 18M9.5 5.3Q10.7 5 12 5c6.5 0 10 7 10 7s-1 2-3 3.9M6.2 6.9A17 17 0 0 0 2 12s3.5 7 10 7q2.6 0 4.8-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2")
         button.forest-motion(hidden type="button" data-pause=forestEnglish ? "Pause background animation" : "暂停背景动画" data-play=forestEnglish ? "Play background animation" : "播放背景动画")
             svg(width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true")
                 path.forest-pause(d="M5 4h3v12H5zm7 0h3v12h-3z")
@@ -98,7 +104,7 @@ mixin forestScene()
                 if (window.SiYuanForest) return start();
                 const script = document.createElement("script");
                 script.fetchPriority = "low";
-                script.src = new URL("forest.js?v=13", style.href);
+                script.src = new URL("forest.js?v=14", style.href);
                 script.onload = () => {
                     script.remove();
                     if (window.SiYuanForest && !gl.isContextLost()) start();

@@ -7,6 +7,7 @@ import {Sprig} from "./textures.js";
 export const v = (x, y, z) => new Vector3(x, y, z);
 const up = v(0, 1, 0);
 export const Surface = {
+    skin: -1,
     plain: 0,
     bark: 1,
     rock: 2,
