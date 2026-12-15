@@ -723,6 +723,12 @@ html:lang(en) .second__type {
     transform: translate(calc(-1 * var(--crop-left)), calc(-1 * var(--crop-center)));
 }
 
+/* 中文反链面板从窗口顶栏下方开始，保留「反向链接」标题和下方的「提及」。 */
+html:lang(zh) .feature__link:nth-child(2) img {
+    top: 0;
+    --crop-center: 4.4%;
+}
+
 @media (min-width: 901px) {
     .feature__links {
         display: grid;
