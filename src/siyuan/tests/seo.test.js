@@ -376,12 +376,9 @@ test("reading examples share the highlighted passage and the book club flashcard
         for (const html of [home, documents.get(base + "features/flashcards.html").html]) {
             const card = tags(html, "img").find(tag => tag.src?.endsWith("/feature2-4.png"));
             assert.match(card.alt, prefix ? /Twenty Thousand Leagues/ : /海底两万里/);
-            for (const folder of ["", "macos/", "linux/"]) {
-                const source = path.join(root, "static", prefix ? "" : "zh", folder, "feature2-4.png");
-                const png = fs.readFileSync(source);
-                assert.equal(png.readUInt32BE(16), Number(card.width));
-                assert.equal(png.readUInt32BE(20), Number(card.height));
-            }
+            const png = fs.readFileSync(path.join(root, card.src.slice(siteRoot.length)));
+            assert.equal(png.readUInt32BE(16), Number(card.width));
+            assert.equal(png.readUInt32BE(20), Number(card.height));
         }
     }
 });
@@ -987,12 +984,13 @@ test("the bilingual preview keeps tasks in sync and shows the agent conversation
     }
 });
 
-test("both homepages select matching screenshots and window controls", () => {
+test("both homepages use platform-specific window controls and share identical screenshots", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
+        const base = "static/" + (url === siteRoot ? "zh/" : "");
         const screenshots = tags(html, "img").filter((image) => "data-screenshot" in image)
             .map((image) => ({...image, name: image["data-screenshot"]}));
-        assert.ok(screenshots.every(image => image.src === siteRoot + "static/" + (url === siteRoot ? "zh/" : "") + image.name && image.loading === "lazy"));
+        assert.ok(screenshots.every(image => image.src === siteRoot + base + image.name && image.loading === "lazy"));
         assert.equal(new Set(screenshots.map(({name}) => name)).size, 11);
         assert.doesNotMatch(html, /theme-gallery|data-theme=|home-img\.png/);
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
@@ -1017,13 +1015,19 @@ test("both homepages select matching screenshots and window controls", () => {
                 vm.runInNewContext(script, context);
             }
             assert.equal(iframe.src, "feature0.html?platform=" + (folder.slice(0, -1) || "windows") + "&lang=" + context.lang);
-            for (const {src, width, height, alt} of images) {
+            const variants = new Set(folder ? fs.readdirSync(path.join(root, base, folder)).filter(file => file.endsWith(".png")) : []);
+            if (folder) assert.ok(variants.has("feature1-1.png"));
+            assert.ok(!variants.has("feature2-4.png"));
+            for (const {src, name, width, height, alt} of images) {
                 assert.ok(alt);
-                assert.equal(src, siteRoot + "static/" + (url === siteRoot ? "zh/" : "") + folder + path.basename(src));
+                const variant = variants.delete(name);
+                assert.equal(src, siteRoot + base + (variant ? folder : "") + name);
                 const png = fs.readFileSync(path.join(root, src.slice(siteRoot.length)));
+                if (variant) assert.ok(!png.equals(fs.readFileSync(path.join(root, base, name))), src);
                 assert.equal(png.readUInt32BE(16), Number(width), src);
                 assert.equal(png.readUInt32BE(20), Number(height), src);
             }
+            assert.deepEqual([...variants], [], "unreferenced screenshots in " + base + folder);
         }
     }
 });

@@ -1,14 +1,14 @@
 footer.footer
     .wrapper.footer__inner
-        nav.footer__nav(aria-label="页脚导航")
-            a(class="item" href=homeHref + "download.html") 下载
-            a(class="item" href=homeHref + "pricing.html") 定价
-            a(class="item" href=homeHref + "sponsor.html") 赞助
-            a(class="item" href=homeHref + "eula.html") 用户协议
-            a(class="item" href=homeHref + "privacy.html") 隐私政策
-            a(class="item" href="https://siyuan-cn.b3log.org" target="_blank" rel="noopener") 指南
-            a(class="item" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="noopener") 路线图
-            a(class="item" href=languageHref data-language-switch)= languageIsFallback ? "English homepage" : "English"
+        nav.footer__nav(aria-label=tr("页脚导航", "Footer"))
+            a(class="item" href=homeHref + "download.html")= tr("下载", "Download")
+            a(class="item" href=homeHref + "pricing.html")= tr("定价", "Pricing")
+            a(class="item" href=homeHref + "sponsor.html")= tr("赞助", "Sponsor")
+            a(class="item" href=homeHref + "eula.html")= tr("用户协议", "User Agreement")
+            a(class="item" href=homeHref + "privacy.html")= tr("隐私政策", "Privacy Policy")
+            a(class="item" href=guideUrl target="_blank" rel="noopener")= tr("指南", "Guide")
+            a(class="item" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="noopener")= tr("路线图", "Roadmap")
+            a(class="item" href=languageHref data-language-switch)= languageLabel
         .footer__legal
             span 滇ICP备14007358号-1
-            span © 2020 至今 云南链滴科技有限公司
+            span= tr("© 2020 至今 云南链滴科技有限公司", "© 2020–present Yunnan Liandi Technology Co., Ltd.")

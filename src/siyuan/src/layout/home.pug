@@ -1,5 +1,4 @@
 include forest.pug
-- const tr = (zh, en) => page.language === "zh" ? zh : en
 
 mixin shot(id, width, height, alt)
     button.shot(class=shotClass(id) type="button" aria-label=tr("放大查看：", "Enlarge: ") + alt)
@@ -42,12 +41,11 @@ mixin guide(slug, zh, en)
 
 main.home
     .home__panel.wrapper
-        .home__side
-            h1.home__slogan
-                = tr("让每一次记录，", "Every note can ")
-                span= tr("都能成为下一次思考的起点", "spark a new idea")
-            p.home__intro= tr("思源笔记是一款开源、本地优先、隐私优先的个人知识管理软件", "An open-source, local-first, privacy-first app for personal knowledge management")
-            include home-download.pug
+        h1.home__slogan
+            = tr("让每一次记录，", "Every note can ")
+            span= tr("都能成为下一次思考的起点", "spark a new idea")
+        p.home__intro= tr("思源笔记是一款开源、本地优先、隐私优先的个人知识管理软件", "An open-source, local-first, privacy-first app for personal knowledge management")
+        include home-download.pug
         iframe#siyuanShowcase.home__showcase(tabindex="0" data-local-src=relativeRoot+"../static/feature0.html" data-remote-src=siteRoot+"static/feature0.html" title=tr("思源笔记预览：读书会的计划与记录", "SiYuan preview: book club plans and notes"))
         script.
             const siyuanShowcase = document.getElementById('siyuanShowcase')

@@ -1,16 +1,5 @@
 @charset "UTF-8";
 
-@keyframes flash {
-    24%,
-    32% {
-        opacity: 1
-    }
-
-    to {
-        opacity: 0
-    }
-}
-
 .animate__scale, .animate__left {
     transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1);
 }
@@ -41,17 +30,6 @@ li code {
     border-radius: 4px;
     padding: 2px 4px;
     white-space: nowrap;
-}
-
-kbd {
-    white-space: nowrap;
-    padding: 3px 5px;
-    font: 11px ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
-    line-height: 10px;
-    vertical-align: middle;
-    border: solid 1px #294c5d;
-    border-radius: 6px;
-    box-shadow: inset 0 -1px 0 var(--line);
 }
 
 .wrapper {
@@ -155,7 +133,6 @@ body {
 }
 
 .language-prompt a,
-.homepage .feature__title a,
 .feature__a {
     color: var(--accent);
     text-underline-offset: 4px;
@@ -895,12 +872,6 @@ html:lang(en) .home__slogan {
     letter-spacing: -.025em;
 }
 
-.feature__title.feature__accent,
-.feature__accent {
-    display: block;
-    color: var(--accent);
-}
-
 .homepage .feature__desc {
     font-size: clamp(16px, 1.6vw, 20px);
     line-height: 1.85;
@@ -909,11 +880,6 @@ html:lang(en) .home__slogan {
 
 .feature__title + .feature__desc {
     margin-top: 16px;
-}
-
-.feature__primary,
-.homepage .feature__black {
-    color: var(--text);
 }
 
 .feature__imgs {
@@ -1535,10 +1501,6 @@ html:has(.shot-preview[open]) {
 .feature__desc {
     font-weight: normal;
     margin: 0;
-}
-
-.feature .feature__a {
-    margin-top: 16px;
 }
 
 .feature__a {
@@ -2286,10 +2248,6 @@ html:has(.shot-preview[open]) {
         padding-block: clamp(20px, 12svh - 62px, 100px) clamp(48px, 16svh - 66px, 154px);
     }
 
-    .page__title + .community__resources {
-        margin-top: clamp(25px, 16svh - 83px, 109px);
-    }
-
     .community__resources,
     .community__profiles {
         gap: min(20px, var(--space));
@@ -2627,10 +2585,6 @@ html:has(.shot-preview[open]) {
         text-shadow: none;
     }
 
-    .guide .paper-example {
-        --text: currentColor;
-    }
-
     .guide blockquote {
         background: rgb(173 237 203 / 10%);
     }
@@ -2830,14 +2784,5 @@ html:has(.shot-preview[open]) {
     .download__meta {
         color: inherit;
         text-shadow: none;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .animate {
-        transition-delay: 0s;
-        transition-duration: 0s;
-        animation-duration: 0s;
-        animation-delay: 0s;
     }
 }

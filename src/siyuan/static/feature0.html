@@ -40,10 +40,6 @@
             --primary-text: #355b9f;
             --toolbar: #606a78;
             --block-ref-color: var(--text);
-            --link-color: #2966c2;
-            --code-bg: rgb(40 55 80 / 6.5%);
-            --kbd-border: var(--border);
-            --green: #65b84d;
             --phone-bg: #1e1e1e;
             --phone-surface: #2b2d30;
             --phone-border: #42454a;
@@ -386,8 +382,6 @@
             width: 17.5px;
         }
 
-        .titlebar-button[aria-pressed="true"],
-        .tool-button[aria-pressed="true"],
         .rail-button[aria-pressed="true"] {
             background: var(--surface-selected);
             color: var(--primary-text);
@@ -1379,12 +1373,9 @@
         .phone-document {
             --block-ref-color: var(--phone-text);
             --text-soft-light: var(--phone-soft);
-            --link-color: #8ab4f8;
             --surface-hover: rgb(222 231 245 / 8%);
-            --code-bg: rgb(222 231 245 / 10%);
             --surface: var(--phone-surface);
             --text-soft: var(--phone-soft);
-            --kbd-border: rgb(230 230 230 / 10%);
             --doc-gutter: 7.22cqw;
             --phone-font: clamp(11px, 4.45cqw, 16px);
             font-size: var(--phone-font);
@@ -1486,13 +1477,8 @@
                 --primary-text: #a0bff2;
                 --toolbar: #b6bbc3;
                 --block-ref-color: currentColor;
-                --link-color: #8ab4f8;
-                --code-bg: rgb(222 231 245 / 10%);
-                --kbd-border: rgb(230 230 230 / 10%);
                 --window-border: var(--border);
-                --surface-mark: rgb(230 230 230 / 10%);
                 --scroll-thumb: rgb(230 230 230 / 20%);
-                --title-text: var(--text);
                 --shadow-window: 0 0 0 1px rgb(0 0 0 / 32%), 0 8px 24px rgb(0 0 0 / 26%);
             }
         }
@@ -1639,14 +1625,8 @@
         <symbol id="iconClose" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
         </symbol>
-        <symbol id="iconTags" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/><path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/><circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>
-        </symbol>
         <symbol id="iconImage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
-        </symbol>
-        <symbol id="iconCloudSucc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m17 15-5.5 5.5L9 18"/><path d="M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327"/>
         </symbol>
         <symbol id="iconBack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
@@ -1656,9 +1636,6 @@
         </symbol>
         <symbol id="iconVIP" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>
-        </symbol>
-        <symbol id="iconHeart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
         </symbol>
         <symbol id="iconPlugin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>
@@ -1693,9 +1670,6 @@
         <symbol id="iconSparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>
         </symbol>
-        <symbol id="iconGraph" viewBox="30 -930 900 900">
-            <path d="M286.99-100.39q-44.68 0-76.03-31.29-31.34-31.3-31.34-76.01 0-36.31 21.92-64.81t55.38-37.81v-340.15q-33.46-9.31-55.38-37.81t-21.92-64.81q0-44.55 31.27-75.73Q242.17-860 286.86-860q44.68 0 76.02 31.3 31.35 31.3 31.35 76.01 0 36.31-21.73 64.61-21.73 28.31-55.58 37.62v192q23.85-24 55.7-37.96 31.84-13.96 68.92-13.96h76.92q51.76 0 88-36.73 36.23-36.74 36.23-88.66v-14.69q-33.46-9.31-55.19-37.62-21.73-28.3-21.73-64.61 0-44.71 31.2-76.01 31.2-31.3 75.77-31.3 44.57 0 76.1 31.3 31.54 31.3 31.54 76.01 0 36.31-21.92 64.61-21.92 28.31-55.77 37.62v14.69q0 76.94-53.89 131.16-53.88 54.22-130.34 54.22h-76.92q-51.92 0-88.27 36.69-36.35 36.68-36.35 89.08v14.31q33.85 9.31 55.58 37.81 21.73 28.5 21.73 64.81 0 44.71-31.28 76.01-31.28 31.29-75.96 31.29Zm.13-605.38q19.88 0 33.5-13.59 13.61-13.6 13.61-33.7 0-20.09-13.6-33.71-13.6-13.61-33.71-13.61-19.69 0-33.5 13.8-13.8 13.81-13.8 33.5 0 19.7 13.8 33.5 13.81 13.81 33.7 13.81Zm385.76 0q19.89 0 33.5-13.59 13.62-13.6 13.62-33.7 0-20.09-13.6-33.71-13.6-13.61-33.71-13.61-19.69 0-33.5 13.8-13.81 13.81-13.81 33.5 0 19.7 13.81 33.5 13.81 13.81 33.69 13.81ZM287.12-160.38q19.88 0 33.5-13.6 13.61-13.6 13.61-33.69 0-20.1-13.6-33.72Q307.03-255 286.92-255q-19.69 0-33.5 13.81-13.8 13.8-13.8 33.5 0 19.69 13.8 33.5 13.81 13.81 33.7 13.81Z"/>
-        </symbol>
         <symbol id="iconGlobalGraph" viewBox="30 -930 900 900">
             <path d="M480.05-100q-44.57 0-75.77-31.19-31.2-31.18-31.2-75.73 0-6.16.88-12.73.89-6.58 2.66-12.74l-94.93-53.53q-14.46 14.38-33.6 22.26-19.15 7.89-41.17 7.89-44.55 0-75.73-31.28Q100-318.33 100-363.01q0-44.68 31.19-76.03 31.18-31.34 75.73-31.34 23.16 0 43.43 9.19t35.34 25.58l129-65q-4.54-23.39 1.35-46.16 5.88-22.77 21.42-41l-42.07-63.15q-7.39 2.77-15.64 4.15-8.25 1.38-17.06 1.38-44.55 0-75.73-31.27-31.19-31.28-31.19-75.96 0-44.69 31.2-76.03Q318.17-860 362.74-860q44.57 0 76.11 31.3 31.53 31.3 31.53 76.01 0 19.61-6.88 37.34-6.89 17.74-18.65 31.58l42.69 63.16q8-2.77 15.61-4.16 7.61-1.38 16.31-1.38 16.86 0 31.74 4.57 14.88 4.58 27.72 13.35l76-62.08q-4.38-10-6.96-20.5-2.57-10.5-2.57-21.88 0-44.71 31.19-76.01 31.2-31.3 75.77-31.3 44.57 0 76.11 31.28T860-712.76q0 44.68-31.54 76.03-31.54 31.34-76.15 31.34-17 0-31.62-5.07-14.61-5.08-27.46-13.85l-75.62 62.69q4.77 10.19 7.16 20.88 2.38 10.69 2.38 21.89 0 44.72-31.54 76.01-31.53 31.3-76.15 31.3-23.23 0-43.38-9.38-20.16-9.39-35.23-25.77l-128.39 64.38q3.15 10.92 2.4 21.98-.76 11.05-3.78 22.1l95.15 54.15q14.46-14.38 33.12-22.27 18.65-7.88 40.65-7.88 44.61 0 76.15 31.2 31.54 31.2 31.54 75.77 0 44.57-31.54 75.91Q524.61-100 480.05-100ZM207.12-315.77q19.88 0 33.69-13.59 13.81-13.6 13.81-33.7 0-20.09-13.72-33.9-13.71-13.81-33.98-13.81-19.69 0-33.3 13.71Q160-383.35 160-363.08q0 19.7 13.62 33.5 13.61 13.81 33.5 13.81Zm155.76-389.61q19.89 0 33.7-13.6 13.81-13.59 13.81-33.69 0-20.1-13.72-33.71Q382.96-800 362.69-800q-19.69 0-33.31 13.81-13.61 13.81-13.61 33.5 0 19.69 13.61 33.5 13.62 13.81 33.5 13.81Zm117.31 545.76q19.89 0 33.5-13.59 13.62-13.6 13.62-33.69 0-20.1-13.6-33.72-13.6-13.61-33.71-13.61-19.69 0-33.5 13.81-13.81 13.8-13.81 33.5 0 19.69 13.81 33.5 13.81 13.8 33.69 13.8Zm38.85-311.92q19.88 0 33.5-13.59 13.61-13.6 13.61-33.7 0-20.09-13.6-33.71-13.6-13.61-33.7-13.61-19.7 0-33.5 13.8-13.81 13.81-13.81 33.5 0 19.7 13.81 33.5 13.8 13.81 33.69 13.81ZM752.5-665.38q19.88 0 33.69-13.6Q800-692.57 800-712.67q0-20.1-13.71-33.71Q772.58-760 752.31-760q-19.7 0-33.31 13.6-13.62 13.6-13.62 33.71 0 19.69 13.62 33.5 13.61 13.81 33.5 13.81Z"/>
         </symbol>
@@ -1717,9 +1691,6 @@
         <symbol id="iconSort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>
         </symbol>
-        <symbol id="iconUp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m18 15-6-6-6 6"/>
-        </symbol>
         <symbol id="iconMore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
         </symbol>
@@ -1738,17 +1709,8 @@
         <symbol id="iconFilter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>
         </symbol>
-        <symbol id="iconLock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-        </symbol>
         <symbol id="iconFile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/>
-        </symbol>
-        <symbol id="iconPanelLeft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
-        </symbol>
-        <symbol id="iconPanelRight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
         </symbol>
     </svg>
     <main class="siyuan-showcase" id="showcase" aria-label="SiYuan desktop and mobile preview" data-zh-label="思源笔记桌面端和移动端预览">
@@ -1771,7 +1733,7 @@
                 <div class="window-title" id="windowTitle"></div>
                 <div class="titlebar-actions">
                     <span class="titlebar-decoration" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconVIP"></use></svg></span>
-                    <button disabled aria-hidden="true" class="titlebar-button toggle-action" type="button" aria-label="Toggle plugins" data-zh-label="切换插件" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPlugin"></use></svg></button>
+                    <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Toggle plugins" data-zh-label="切换插件" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPlugin"></use></svg></button>
                     <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Open command panel" data-zh-label="打开命令面板"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
                     <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Search" data-zh-label="搜索"><svg class="ui-icon" aria-hidden="true"><use href="#iconSearch"></use></svg></button>
                     <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Toggle appearance" data-zh-label="切换外观"><svg class="ui-icon" aria-hidden="true"><use href="#iconLight"></use></svg></button>
@@ -1785,12 +1747,12 @@
 
             <div class="workspace">
                 <nav class="app-rail" aria-label="Application panels" data-zh-label="应用面板">
-                    <button id="documentsToggle" disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open documents" data-zh-label="打开文档" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
-                    <button id="outlineToggle" disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open outline" data-zh-label="打开大纲" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconOutline"></use></svg></button>
-                    <button disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open inbox" data-zh-label="打开收集箱" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconInbox"></use></svg></button>
+                    <button id="documentsToggle" disabled aria-hidden="true" class="rail-button" type="button" aria-label="Open documents" data-zh-label="打开文档" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
+                    <button id="outlineToggle" disabled aria-hidden="true" class="rail-button" type="button" aria-label="Open outline" data-zh-label="打开大纲" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconOutline"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button" type="button" aria-label="Open inbox" data-zh-label="打开收集箱" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconInbox"></use></svg></button>
                     <div class="rail-separator"></div>
-                    <button disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open bookmarks" data-zh-label="打开书签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconBookmark"></use></svg></button>
-                    <button disabled aria-hidden="true" class="rail-button toggle-action" type="button" aria-label="Open tags" data-zh-label="打开标签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconTag"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button" type="button" aria-label="Open bookmarks" data-zh-label="打开书签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconBookmark"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button" type="button" aria-label="Open tags" data-zh-label="打开标签" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconTag"></use></svg></button>
                 </nav>
 
                 <aside class="left-panel">
@@ -1798,7 +1760,7 @@
                         <header class="panel-heading">
                             <span id="documentsHeading" data-zh="文档">Documents</span>
                             <span class="panel-heading-actions">
-                                <button disabled aria-hidden="true" class="tool-button toggle-action" type="button" aria-label="Select opened document" data-zh-label="定位当前文档" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFocus"></use></svg></button>
+                                <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Select opened document" data-zh-label="定位当前文档" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFocus"></use></svg></button>
                                 <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="More document actions" data-zh-label="更多文档操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
                             </span>
                         </header>
@@ -1825,8 +1787,8 @@
                             <span class="breadcrumb-title" id="breadcrumbTitle" hidden></span><svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg>
                         </div>
                         <span class="toolbar-spacer"></span>
-                        <button disabled aria-hidden="true" class="tool-button toggle-action" type="button" aria-label="Toggle document lock" data-zh-label="切换文档锁定状态" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconUnlock"></use></svg></button>
-                        <button disabled aria-hidden="true" class="tool-button toggle-action" type="button" aria-label="Toggle document panel" data-zh-label="切换文档面板" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg></button>
+                        <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Toggle document lock" data-zh-label="切换文档锁定状态" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconUnlock"></use></svg></button>
+                        <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Toggle document panel" data-zh-label="切换文档面板" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconFile"></use></svg></button>
                         <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="More editor actions" data-zh-label="更多编辑操作"><svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg></button>
                     </div>
 
@@ -1888,14 +1850,14 @@
 
                 <nav class="right-rail" aria-label="Context panels" data-zh-label="关联面板">
                     <button data-dock="agent" id="agentToggle" class="rail-button" type="button" aria-pressed="false" aria-label="Agent" data-zh-label="智能体"><svg class="ui-icon" aria-hidden="true"><use href="#iconSparkles"></use></svg></button>
-                    <button data-dock="graph" id="graphToggle" class="rail-button toggle-action" type="button" aria-label="Open global graph" data-zh-label="打开全局关系图" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconGlobalGraph"></use></svg></button>
+                    <button data-dock="graph" id="graphToggle" class="rail-button" type="button" aria-label="Open global graph" data-zh-label="打开全局关系图" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconGlobalGraph"></use></svg></button>
                     <div class="rail-separator"></div>
-                    <button data-dock="backlinks" id="backlinksToggle" class="rail-button toggle-action" type="button" aria-label="Open backlinks" data-zh-label="打开反向链接" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconLink"></use></svg></button>
+                    <button data-dock="backlinks" id="backlinksToggle" class="rail-button" type="button" aria-label="Open backlinks" data-zh-label="打开反向链接" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconLink"></use></svg></button>
                 </nav>
             </div>
 
             <footer class="statusbar">
-                <button disabled aria-hidden="true" class="statusbar-button toggle-action" type="button" aria-label="Toggle dock layout" data-zh-label="切换停靠栏布局" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconHideDock"></use></svg></button>
+                <button disabled aria-hidden="true" class="statusbar-button" type="button" aria-label="Toggle dock layout" data-zh-label="切换停靠栏布局" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconHideDock"></use></svg></button>
                 <div class="statusbar-stats">
                     <span id="docStats"></span><svg class="ui-icon" aria-hidden="true"><use href="#iconHelp"></use></svg>
                 </div>
@@ -1932,7 +1894,6 @@
         if (isZh) {
             document.querySelectorAll("[data-zh]").forEach(el => el.textContent = el.dataset.zh);
             document.querySelectorAll("[data-zh-label]").forEach(el => el.setAttribute("aria-label", el.dataset.zhLabel));
-            document.querySelectorAll("[data-zh-alt]").forEach(el => el.alt = el.dataset.zhAlt);
         }
         const t = (zh, en) => isZh ? zh : en;
         const byId = id => document.getElementById(id);

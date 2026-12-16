@@ -153,7 +153,6 @@
 
 .in-forest .feature__info,
 .in-forest .feature__heading,
-.in-forest .feature > .fn__flex > .feature__title,
 .in-forest .feature__link .feature__desc {
     position: relative;
     isolation: isolate;
@@ -163,7 +162,6 @@
 .in-forest .forest-approach + .wrapper::before,
 .in-forest .feature__info::before,
 .in-forest .feature__heading::before,
-.in-forest .feature > .fn__flex > .feature__title::before,
 .in-forest .feature__link .feature__desc::before {
     content: "";
     position: absolute;
@@ -314,7 +312,6 @@ body:not(.scenery-only) .forest-eye-off,
     }
     .in-forest .feature__info::before,
     .in-forest .feature__heading::before,
-    .in-forest .feature > .fn__flex > .feature__title::before,
     .in-forest .feature__link .feature__desc::before {
         inset: -66px min(-10vw, -44px);
     }
@@ -399,7 +396,6 @@ body:not(.scenery-only) .forest-eye-off,
 
     .in-forest .feature__info::before,
     .in-forest .feature__heading::before,
-    .in-forest .feature > .fn__flex > .feature__title::before,
     .in-forest .feature__link .feature__desc::before {
         content: none;
     }

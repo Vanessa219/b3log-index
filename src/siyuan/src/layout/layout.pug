@@ -3,6 +3,7 @@ include ../version.pug
 block page
 - var sitePages = require("../../site-pages.json");
 - var page = sitePages[pageKey];
+- const tr = (zh, en) => page.language === "zh" ? zh : en
 - var section = pageKey.split("/").pop();
 - var scenery = {download: "lake", pricing: "trail", community: "bridge"}[section] || "path";
 - var siteRoot = "https://b3log.org/siyuan/";
@@ -15,6 +16,8 @@ block page
 - var homeHref = relativeRoot + (page.language === "en" ? "en/" : "") || "./";
 - var languageHref = relativeRoot + pagePath(page.alternate || "en/index");
 - var languageIsFallback = !page.alternate;
+- const languageLabel = tr(languageIsFallback ? "English homepage" : "English", "中文")
+- const guideUrl = tr("https://siyuan-cn.b3log.org", "https://siyuan-en.b3log.org")
 
 doctype html
 html(lang=page.language === "zh" ? "zh-Hans" : "en")
@@ -48,18 +51,16 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         meta(name="twitter:site" content="@"+xHandle)
         meta(name="twitter:creator" content="@"+xHandle)
         link(rel="apple-touch-icon", href="https://b3log.org/images/brand/siyuan-128.png")
-        link(rel="preconnect", href="https://ld246.com")
-        link(rel="preconnect", href="https://release.b3log.org")
-        link(rel="preconnect", href="https://github.com")
         link(rel="icon", type="image/png", href="https://b3log.org/images/brand/siyuan-128.png")
         link(rel="shortcut icon", type="image/x-icon", href="https://b3log.org/images/brand/siyuan-128.png")
         script.
             const localPreview = location.protocol === "file:" || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
             const assetRoot = localPreview ? "!{relativeRoot}../static/" : "!{siteRoot}static/";
-            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=14">'];
+            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=15">'];
         if section === "index"
             script.
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=11">');
+                const lang = !{JSON.stringify(page.language)};
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=12">');
                 (() => {
                     const link = document.createElement("link");
                     link.rel = "preload";
@@ -73,15 +74,10 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             document.write(styles.join(""));
         noscript
-            link(rel="stylesheet" href=siteRoot + "static/base.css?v=14")
+            link(rel="stylesheet" href=siteRoot + "static/base.css?v=15")
     body(class=section === "index" ? "homepage" : "subpage" data-scenery=section === "index" ? null : scenery)
         include language.pug
-        script.
-            const lang = !{JSON.stringify(page.language)};
-        if page.language === "en"
-            include header-en.pug
-        else
-            include header.pug
+        include header.pug
         if section === "index" || section === "download"
             include platform.pug
         block content
@@ -100,10 +96,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                         }
                     });
                 });
-        if page.language === "en"
-            include footer-en.pug
-        else
-            include footer.pug
+        include footer.pug
         script.
             if (localPreview) {
                 const remoteStaticRoot = "https://b3log.org/siyuan/static/";
@@ -124,10 +117,13 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         if section === "index"
             script.
                 const screenshotPlatform = document.documentElement.dataset.screenshotPlatform;
-                const folder = ["macos", "linux"].includes(screenshotPlatform) ? screenshotPlatform + "/" : "";
-                document.querySelectorAll("img[data-screenshot]").forEach((image) => {
-                    if (folder) image.src = assetRoot + (lang === "zh" ? "zh/" : "") + folder + image.dataset.screenshot;
-                });
+                const variants = !{JSON.stringify(screenshotVariants(page.language))}[screenshotPlatform];
+                if (variants) {
+                    const folder = assetRoot + (lang === "zh" ? "zh/" : "") + screenshotPlatform + "/";
+                    document.querySelectorAll("img[data-screenshot]").forEach((image) => {
+                        if (variants.includes(image.dataset.screenshot)) image.src = folder + image.dataset.screenshot;
+                    });
+                }
             script.
                 const indexScript = document.createElement("script");
                 indexScript.src = assetRoot + "index.js?v=11";

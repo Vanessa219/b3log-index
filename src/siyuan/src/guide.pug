@@ -4,7 +4,6 @@ block page
     - var pageKey = decodeURIComponent(topicKey);
 
 block content
-    - const tr = (zh, en) => page.language === "zh" ? zh : en
     - const guideTitle = (entry) => entry.heading || entry.title.replace(/ (?:- 思源笔记|– SiYuan)$/, "")
     - const prefix = page.language === "zh" ? "features/" : "en/features/"
     main.page.wrapper.page--guide

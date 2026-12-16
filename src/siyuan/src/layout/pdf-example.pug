@@ -9,7 +9,7 @@
     const clipText = tr("周六下午三点，我们一起读前两章。请带上书，挑一条最让你印象深刻的线索，和大家分享。", "Join us at 3 pm on Saturday for the first two chapters of Twenty Thousand Leagues Under the Sea. Bring your book and be ready to share a clue that caught your attention.")
     const sourceLabel = "bookclub.example/saturday"
     const backLabel = tr("返回笔记", "Back to note")
-.reading-demo(data-reading-demo)
+.reading-demo
     .reader-switch(role="group" aria-label=tr("阅读示例", "Reading examples"))
         button(type="button" data-mode="pdf" aria-pressed="true")= tr("PDF 标注", "PDF highlights")
         button(type="button" data-mode="web" aria-pressed="false")= tr("网页剪藏", "Web clipper")
@@ -24,7 +24,7 @@
                 span.reader-location
                     span= book + " · " + chapter
                     span= tr("查看原文 →", "View source →")
-        .reader-panel.reader-source(data-panel="source" hidden)
+        .reader-panel(data-panel="source" hidden)
             .reader-tools
                 button.reader-back(type="button" data-open="note")= "← " + backLabel
                 small= tr("PDF 节选", "PDF excerpt")

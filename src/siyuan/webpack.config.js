@@ -1,3 +1,4 @@
+const fs = require("node:fs");
 const path = require("path");
 const PugPlugin = require("pug-plugin");
 const sitePages = require("./site-pages.json");
@@ -60,6 +61,15 @@ module.exports = (env, argv) => {
           loader: PugPlugin.loader,
           options: {
             method: "render",
+            data: {
+              // 只为画面不同的平台保存单独的截图，其余沿用该语言的默认图。
+              screenshotVariants(language) {
+                const root = path.join(__dirname, "static", language === "zh" ? "zh" : "");
+                return Object.fromEntries(["macos", "linux"].map(platform => [
+                  platform, fs.readdirSync(path.join(root, platform)).filter(file => /^feature\d+-\d+\.png$/.test(file)).sort(),
+                ]));
+              },
+            },
           },
         },
       ],
