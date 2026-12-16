@@ -14,13 +14,13 @@ block content
                     span Download again to update
                 a(style="display: none" target="_blank" rel="nofollow noopener" href="https://apps.apple.com/cn/app/siyuan/id1583226508" class="download__button" data-os="iOS") App Store
                     span For iPhone and iPad
-                a(target="_blank" rel="nofollow noopener" href=siyuanRelease("-win.exe") class="download__button" data-os="Windows" data-architecture="amd64") x86_64 Installer
+                a(target="_blank" rel="nofollow noopener" href=siyuanRelease("-win.exe") class="download__button" data-os="Windows" data-architecture="amd64") x86_64 installer
                     span Download again to update
-                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-win-arm64.exe") class="download__button" data-os="Windows" data-architecture="arm64") arm64 Installer
+                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-win-arm64.exe") class="download__button" data-os="Windows" data-architecture="arm64") arm64 installer
                     span Download again to update
                 a(target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" class="download__button download__button--outline" data-os="Windows") Microsoft Store
                     span Updates via the Store
-                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease(".apk") class="download__button" data-os="Android") Android
+                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease(".apk") class="download__button" data-os="Android") Android APK
                     span Download again to update
                 a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-linux.AppImage") class="download__button" data-os="Linux" data-architecture="amd64") Linux AppImage
                     span Download again to update
@@ -28,7 +28,7 @@ block content
                     span Download again to update
             div(class="download__meta")
                 div v#{siyuanVersion}
-                div Free offline, no account required &nbsp; #[a.link(href="#migration") Import and export notes]
+                div Always free for local use. No account required. Works offline. &nbsp; #[a.link(href="#migration") Import and export notes]
         div(class="resources resources--download")
             div(class="item")
                 div(class="resources__title")
@@ -46,7 +46,7 @@ block content
                     | ,&nbsp;
                     a(class="download__link" rel="nofollow noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" target="_blank") arm64
                 span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-macos.svg" alt="")
@@ -59,7 +59,7 @@ block content
                     | Intel DMG&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-mac.dmg") target="_blank") x86_64
                 span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-linux.svg" alt="")
@@ -80,7 +80,7 @@ block content
                     | ,&nbsp;
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.rpm") target="_blank") arm64
                 span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-android.svg" alt="")
@@ -93,14 +93,14 @@ block content
                 span
                     | Phones and tablets
                 span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan-android" target="_blank" rel="noopener") Source
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan-android" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-ios.svg" alt="")
                     h3 iPhone/iPad
                 a(class="download__link" href="https://apps.apple.com/cn/app/siyuan/id1583226508" target="_blank" rel="nofollow noopener") App Store
                 a(class="download__link" href="https://testflight.apple.com/join/BBLHMJ4g" target="_blank" rel="nofollow noopener") TestFlight
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan-ios" target="_blank" rel="noopener") Source
+                a(class="download__link" href="https://github.com/siyuan-note/siyuan-ios" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-harmonyos.svg" alt="")
@@ -110,21 +110,21 @@ block content
                 span
                     | Phones, tablets, PCs and 2-in-1s
                 span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener") Source
+                    a(class="download__link" href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-chromium.svg" alt="")
                     h3 Web clipper
                 a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank" rel="noopener") Chrome
                 a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank" rel="noopener") Edge
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener") Source
+                a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
-                    h3 Server
-                em For users who manage their own server
+                    h3 Self-hosting
+                em For users with server administration experience
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow noopener") Docker image
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source
+                a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-dark.svg" alt="")
@@ -153,7 +153,7 @@ block content
                             |  Code snippets
                         li
                             code storage
-                            |  Saved searches, flashcards and other data
+                            |  Named queries, flashcards and other data
                         li
                             code templates
                             |  Templates
@@ -166,27 +166,27 @@ block content
                         li
                             code public
                             |  Public data
-                        li Each notebook has its own folder of <code>.sy</code> files. SiYuan saves these documents as JSON in regular notebooks and encrypts them in encrypted notebooks.
+                        li Each notebook has its own folder of <code>.sy</code> files. Regular notebooks store documents as JSON. Encrypted notebooks store them as ciphertext.
                 div(class="item")
                     h3 Is SiYuan open source?
                     p Yes. You can browse the source code and contribute to any of these projects.
                     ul
                         li
-                            a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener" class="download__link") User Interface and Kernel
+                            a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener" class="download__link") User interface and kernel
                         li
-                            a(href="https://github.com/siyuan-note/siyuan-android" class="download__link" target="_blank" rel="noopener") Android App
+                            a(href="https://github.com/siyuan-note/siyuan-android" class="download__link" target="_blank" rel="noopener") Android app
                         li
-                            a(href="https://github.com/siyuan-note/siyuan-ios" class="download__link" target="_blank" rel="noopener") iOS App
+                            a(href="https://github.com/siyuan-note/siyuan-ios" class="download__link" target="_blank" rel="noopener") iOS app
                         li
                             a(href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener" class="download__link") HarmonyOS NEXT
                         li
                             a(href="https://github.com/siyuan-note/siyuan-chrome" class="download__link" target="_blank" rel="noopener") Chrome web clipper
                 div(class="item")
                     h3 Which features require payment?
-                    p Most features are free, even for commercial use.
+                    p Most features are free for both personal and commercial use.
                       br
                       | Syncing across devices and backing up to the cloud require a paid plan.&nbsp;
                       a(href="pricing.html" class="feature__a")
-                        span Compare storage options and prices
+                        span Compare prices for your own storage and SiYuan Cloud
                             svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
                                 path(clip-rule="evenodd" d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z" fill-rule="evenodd")

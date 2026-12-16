@@ -28,7 +28,7 @@ block content
                     span 更新时需重新下载
             div(class="download__meta")
                 div v#{siyuanVersion}
-                div 离线使用免费，无需注册　#[a.link(href="#migration") 导入和导出笔记]
+                div 本地永久免费，无需注册，离线可用　#[a.link(href="#migration") 导入和导出笔记]
                 div
                     | 也可以通过
                     a(target="_blank" rel="nofollow noopener" class="link" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
@@ -124,7 +124,7 @@ block content
             div(class="item")
                 div(class="resources__title")
                     img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
-                    h3 服务器
+                    h3 自托管
                 em 适合有服务器管理经验的用户
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow noopener") Docker 镜像
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
@@ -143,7 +143,7 @@ block content
                     a.link(href="features/migration.html") 查看从 Obsidian 或 Notion 迁移的步骤
                 div(class="item")
                     h3 笔记和附件保存在哪里？
-                    p 思源把笔记和附件保存在本地工作空间的 <code>data</code> 目录中。你可以按文件夹名称查找不同类型的数据。
+                    p 思源把笔记和附件保存在本地工作空间的 <code>data</code> 目录中。不同类型的数据各有对应的文件夹。
                     ul
                         li
                             code assets
@@ -169,7 +169,7 @@ block content
                         li
                             code public
                             |  公开数据
-                        li 每个笔记本都有自己的文件夹，里面的文档扩展名为 <code>.sy</code>。普通笔记本以 JSON 格式保存文档，加密笔记本以密文保存文档。
+                        li 每个笔记本都有独立的文件夹，文档扩展名为 <code>.sy</code>。普通笔记本以 JSON 格式保存文档，加密笔记本则以密文保存。
                 div(class="item")
                     h3 思源是开源的吗？
                     p 是的。你可以查看下面各个项目的源码，也欢迎参与开发。
@@ -186,9 +186,9 @@ block content
                             a(href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener" class="download__link") Chrome 剪藏扩展
                 div(class="item")
                     h3 哪些功能需要付费？
-                    p 大部分功能在个人和商业场景下都能免费使用。
+                    p 无论个人使用还是商业使用，大部分功能都免费。
                       br
-                      | 多设备同步和云端备份需要付费。
+                      | 跨设备同步和云端备份需要付费。
                       a(href="pricing.html" class="feature__a")
                         span 比较自备存储和思源云的价格
                             svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")

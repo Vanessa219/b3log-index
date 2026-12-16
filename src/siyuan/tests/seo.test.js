@@ -276,7 +276,7 @@ test("language suggestions respect browser language, explicit legacy links and d
 
 test("homepage descriptions include all three product priorities as static content", () => {
     assert.ok(documents.get(siteRoot).html.includes("开源、本地优先、隐私优先的个人知识管理软件"));
-    assert.ok(documents.get(siteRoot + "en/").html.includes("open-source, local-first, privacy-first note-taking app"));
+    assert.ok(documents.get(siteRoot + "en/").html.includes("open-source, local-first, privacy-first app for personal knowledge management"));
     for (const url of [siteRoot, siteRoot + "en/"]) {
         assert.ok(documents.get(url).html.includes(`const lang = "${url === siteRoot ? "zh" : "en"}";`));
     }
@@ -293,10 +293,13 @@ test("both homepages introduce the manifesto, source code and community bazaar b
             "manifesto.html", "https://github.com/siyuan-note/siyuan", "community.html#bazaar",
         ]);
         const manifesto = documents.get(base + "manifesto.html").html;
-        assert.ok(manifesto.includes(prefix ? "The SiYuan Manifesto" : "思源宣言"));
+        const title = prefix ? "The SiYuan Manifesto" : "思源宣言";
+        assert.ok(manifesto.includes(`<h1 class="page__title">${title}</h1>`));
+        assert.ok(principles[0].includes(`>${title}</a>`));
+        const community = documents.get(base + "community.html").html;
+        assert.ok(community.includes(`>${title}</a>`));
         assert.equal(tags(manifesto, "h2").length, 4);
         assert.ok(manifesto.includes(prefix ? "outlive the code we write" : "比我们写下的代码更长久"));
-        const community = documents.get(base + "community.html").html;
         const bazaar = community.match(/<section [^>]*id="bazaar"[\s\S]*?<\/section>/)[0];
         const projects = tags(bazaar.match(/<ul class="bazaar__projects">[\s\S]*?<\/ul>/)[0], "a");
         assert.equal(new Set(projects.map(link => link.href)).size, 5);
@@ -330,7 +333,11 @@ test("both homepages link to each feature and include local previews and illustr
         assert.match(html, /<h1 class="home__slogan">/);
         const allDownloads = tags(html, "a").find(a => a.class === "home__download-all");
         assert.equal(allDownloads.href, "download.html");
-        assert.ok(html.includes(url === siteRoot ? "查看全部下载" : "View all downloads"));
+        assert.ok(html.includes(url === siteRoot ? "查看全部下载" : "All downloads"));
+        const terms = html.match(/<p class="home__terms">([\s\S]*?)<\/p>/)[1];
+        assert.deepEqual(Array.from(terms.matchAll(/<span>([^<]+)<\/span>/g), match => match[1]), url === siteRoot
+            ? ["本地永久免费", "无需注册", "离线可用"]
+            : ["Always free for local use", "No account required", "Works offline"]);
         assert.doesNotMatch(html, /体验交互演示|Try the demo|home__choices|outlineShots|data-fold|feature4-2\.png/);
         assert.ok(html.includes("feature4-1.png"));
         assert.ok(html.indexOf("data-agent-demo") > html.indexOf('id="ai"'));
@@ -350,10 +357,15 @@ test("both homepages link to each feature and include local previews and illustr
 });
 
 test("reading examples share the highlighted passage and the book club flashcard", () => {
+    const preview = fs.readFileSync(path.join(root, "static/feature0.html"), "utf8");
     for (const prefix of ["", "en/"]) {
         const base = siteRoot + prefix;
         const home = documents.get(base).html;
+        const original = home.match(/<div class="example-body">\s*<p>([^<]+)<\/p>/)[1];
+        assert.ok(preview.includes(original));
         for (const html of [home, documents.get(base + "features/pdf.html").html]) {
+            const excerpt = html.match(/<div class="reader-paper">[\s\S]*?<p>([\s\S]*?)<\/p>/)[1];
+            assert.equal(excerpt.replace(/<[^>]+>/g, ""), original);
             const quote = html.match(/<span class="reader-quote">([^<]+)<\/span>/)[1];
             assert.equal(quote, html.match(/<mark>([^<]+)<\/mark>/)[1]);
             const panels = tags(html, "div").filter(tag => tag["data-panel"]);

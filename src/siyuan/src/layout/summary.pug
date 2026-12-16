@@ -1,13 +1,13 @@
 +row(tr("AI 编辑", "AI editing"),
-    tr("从一段文字中提取线索", "Summarize a passage"),
-    tr("选中一段文字，在 AI 菜单中选择「提取摘要」。对照原文，看看摘要有没有漏掉重要线索。", "Select the original text and choose Extract summary in the AI menu. Compare the summary with the passage to see which clues it kept."), true)
+    tr("提取摘要，核对关键线索", "Check a summary for missing clues"),
+    tr("选中一段文字，在 AI 编辑菜单中选择「提取摘要」。对照原文，看看摘要有没有漏掉重要线索。", "Select a passage and choose “Extract summary” from the AI editing menu. Compare the summary with the original to see if it missed any important clues."), true)
     .paper-example
         .example-bar= tr("原文与摘要示例", "Sample passage and summary")
         .example-body
-            p= tr("一段时间以来，许多船只在海上遇到了一个庞然大物。它狭长如梭，有时发出磷光，比鲸大得多，行动也比鲸迅速得多。", "Several ships reported seeing an enormous object at sea. It was spindle-shaped, sometimes glowed in the dark, and was much larger and faster than a whale.")
+            p= tr("一段时间以来，许多船只在海上遇到了一个庞然大物。它狭长如梭，有时发出磷光，比鲸大得多，行动也比鲸迅速得多。", "For some time past, vessels had been met by “an enormous thing,” a long object, spindle-shaped, occasionally phosphorescent, and infinitely larger and more rapid in its movements than a whale.")
             .example-result
                 strong= tr("摘要", "Summary")
-                p= tr("船员看到一个形似纺锤的庞然大物，偶尔发光，比鲸更大、游得更快。", "The spindle-shaped object sometimes glowed and was bigger and faster than a whale.")
+                p= tr("船员看到一个形似纺锤的庞然大物，偶尔发光，比鲸更大，移动得也更快。", "Sailors saw a spindle-shaped object that sometimes glowed and was larger and faster than a whale.")
             details
-                summary= tr("查看 AI 菜单截图", "See the AI menu")
+                summary= tr("查看 AI 编辑菜单截图", "View the AI editing menu screenshot")
                 +shot("2-3", 1004, 614, tr("选中一段文字后打开 AI 编辑菜单", "AI editing actions for a selected passage"))

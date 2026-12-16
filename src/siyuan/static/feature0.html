@@ -1986,7 +1986,7 @@
             [t("周六", "Sat"), reference("outline", t("主持共读讨论", "Lead the discussion")), t("林夏", "Lin")],
         ]);
         const summary = [
-            [t("已完成", "Done"), t("整理了前两章的线索，写好了讨论提纲。", "Collected the clues and drafted the discussion outline."), "plan"],
+            [t("已完成", "Done"), t("整理了前两章的线索，写好了讨论提纲。", "Collected clues from the first two chapters and drafted the discussion outline."), "plan"],
             [t("已决定", "Agreed"), decision + t("。", "."), "meeting"],
             [t("待确认", "Open"), t("图书馆的讨论室周六下午三点能用吗？", "Is the library meeting room free at 3 pm on Saturday?"), "meeting"],
         ].map(([label, text, id]) => `<p><b>${label}</b>　${text} ${reference(id)}</p>`).join("");
@@ -2055,7 +2055,7 @@
                                 </ul>`],
                             [t("共读日程", "Schedule"), schedule],
                             [t("共读结束后", "After the session"),
-                                t("把大家的猜测和依据写进小结，下次读完再来对照。", "Save the theories and supporting clues so we can revisit them at the next meeting.")],
+                                t("把大家的猜测和依据写进小结，下次共读时再来对照。", "Record our theories and the clues behind them in the recap so we can revisit them next time.")],
                         ],
                     };
                 case "first":
@@ -2080,9 +2080,9 @@
                         sections: [
                             [t("赞成与反对", "The arguments"), t("同一批目击记录引出了两种猜测。每种猜测最有说服力的证据是什么？", "Two theories emerge from the same eyewitness reports. What’s the strongest case for each one?")],
                             [t("两种猜测", "Two theories"),
-                                table(t(["猜测", "支持的理由", "疑点"], ["Theory", "Evidence", "Puzzle"]), [
-                                    [t("未知生物", "A creature"), t("能在水下游动", "Moves underwater"), t("体型有多大？", "How big could it be?")],
-                                    [t("人造潜艇", "A submarine"), t("外形细长", "Streamlined shape"), t("谁建造了它？", "Who built it?")],
+                                table(t(["猜测", "支持的理由", "疑点"], ["Theory", "Evidence", "Open question"]), [
+                                    [t("未知生物", "An unknown creature"), t("能在水下游动", "Moves underwater"), t("体型有多大？", "How big could it be?")],
+                                    [t("人造潜艇", "A submarine"), t("外形细长", "Long, narrow shape"), t("谁建造了它？", "Who built it?")],
                                 ])],
                             [t("我的猜测", "My guess"), t("我更倾向于相信那是一种生物。再读一遍目击记录，看看距离和光线会影响哪些判断。", "I’m leaning toward a creature. I want to check which observations might be affected by distance or light.")],
                             [t("回看线索", "Check the evidence"), `${reference("first")}　${reference("characters")}`],
@@ -2104,8 +2104,8 @@
                             [t("阿龙纳斯教授", "Professor Aronnax"),
                                 t("他研究海洋生物，也参与了这场争论。他说的哪些是亲眼所见，哪些是根据资料作出的推断？", "A naturalist who joins the debate about the mysterious object. Which details did he observe, and which did he infer from the reports?")],
                             [t("他相信什么？", "What does he believe?"),
-                                `<p class="decision">${t("他猜想，深海里也许生活着一种人类还不了解的巨大生物。", "He suspects that the depths may hold a creature much larger than those we know.")}</p>`],
-                            [t("讨论时问一问", "Ask the group"), t("如果教授研究的是机械，他会怎样解读同一组证据？", "How might an engineer interpret the same evidence?")],
+                                `<p class="decision">${t("他猜想，深海里也许生活着一种人类还不了解的巨大生物。", "He suspects that a huge, unknown creature may live deep in the ocean.")}</p>`],
+                            [t("讨论时问一问", "Ask the group"), t("如果教授研究的是机械，他会怎样解读同一组证据？", "How might the professor interpret the same evidence if he studied engineering?")],
                             [t("相关笔记", "Related notes"), `${reference("second")}　${reference("outline")}`],
                         ],
                     };
@@ -2115,8 +2115,8 @@
                             [t("开场 · 5 分钟", "Opening · 5 min"), t("请每个人用一个词形容海面上的庞然大物，先不透露后面的情节。", "Describe the object in one word. No spoilers beyond Chapter 2.")],
                             [t("一起找线索 · 15 分钟", "Find clues · 15 min"),
                                 `<p>${reference("passages")} · ${t("朗读目击记录，把大家听到的线索记下来。", "Read the account aloud and note each clue.")}</p>
-                                 <p>${reference("second")} · ${t("按两种猜测分组，分别找出依据。", "Split into two groups and argue for each theory.")}</p>`],
-                            [t("收尾 · 10 分钟", "Wrap-up · 10 min"), t("听完大家的理由，你改变主意了吗？如果有，记下让你改变想法的那条线索。", "Did anyone change your mind? Write down the clue that made the difference.")],
+                                 <p>${reference("second")} · ${t("按两种猜测分组，分别找出依据。", "Split into two groups. Have each group find evidence for one theory.")}</p>`],
+                            [t("收尾 · 10 分钟", "Wrap-up · 10 min"), t("听完大家的理由，你改变主意了吗？如果有，记下让你改变想法的那条线索。", "Did you change your mind after hearing everyone’s reasons? If so, write down which clue made the difference.")],
                             [t("活动资料", "Session notes"), `${reference("plan")}　${reference("recap")}`],
                         ],
                     };
@@ -2126,7 +2126,7 @@
                             [t("邀请草稿", "Invitation draft"),
                                 `<p class="decision">${t("海上出现的庞然大物，究竟是什么？", "What is the mysterious object at sea?")}</p>`],
                             [t("发给书友", "For the group"), t("这周六下午三点，一起读《海底两万里》的前两章。请带上书，选一条让你印象最深的线索。读过全书的朋友，记得先替大家保密。", "Join us at 3 pm on Saturday for the first two chapters of Twenty Thousand Leagues Under the Sea. Bring your book and one clue you found striking. If you know the ending, keep it a secret for now!")],
-                            [t("发送前核对", "Before sending"), t("等图书馆回复，补上讨论室的位置，再发到读书群。", "Wait for the library to confirm, add the room number and then send the invitation.")],
+                            [t("发送前核对", "Before sending"), t("等图书馆回复，补上讨论室的位置，再发到读书群。", "Once the library confirms the room, add its location and send the invitation to the group.")],
                             [t("相关笔记", "Related notes"), `${reference("plan")}　${reference("outline")}`],
                         ],
                     };

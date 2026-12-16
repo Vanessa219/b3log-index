@@ -2,11 +2,11 @@
     const book = tr("《海底两万里》", "Twenty Thousand Leagues Under the Sea")
     const chapter = tr("第一章", "Chapter 1")
     const passage = [
-        tr("它狭长如梭，有时发出磷光", "It was spindle-shaped and sometimes glowed in the dark"),
-        tr("比鲸大得多，行动也比鲸迅速得多", "far larger and faster than a whale")
+        tr("它狭长如梭，有时发出磷光", "a long object, spindle-shaped, occasionally phosphorescent"),
+        tr("比鲸大得多，行动也比鲸迅速得多", "infinitely larger and more rapid in its movements than a whale")
     ]
-    const clipTitle = tr("周六共读《海底两万里》", "Saturday’s reading club")
-    const clipText = tr("周六下午三点，我们一起读前两章。请带上书，挑一条最让你印象深刻的线索，和大家分享。", "Join us at 3 pm on Saturday for the first two chapters of Twenty Thousand Leagues Under the Sea. Bring your book and a clue to share.")
+    const clipTitle = tr("周六共读《海底两万里》", "Saturday’s book club meeting")
+    const clipText = tr("周六下午三点，我们一起读前两章。请带上书，挑一条最让你印象深刻的线索，和大家分享。", "Join us at 3 pm on Saturday for the first two chapters of Twenty Thousand Leagues Under the Sea. Bring your book and be ready to share a clue that caught your attention.")
     const sourceLabel = "bookclub.example/saturday"
     const backLabel = tr("返回笔记", "Back to note")
 .reading-demo(data-reading-demo)
@@ -31,14 +31,14 @@
             .reader-paper
                 b= book + " · " + chapter
                 p
-                    = tr("一段时间以来，许多船只在海上遇到了一个庞然大物。", "Several ships had reported an enormous object at sea. ")
+                    = tr("一段时间以来，许多船只在海上遇到了一个庞然大物。", "For some time past, vessels had been met by “an enormous thing,” ")
                     span(role="button" tabindex="0" data-line aria-pressed="false")= passage[0]
-                    = tr("，", ", ")
+                    = tr("，", ", and ")
                     span(role="button" tabindex="0" data-line aria-pressed="true")
                         mark= passage[1]
                     = tr("。", ".")
             .reader-tools
-                small= tr("点选原文可更换标注", "Select a phrase to highlight it")
+                small= tr("点击另一处原文可更换标注", "Select a phrase to highlight it")
                 button.reader-action(type="button" data-open="cite")= tr("引用到笔记", "Quote in note")
         .reader-panel(data-panel="web" hidden)
             .reader-label= sourceLabel

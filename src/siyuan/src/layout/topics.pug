@@ -10,24 +10,24 @@ mixin screenshot(id)
 
 case section
     when "local-first"
-        +sectionText("不注册账号也能用吗？", "What works without an account?",
-            "可以。安装思源桌面端后，选一个本地文件夹作为工作空间，就能新建笔记本和文档。离线时也能用 Markdown 写作、搜索笔记、创建双向链接、管理数据库、复习闪卡和标注本地 PDF。这些功能永久免费。",
-            "Choose a local folder for your workspace in the desktop app, then create a notebook and a document. You can write in Markdown, search, link notes, manage databases, review flashcards and annotate local PDFs offline. These features are free and require no account.")
+        +sectionText("不注册账号能用哪些功能？", "What works without an account?",
+            "安装思源桌面端后，选一个本地文件夹作为工作空间，就能新建笔记本和文档。离线时也能用 Markdown 写作、搜索笔记、创建双向链接、管理数据库、复习闪卡和标注本地 PDF。这些功能永久免费。",
+            "Choose a local folder for your workspace in the desktop app, then create a notebook and a document. You can write in Markdown, search, link notes, manage databases, review flashcards and annotate local PDFs offline. These features are always free and require no account.")
         +sectionText("文件存放在哪里？", "Where are my files?",
-            "在工作空间里，思源把文档保存为 .sy 文件，把图片、PDF 等附件放在 assets 文件夹里。如果想用其他编辑器打开笔记，可以导出 Markdown 文件和附件。请勿用第三方网盘直接同步正在使用的工作空间。",
-            "The workspace holds your documents in .sy files and attachments in the assets folder. Export Markdown with attachments for use in another editor. Keep active workspaces out of third-party sync folders.")
-        +sectionText("如何保护重要笔记？", "How do I protect sensitive material?",
+            "在工作空间中，思源将文档保存为 .sy 文件，将图片、PDF 等附件保存在 data/assets 文件夹中。如果想用其他编辑器打开笔记，可以导出 Markdown 文件和附件。请勿用第三方网盘直接同步正在使用的工作空间。",
+            "SiYuan saves documents as .sy files in your workspace and stores images, PDFs and other attachments in the data/assets folder. Export Markdown with attachments for use in another editor. Keep active workspaces out of third-party sync folders.")
+        +sectionText("如何保护重要笔记？", "How do I protect important notes?",
             "保存在本地的笔记不一定经过加密。敏感内容可以放在加密笔记本里。请妥善保管主密码和密钥备份。加密笔记本不支持闪卡等部分功能。建议定期备份整个工作空间，备份前先退出思源。",
             "Local storage alone does not encrypt your notes. An encrypted notebook can protect sensitive material. Keep the master password and key backups safe. Some features, including flashcards, are unavailable there. Close SiYuan before backing up the entire workspace to a separate location.")
         a(href=homeHref+"privacy.html")= tr("阅读隐私政策", "Read the privacy policy")
 
     when "markdown"
-        +sectionText("把会议记录整理成待办清单", "Start with meeting minutes",
-            "用二级标题把会议记录分成「决定」「待办」和「待确认」三部分。输入 /，插入任务列表，写清楚谁要在什么时候完成什么事。用 Markdown 写作时，思源会直接显示排版效果。",
-            "Use headings for Decisions, Tasks and Open questions. Type / to add a task list. For each task, write down who will do what and by when. You can see Markdown formatting as you type.")
-        +sectionText("写长文时，怎样只看其中一节？", "How do I navigate a long draft?",
+        +sectionText("把会议记录整理成待办清单", "Turn meeting notes into a checklist",
+            "用二级标题把会议记录分成「决定」「待办」和「待确认」三部分。输入 /，选择「任务列表块」，写清楚谁负责什么、何时完成。用 Markdown 写作时，思源会直接显示排版效果。",
+            "Use level 2 headings for Decisions, Tasks and Open questions. Type / and choose “Task list block”. For each task, write down who will do what and by when. You can see Markdown formatting as you type.")
+        +sectionText("写长文时，怎样只看其中一节？", "How do I focus on one section of a long draft?",
             "先按章节列出提纲，在每个问题下方补充例子。写作时，可以折叠已完成的章节，也可以聚焦某个标题，只看这一节。点击「退出聚焦」，回到整篇文档。",
-            "Outline questions by chapter and nest examples below them. Fold finished sections or focus on a heading to work on just that part. Exit focus to return to the full document.")
+            "Outline questions by chapter and nest examples below them. Fold finished sections or focus on a heading to work on just that part. Click “Exit focus” to return to the full document.")
         +screenshot("1-3")
         +sectionText("记录编程练习", "Keep a programming journal",
             "在题目下方写出预期结果，用引述块记下老师的提示，再用代码块贴出程序。把实际输出和解决方法写在代码下方。下次遇到同样的问题，搜索报错信息就能找到这份记录。",
@@ -35,12 +35,12 @@ case section
         +screenshot("4-3")
 
     when "bidirectional-links"
-        +sectionText("怎样引用另一篇笔记里的一句话？", "How do I link to a sentence?",
+        +sectionText("怎样引用另一篇笔记里的一句话？", "How do I link to a passage in another note?",
             "在会议记录里另起一段，写下「周六共读《海底两万里》前两章」。打开共读计划，输入两个英文左括号 ((，再输入「周六共读」。从搜索结果中选中刚才那段话。以后点击这条引用，就能回到会议记录。",
             "In your meeting notes, write “Read Chapters 1 and 2 together on Saturday” in its own paragraph. In your reading plan, type (( followed by “Read Chapters”. Select the paragraph from the meeting notes. Click the reference to return to the original.")
         +screenshot("3-1")
         +sectionText("反向链接和提及有什么不同？", "How do backlinks differ from mentions?",
-            "打开会议记录的「反向链接」，就能看到刚才引用它的共读计划。如果另一篇笔记只写了会议记录的标题，没有添加链接，就可以在「提及」里找到它。",
+            "打开会议记录的「反向链接」，就能看到刚才引用它的共读计划。如果另一篇笔记只提到了会议记录的标题，没有添加链接，就可以在「提及」里找到它。",
             "Open Backlinks in the meeting notes to find the reading plan you just linked. If another note uses the title without linking to it, look under Mentions.")
         +screenshot("3-2")
         +sectionText("什么时候看关系图？", "When is a graph useful?",
@@ -49,23 +49,23 @@ case section
 
     when "pdf"
         +sectionText("在 PDF 里标出关键句", "Highlight a passage in a PDF",
-            "把 PDF 添加为笔记附件，用思源打开。选中一句话，添加标注。顺手记下作者、书名和章节，方便以后核对出处。",
+            "把 PDF 作为附件插入笔记，用思源打开。选中一句话，添加标注。顺手记下作者、书名和章节，方便以后核对出处。",
             "Attach a PDF to a note and open it in SiYuan. Select a useful sentence and create a highlight. Keep the author, title and chapter with the note for later verification.")
         +sectionText("在读书笔记里引用标注", "Link to the highlight from your notes",
             "在标注菜单里复制标注引用，粘贴到读书笔记里，写下自己的理解。试着点击下面笔记里的引文，回到原文后，换一句话标注并引用到笔记里。",
             "Copy the reference from the annotation menu and paste it into your notes. Add your own interpretation. Try clicking the quote below, then highlight a different passage and add it to the note.")
         include pdf-example.pug
         p= tr("迁移读书笔记时，记得一起带上 PDF 附件，再检查标注引用能否打开原文。", "When moving reading notes, include the PDFs and check that each reference still opens the right passage.")
-        +sectionText("怎样保存网页资料？", "What about web sources?",
+        +sectionText("怎样保存网页资料？", "How do I save a web page?",
             "从下载页安装网页剪藏扩展，就能把网页内容保存到思源。记下网址和访问日期，写作时方便回到原网页核对。",
             "Install the web clipper from the download page to save a web page to SiYuan. Keep the URL and the date you viewed the page so you can check the source later.")
 
     when "flashcards"
-        +sectionText("从读书笔记里挑一个问题", "Start with a question",
+        +sectionText("从读书笔记里挑一个问题", "Choose a question from your reading notes",
             "读完《海底两万里》第一章，可以问自己「为什么船员怀疑那不是礁石？」用它的移动速度解释原因，再选中对应的内容块，制作闪卡。",
-            "After reading the first chapter of Twenty Thousand Leagues Under the Sea, ask yourself why the crew doubted it was a reef. Explain how its speed gave it away, then turn the block into a flashcard.")
+            "After reading the first chapter of Twenty Thousand Leagues Under the Sea, ask yourself why the crew ruled out a reef. Explain how fast the object moved and why that mattered, then turn the block into a flashcard.")
         +sectionText("先回忆，再评分", "Recall first, then rate",
-            "先试着回答，再查看答案。根据回忆的难易程度，选择「重来」「困难」「良好」或「简单」。思源会据此安排下次复习。每张卡片的复习间隔可能不同。",
+            "先凭记忆回答，再查看答案。根据回忆的难易程度，选择「重来」「困难」「良好」或「简单」。思源会据此安排下次复习。图中的复习间隔只适用于这张示例卡片。",
             "Answer from memory before revealing the solution. Choose Again, Hard, Good or Easy. SiYuan schedules your next review based on the rating. The intervals shown apply to this example card.")
         +screenshot("2-4")
         +sectionText("总是答错怎么办？", "What if I keep missing a card?",
@@ -75,25 +75,25 @@ case section
         p= tr("闪卡需要放在普通笔记本里。加密笔记本暂不支持闪卡。", "Use a regular notebook for flashcards. Encrypted notebooks don’t support them.")
 
     when "database"
-        +sectionText("给书籍和作者各建一张表", "Build two tables",
+        +sectionText("给书籍和作者各建一张表", "Create a table for books and another for authors",
             "新建「书籍」和「作者」两个数据库。在书籍表里，每本书占一行，依次填入《三体》《流浪地球》和《海底两万里》。在作者表里，分别填入刘慈欣和儒勒·凡尔纳。",
             "Create Books and Authors databases. Add a row for each title, starting with The Three-Body Problem, The Wandering Earth and Twenty Thousand Leagues Under the Sea. Give each author a single row.")
         +sectionText("自动统计每位作者的作品数", "Count books by author",
             "在作者表中添加「关联」列，关联到书籍表。为刘慈欣勾选前两本书，为儒勒·凡尔纳勾选第三本。再添加「汇总」列，统计关联的书籍数量。现在就能看到，书架上有刘慈欣的两本书、儒勒·凡尔纳的一本书。",
             "In Authors, add a relation to Books. Link Liu Cixin to the first two books and Jules Verne to the third. Add a rollup to count linked books. Your shelf now shows two titles by Liu and one by Verne.")
         +screenshot("2-5")
-        +sectionText("看看每个人负责多少项任务", "Use the same pattern for a project",
-            "把书籍换成任务，作者换成负责人，就能统计每个人的任务数。用表格调整截止日期，切换到卡片视图查看每项任务。",
+        +sectionText("看看每个人负责多少项任务", "Count tasks per team member",
+            "把书籍换成任务，作者换成负责人，就能统计每个人的任务数。在表格里调整截止日期，再切换到卡片视图查看每项任务。",
             "Replace books with tasks and authors with team members to count assignments per person. Edit due dates in the table or switch to cards to review each task.")
 
     when "ai"
-        +sectionText("什么时候用 AI 编辑，什么时候用智能体？", "One passage or several notes?",
+        +sectionText("什么时候用 AI 编辑，什么时候用智能体？", "When should I use AI editing or an agent?",
             "想概括一段文字，选中它，在 AI 编辑菜单中选择「提取摘要」。如果要把几篇笔记整理成周报，可以让智能体一起阅读会议记录和共读计划。",
-            "For one passage, select the text and choose Extract summary in the AI editing menu. To review work across documents, ask an agent to draft an update from a plan and meeting notes.")
+            "To summarize a passage, select it and choose “Extract summary” from the AI editing menu. To draft a weekly update, ask an agent to read the book club minutes and reading plan together.")
         +screenshot("2-3")
         h2= tr("试试这条提示词", "Try this prompt")
-        blockquote= tr("请根据《共读会议记录》和《本周共读计划》，把本周的进展分成「已完成」「已决定」「待确认」三类。每一项都要注明出处，笔记里没有明确结论的事列入「待确认」。", "Read the book club minutes and reading plan. List completed tasks, decisions and open questions. Cite the source for each item and mark anything the notes don’t settle as an open question.")
-        p= tr("核对草稿时，尤其要留意时间、数字和还没定下来的事。比如，大家已经决定周六共读前两章，图书馆却还没确认场地。在首页的示例对话里，可以点击出处查看原话。", "Check the dates, numbers and open questions in the draft. The group agreed to read two chapters on Saturday, but the library hasn’t confirmed the room yet. In the sample conversation on the homepage, follow the sources to check the original notes.")
+        blockquote= tr("请根据「共读会议记录」和「本周共读计划」，把本周的进展分成「已完成」「已决定」「待确认」三类。每一项都要注明出处，笔记里没有明确结论的事列入「待确认」。", "Read the book club minutes and reading plan. List completed tasks, decisions and open questions. Cite the source for each item and mark anything the notes don’t settle as an open question.")
+        p= tr("核对草稿时，尤其要留意时间、数字和还没定下来的事。比如，大家已经决定周六共读前两章，图书馆却还没确认场地。在首页的示例对话里，可以点击出处查看原话。", "Check the dates, numbers and open questions in the draft. The group agreed to read the first two chapters on Saturday, but the library hasn’t confirmed the room yet. In the sample conversation on the homepage, follow the sources to check the original notes.")
         a(href=homeHref+"#ai")= tr("查看首页的智能体示例", "See the agent example on the homepage")
         +sectionText("如何配置 AI？哪些内容会发给服务商？", "How do I set up AI, and what does the provider receive?",
             "首页展示的是预先写好的示例。要在自己的笔记中使用 AI，请在思源的 AI 设置中选择服务商和模型，按要求填写接口地址和密钥。",
@@ -102,25 +102,25 @@ case section
         p= tr("如果接入外部服务，服务商会收到你的提示词和相关笔记内容，也可能按用量收费。请先检查授权范围和服务商的数据使用政策，再用不含敏感信息的笔记试用。", "External providers receive your prompt and relevant notes, and may charge for usage. Check permissions and the provider’s data policy before testing with a note that contains no sensitive information.")
 
     when "sync"
-        +sectionText("只用一台设备，需要开通同步吗？", "Working on one device",
+        +sectionText("只用一台设备，需要开通同步吗？", "Do I need sync if I only use one device?",
             "不需要。在本地使用思源是免费的。做重要修改前，可以创建数据快照，方便以后回到这个版本。恢复旧快照前，记得先保存当前版本。",
-            "Local use is free and sync is optional. Create a snapshot before a major change. Back up your data separately and preserve the current version before restoring an older one.")
-        +sectionText("想在多台设备上接着写，怎么选？", "Moving between devices",
+            "No. Local use is free. Before a major change, take a snapshot so you can return to that version. Save the current version before restoring an older snapshot.")
+        +sectionText("跨设备同步，怎么选存储方案？", "Which storage option should I choose for sync?",
             "不想自己管理存储，可以订阅思源云，内含 8 GB 云存储。如果已经有兼容 S3 的对象存储或 WebDAV 服务，可以一次付费开通同步和备份接口。第三方存储费用另计。WebDAV 暂不支持坚果云。",
-            "Choose SiYuan Cloud for 8 GB of managed storage. If you already have S3-compatible storage or a WebDAV service, a one-time purchase lets you connect it to SiYuan. Third-party storage costs are separate. The WebDAV connector does not support Nutstore.")
+            "SiYuan Cloud includes 8 GB of storage that we manage for you. If you already have S3-compatible storage or a WebDAV service, a one-time purchase lets you connect it to SiYuan. Third-party storage costs are separate. The WebDAV connector does not support Nutstore.")
         +sectionText("换设备时，笔记是怎么同步的？", "How do my notes get to the other device?",
             "思源先在本机加密数据，再上传到云端。另一台设备下载后在本地解密。换设备前，先等当前设备完成同步，再到另一台设备上检查最新改动。",
-            "SiYuan encrypts your notes on one device before uploading them. The other device downloads and decrypts them locally. Let sync finish on the first device, then check your latest changes on the other.")
+            "SiYuan encrypts your notes on one device before uploading them. The other device downloads and decrypts them locally. Wait for sync to finish on the first device, then check your latest changes on the other.")
         +sectionText("同步能代替备份吗？", "Can I rely on sync as my backup?",
             "不能。在一台设备上删除文档，其他设备也会同步删除。请定期把数据备份到另一处，并妥善保管数据仓库密钥。",
             "No. If you delete a document on one device, sync deletes it on your other devices too. Keep a separate backup and store your data repository key somewhere safe.")
-        a(href=homeHref+"pricing.html")= tr("查看价格和试用方式", "See pricing, trial terms and limitations")
+        a(href=homeHref+"pricing.html")= tr("查看价格和试用方式", "See prices and how to start a trial")
 
     when "migration"
-        +sectionText("挑哪三篇笔记？", "Which notes should I try?",
-            "先备份原笔记库。挑三篇笔记，一篇只有文字，一篇带图片，一篇有指向其他笔记的链接。准备好 Markdown 文件和附件，保留原来的文件夹结构，避免图片路径失效。",
+        +sectionText("挑哪三篇笔记？", "Which three notes should I try first?",
+            "先备份原笔记库，再挑三篇笔记。一篇只有文字，一篇带图片，还有一篇链接到其他笔记。准备好 Markdown 文件和附件，保留原来的文件夹结构，避免图片路径失效。",
             "Back up your original library. Choose one text-only note, one with an image and one with links to other notes. Keep the Markdown files and attachments in their original folders so relative links still work.")
-        +sectionText("从 Obsidian 迁移要准备什么？", "Moving from Obsidian?",
+        +sectionText("从 Obsidian 迁移要准备什么？", "How do I prepare my Obsidian notes?",
             "Obsidian 的笔记库是本地文件夹，里面的笔记已经是 Markdown 文件。复制选中的笔记和附件，在副本中检查图片路径、双向链接和嵌入内容。思源导入后会生成 .sy 文档，你可以对照原笔记检查。",
             "An Obsidian vault is a local folder of Markdown notes. Copy the folder and its attachments, then check image paths, wiki links and embeds. SiYuan creates .sy documents on import. Keep the original vault for comparison.")
         a(target="_blank" rel="noopener" href="https://help.obsidian.md/Files+and+folders/How+Obsidian+stores+data")= tr("查看 Obsidian 的文件存储说明", "How Obsidian stores notes")
@@ -128,25 +128,25 @@ case section
             "在 Notion 导出时选择「Markdown 和 CSV」。解压后保留子文件夹和附件。先将 Markdown 页面导入思源，再用 CSV 文件核对数据库的行数和字段。找一条关联到其他表的记录，看看哪些关联和汇总需要重新设置。",
             "Choose Markdown & CSV in Notion’s export menu. Unzip the archive and keep its subfolders and attachments. Import the Markdown pages first. Compare row counts and fields against the CSV files, then check a linked record to see which relations and rollups need rebuilding.")
         a(target="_blank" rel="noopener" href="https://www.notion.com/help/export-your-content")= tr("查看 Notion 的导出说明", "How to export from Notion")
-        +sectionText("在思源桌面端试着导入三篇笔记", "Test on desktop",
+        +sectionText("在思源桌面端试着导入三篇笔记", "Import three notes in the desktop app",
             "新建一个测试笔记本，导入 Markdown 文件或文件夹。检查标题层级，打开图片和链接，再搜索一句原话。不同软件处理双向链接、数据库、嵌入内容和插件标记的方式可能不同，请逐项核对。",
             "Create a test notebook and import the Markdown files or folder. Check the heading hierarchy, open the images, follow links and search for a sentence. Review wiki links, databases, embeds and plugin syntax individually, since formats differ.")
         +sectionText("导出后，用其他编辑器打开看看", "Open the exported notes in another editor",
-            "从测试笔记本导出 Markdown 文件和附件，用其他编辑器打开，检查内容是否完整。确认无误后，再分批导入其余笔记，并保留原始资料。需要保留排版时，也可以在桌面端导出 PDF、Word 或 HTML。",
+            "从测试笔记本导出 Markdown 文件和附件，用其他编辑器打开，检查内容是否完整。确认无误后，再分批导入其余笔记，并保留原始资料。需要保留排版时，也可以在桌面端导出 PDF、Word 或 HTML 文档。",
             "Export Markdown files and attachments from your test notebook. Check the result in another editor before importing the rest in batches. Keep the originals. To share a formatted copy, use the desktop app to export PDF, Word or HTML.")
 
     when "self-hosting"
-        +sectionText("用 Docker 部署后，手机和电脑怎么访问？", "Browser access or device sync?",
+        +sectionText("用 Docker 部署后，手机和电脑怎么访问？", "How do I access a Docker deployment from my phone or computer?",
             "在服务器上部署思源后，用手机或电脑的浏览器就能访问同一个工作空间。思源桌面端和移动端应用不能直接连接这个服务。如果希望各台设备都保留一份本地笔记，可以使用多设备同步。",
             "After deploying SiYuan on your server, open the workspace in a browser on your phone or computer. The desktop and mobile apps can’t connect directly to that instance. Use sync if you want a local copy in each app.")
         a(href="sync.html")= tr("比较多设备同步方案", "Compare sync options")
-        +sectionText("部署前要准备什么？", "Prepare the deployment",
+        +sectionText("部署前要准备什么？", "What should I set up before deployment?",
             "使用官方镜像 b3log/siyuan，把工作空间目录挂载到持久存储，检查读写权限。设置访问授权码，限制访问范围，并按官方文档检查 HTTPS 和反向代理配置。先在测试工作空间里写一篇笔记，重启服务后确认它还在。",
-            "Use the official b3log/siyuan image. Mount the workspace on persistent storage, check permissions, set an access authorization code and restrict access. Review HTTPS and reverse proxy settings in the official guide. Verify persistence with test notes after a restart.")
+            "Use the official b3log/siyuan image. Mount the workspace on persistent storage, check permissions, set an access authorization code and restrict access. Review HTTPS and reverse proxy settings in the official guide. Create a note in a test workspace, restart the service and make sure the note is still there.")
         +sectionText("哪些操作需要桌面端？", "When do I need the desktop app?",
             "Docker 版不支持导入 Markdown 文件，也不支持导出 PDF、HTML 或 Word。请在桌面端完成这些操作。",
             "Use the desktop app to import Markdown files or export PDF, HTML or Word documents. These operations are unavailable in the Docker version.")
         +sectionText("升级前怎么备份？", "How do I back up before an upgrade?",
-            "先正常停止服务，再备份整个工作空间。用备份在单独的测试环境中恢复一次，确认笔记和附件都能正常打开。",
+            "先正常停止服务，再备份整个工作空间。在单独的测试环境中恢复备份，确认笔记和附件都能正常打开。",
             "Shut down the service cleanly and back up the entire workspace. Restore the backup in a separate test environment and check that your notes and attachments open.")
         a(target="_blank" rel="noopener" href=tr("https://github.com/siyuan-note/siyuan/blob/master/README.zh-CN.md#docker-部署", "https://github.com/siyuan-note/siyuan#docker-hosting"))= tr("阅读官方 Docker 部署文档", "Read the official Docker deployment guide")

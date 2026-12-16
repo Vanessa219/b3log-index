@@ -2,8 +2,8 @@
   "index": {
     "language": "zh",
     "alternate": "en/index",
-    "title": "思源笔记 - 开源的本地笔记软件与个人知识管理工具",
-    "description": "思源笔记是一款开源、注重隐私的个人知识管理软件。无需注册即可免费离线使用，支持 Markdown 写作、双向链接、PDF 标注、数据库、闪卡和 AI 智能体，可选端到端加密同步。"
+    "title": "思源笔记 - 开源、本地优先的笔记与个人知识管理软件",
+    "description": "思源笔记注重隐私，无需注册即可免费离线使用。支持 Markdown 写作、双向链接、PDF 标注、数据库、闪卡和 AI 智能体，可选端到端加密同步。"
   },
   "manifesto": {
     "language": "zh",
@@ -15,13 +15,13 @@
     "language": "zh",
     "alternate": "en/download",
     "title": "下载思源笔记 - Windows、macOS、Linux、Android 和 iOS",
-    "description": "下载思源笔记桌面端、移动端和网页剪藏扩展。了解如何导入 Markdown、导出文档和附件，以及在自己的服务器上部署思源。"
+    "description": "下载思源笔记桌面端、移动端和网页剪藏扩展。了解如何导入 Markdown、导出笔记和附件，以及用 Docker 在自己的服务器上部署思源。"
   },
   "pricing": {
     "language": "zh",
     "alternate": "en/pricing",
     "title": "思源笔记定价 - 本地免费、自备存储与思源云订阅",
-    "description": "思源笔记本地使用免费。跨设备同步可以一次付费连接自己的 S3 或 WebDAV 存储，也可以按年订阅含 8 GB 存储空间的思源云。"
+    "description": "思源笔记本地永久免费。跨设备同步可以一次付费接入自己的 S3 或 WebDAV 存储，也可以按年订阅含 8 GB 存储空间的思源云。"
   },
   "community": {
     "language": "zh",
@@ -55,26 +55,26 @@
   "en/index": {
     "language": "en",
     "alternate": "index",
-    "title": "SiYuan – Open-Source, Local-First Note-Taking App",
-    "description": "Write and organize notes offline with SiYuan. Link passages, annotate PDFs, build databases and draft reports with AI agents. Free local use, no account required."
+    "title": "SiYuan – Open-Source, Local-First Notes and Personal Knowledge Management",
+    "description": "SiYuan puts privacy first. Take notes offline for free without an account. Use Markdown, bidirectional links, PDF annotations, databases, flashcards, AI agents and optional end-to-end encrypted sync."
   },
   "en/manifesto": {
     "language": "en",
     "alternate": "manifesto",
-    "title": "The SiYuan Manifesto – Why we build open-source, local-first software",
-    "description": "Read why we publish SiYuan’s source code, store your notes on your device and make it possible to take your work with you."
+    "title": "The SiYuan Manifesto – Why we believe in open source and local-first software",
+    "description": "Why do we publish SiYuan’s code and keep your notes on your device? Read how we protect your freedom to inspect the source code, improve SiYuan and take your notes with you."
   },
   "en/download": {
     "language": "en",
     "alternate": "download",
-    "title": "Download SiYuan - Windows, macOS, Linux, Android, and iOS",
-    "description": "Download SiYuan for desktop or mobile, install the web clipper or get the Docker image. Learn how to import and export Markdown notes."
+    "title": "Download SiYuan – Windows, macOS, Linux, Android and iOS",
+    "description": "Download SiYuan and the web clipper. Learn how to import Markdown, export notes with attachments and run SiYuan on your own server with Docker."
   },
   "en/pricing": {
     "language": "en",
     "alternate": "pricing",
-    "title": "SiYuan Pricing - Free Local Use, Your Own Storage and SiYuan Cloud",
-    "description": "Use SiYuan locally for free, connect your own S3 or WebDAV storage with a one-time purchase or choose SiYuan Cloud with 8 GB included."
+    "title": "SiYuan Pricing – Free Local Use, Your Own Storage and SiYuan Cloud",
+    "description": "Local use is always free. For sync and backup, pay once to connect your own S3 or WebDAV storage or choose SiYuan Cloud with 8 GB included."
   },
   "en/community": {
     "language": "en",
@@ -85,7 +85,7 @@
   "en/sponsor": {
     "language": "en",
     "alternate": "sponsor",
-    "title": "Sponsor SiYuan - Support Open-source Development",
+    "title": "Sponsor SiYuan – Support Open-Source Development",
     "description": "Sponsor SiYuan through LiuYun to help fund development and maintenance."
   },
   "en/eula": {
@@ -98,7 +98,7 @@
     "language": "en",
     "alternate": "privacy",
     "title": "SiYuan Privacy Policy",
-    "description": "Read SiYuan’s privacy policy, find contact information for the developer and learn where to view the policy in the app."
+    "description": "Learn how SiYuan handles your data locally, where to find the privacy policy for cloud services and how to contact the developer."
   },
   "features/local-first": {
     "language": "zh",
@@ -113,8 +113,8 @@
     "language": "en",
     "alternate": "features/local-first",
     "topic": true,
-    "title": "Local notes and offline use – SiYuan",
-    "description": "Find out where SiYuan keeps notes and attachments, what works offline and how to protect a local workspace.",
+    "title": "Local storage and offline use – SiYuan",
+    "description": "Find out where SiYuan stores notes and attachments, which features work offline and how to protect and back up your workspace.",
     "intro": "Keep notes and attachments in a folder you choose, no account required"
   },
   "features/markdown": {
@@ -122,7 +122,7 @@
     "alternate": "en/features/markdown",
     "topic": true,
     "title": "Markdown 写作与大纲 - 思源笔记",
-    "description": "从一份会议纪要开始，使用思源笔记的所见即所得编辑器、任务列表、代码块和聚焦功能整理长文。",
+    "description": "用思源笔记的所见即所得 Markdown 编辑器整理会议记录、列出待办事项、折叠大纲、聚焦章节和插入代码块。",
     "intro": "用标题和列表整理会议记录，聚焦长文中的一节，用代码块记录编程练习"
   },
   "en/features/markdown": {
@@ -130,7 +130,7 @@
     "alternate": "features/markdown",
     "topic": true,
     "title": "Markdown editing and outlines – SiYuan",
-    "description": "Turn meeting minutes into tasks, fold an outline and focus on one section in SiYuan’s WYSIWYG Markdown editor.",
+    "description": "Turn meeting notes into tasks, fold an outline, focus on one section and add code blocks in SiYuan’s WYSIWYG Markdown editor.",
     "intro": "Use headings and checklists in meeting notes, focus on a section and save code examples"
   },
   "features/bidirectional-links": {
@@ -145,9 +145,9 @@
     "language": "en",
     "alternate": "features/bidirectional-links",
     "topic": true,
-    "title": "Block references and backlinks – SiYuan",
-    "description": "Link to a specific paragraph in SiYuan, check where it was used and discover unlinked mentions in your notes.",
-    "intro": "Quote a passage and see which notes link back to it"
+    "title": "Bidirectional links and block references – SiYuan",
+    "description": "Link to a paragraph in SiYuan, find backlinks and unlinked mentions and explore related notes in the graph.",
+    "intro": "Link to a passage in another note and see which notes refer to it"
   },
   "features/pdf": {
     "language": "zh",
@@ -161,8 +161,8 @@
     "language": "en",
     "alternate": "features/pdf",
     "topic": true,
-    "title": "PDF annotation and reading notes – SiYuan",
-    "description": "Highlight a PDF in SiYuan, cite the passage in a reading note and return to its source when you write.",
+    "title": "PDF annotations and reading notes – SiYuan",
+    "description": "Highlight a passage in a PDF, quote it in your notes and follow the link back to the original to check the context.",
     "intro": "Follow a citation in your reading notes back to the highlighted passage"
   },
   "features/flashcards": {
@@ -179,7 +179,7 @@
     "topic": true,
     "title": "Flashcards and spaced repetition – SiYuan",
     "description": "Turn a passage in SiYuan into a flashcard. Practice recalling the answer and rate how well you remember it to schedule your next review.",
-    "intro": "Turn your notes into flashcards and review them at spaced intervals"
+    "intro": "Turn your notes into flashcards. SiYuan schedules each review based on your rating"
   },
   "features/database": {
     "language": "zh",
@@ -194,8 +194,8 @@
     "alternate": "features/database",
     "topic": true,
     "title": "Databases, relations and rollups – SiYuan",
-    "description": "Build a bookshelf in SiYuan, relate each book to an author and count titles automatically. Apply the same pattern to projects.",
-    "intro": "Link books to their authors and count titles automatically"
+    "description": "Link books to authors in SiYuan and count each author’s titles automatically. Use the same method to count tasks per team member.",
+    "intro": "Link books to authors and let SiYuan count each author’s titles"
   },
   "features/ai": {
     "language": "zh",
@@ -225,15 +225,15 @@
     "language": "en",
     "alternate": "features/sync",
     "topic": true,
-    "title": "SiYuan Cloud, S3 or WebDAV? – SiYuan",
-    "description": "Compare encrypted sync options for SiYuan. Find out when to use a snapshot and why a separate backup matters.",
-    "intro": "Choose how to sync your devices and keep a separate backup"
+    "title": "Sync with SiYuan Cloud, S3 or WebDAV – SiYuan",
+    "description": "Compare end-to-end encrypted sync options in SiYuan. Learn when to take a snapshot and why you still need a separate backup.",
+    "intro": "Compare sync costs and storage requirements, and see why you still need a separate backup"
   },
   "features/migration": {
     "language": "zh",
     "alternate": "en/features/migration",
     "topic": true,
-    "title": "如何迁移 Markdown 笔记 - 思源笔记",
+    "title": "Markdown 笔记的导入与导出 - 思源笔记",
     "description": "从 Obsidian、Notion 等工具迁移到思源笔记，先用三篇笔记测试 Markdown 导入与导出，再核对附件、内部链接和数据库。",
     "intro": "从 Obsidian 或 Notion 迁移前，先用三篇笔记试试导入和导出"
   },
@@ -243,7 +243,7 @@
     "topic": true,
     "title": "Import and export Markdown notes – SiYuan",
     "description": "Move notes from Obsidian or Notion to SiYuan. Test Markdown imports and exports with three notes, then check attachments, links and databases.",
-    "intro": "Start with three notes when moving from Obsidian or Notion"
+    "intro": "Test import and export with three notes before moving from Obsidian or Notion"
   },
   "features/self-hosting": {
     "language": "zh",
@@ -258,7 +258,7 @@
     "alternate": "features/self-hosting",
     "topic": true,
     "title": "Self-hosting with Docker – SiYuan",
-    "description": "Run SiYuan on your own server with Docker. Learn how to access notes in a browser, keep data between restarts and back up your workspace.",
+    "description": "Run SiYuan on your own server with Docker. Access notes in a browser, keep data between restarts and back up your workspace before upgrading.",
     "intro": "Run SiYuan on your server and access your notes in a browser"
   }
 }

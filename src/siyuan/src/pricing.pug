@@ -6,15 +6,15 @@ block page
 block content
     main(class="page wrapper")
         h1(class="page__title") 定价
-        p.page__intro 本地使用免费。跨设备同步可以自备存储，也可以订阅思源云
+        p.page__intro 本地永久免费。跨设备同步可以自备存储，也可以订阅思源云
             br
-            | 想先试用？在思源桌面端打开「设置 → 账号」，选择「试用订阅」
+            | 想先试用？在桌面端选择「设置 → 账号 → 试用订阅」
         div(class="pricing__wrap")
             div(class="pricing__plans")
                 div(class="pricing__card pricing__card--free")
                     div(class="pricing__card-title")
                         h3 本地使用
-                    div(class="pricing__storage-summary") 无需账号，离线可用
+                    div(class="pricing__storage-summary") 无需注册，离线可用
                     div(class="pricing__price")
                         span(class="pricing__amount") ￥0
                         span(class="pricing__period") 终身
@@ -47,7 +47,7 @@ block content
                         span(class="pricing__period") 终身
                         del(class="pricing__original") ￥96
                     div(class="pricing__note") 不含存储空间
-                    a(href="https://ld246.com/one-time-pay/siyuan" target="_blank" rel="noopener" class="pricing__button") 购买同步接口
+                    a(href="https://ld246.com/one-time-pay/siyuan" target="_blank" rel="noopener" class="pricing__button") 购买同步和备份接口
                     ul(class="pricing__features")
                         li(class="pricing__feature")
                             img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
@@ -108,10 +108,10 @@ block content
                 h2(class="faq__title") 常见问题
                 div(class="item")
                     h3 使用 AI 要另外付费吗？
-                    p 同步和备份方案不包含第三方模型的费用。使用 AI 编辑或智能体时，需要先配置模型。如果接入外部服务，服务商会收到提示词和相关笔记内容，并按自己的规则计费。
+                    p 同步和备份方案不包含第三方模型的费用。使用 AI 编辑或智能体前，请先配置模型。如果接入外部服务，服务商会收到你的提示词和相关笔记内容，费用按服务商的计费规则计算。
                 div(class="item")
                     h3 订阅后可以退款吗？
-                    p 订阅和续订付款后均<b>不支持退款</b>。
+                    p 首次订阅和续订付款后均<b>不支持退款</b>。
                     p 建议先在思源桌面端的「设置 → 账号」中开启「试用订阅」，确认适合自己后再付款。详情请阅读
                         a(href="https://ld246.com/article/1623032639157" target="_blank" rel="noopener" class="feature__a")
                             span 思源笔记付费须知
@@ -122,11 +122,11 @@ block content
                 div(class="item")
                     h3 8 GB 云存储不够用怎么办？
                     p 思源云目前为每位用户提供 8 GB 存储空间。如果需要更大容量，可以改用自己的 S3 存储。
-                    p 思源云订阅已包含 S3 接口。如果还没订阅，也可以一次付费购买自备存储方案。使用 S3 时，存储空间需另备。
+                    p 思源云订阅和自备存储方案都包含 S3 接口。使用 S3 时，需要自行购买或搭建存储服务。
                 div(class="item")
                     h3 订阅中断后，续订按什么价格算？
                     p 即使订阅中断，重新订阅时仍按首次订阅的价格收费。这一价格终身有效。
-                    p 团购激活码除外。通过团购订阅的用户，续订时按购买激活码当天的标准年费付费。目前的标准年费为 ￥148。
+                    p 团购激活码除外。通过团购订阅的用户，续订价格以购买激活码当天的标准年费为准。目前的标准年费为 ￥148。
                 div(class="item")
                     h3 自备存储和思源云有什么区别？
                     p 自备存储方案只需付费一次。你需要自行购买或搭建 S3 或 WebDAV 服务，并在思源中配置。WebDAV 暂不支持坚果云。

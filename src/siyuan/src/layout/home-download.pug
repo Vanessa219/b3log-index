@@ -1,4 +1,3 @@
-- const zhDownload = page.language === "zh"
 .home__download-wrap
     a.home__download-card(
         data-home-download
@@ -16,18 +15,15 @@
     )
         img(data-home-download-icon src=siteRoot+"static/logo-windows.svg" alt="Windows")
         span.home__download-card-content
-            strong= zhDownload ? "免费下载思源" : "Free download"
-            small(data-home-download-platform)= zhDownload ? "适用于 Windows" : "Available for Windows"
-    a.home__download-all(href="download.html")= zhDownload ? "查看全部下载" : "View all downloads"
+            strong= tr("免费下载思源", "Free download")
+            small(data-home-download-platform)= tr("适用于 Windows", "Available for Windows")
+    a.home__download-all(href="download.html")= tr("查看全部下载", "All downloads")
 p.home__terms
-    if zhDownload
-        span 本地永久免费
-        | &emsp;
-        span 无需注册
-        | &emsp;
-        span 离线可用
-    else
-        | Free offline, no account required
+    span= tr("本地永久免费", "Always free for local use")
+    | &emsp;
+    span= tr("无需注册", "No account required")
+    | &emsp;
+    span= tr("离线可用", "Works offline")
 script.
     initDownload((os, architecture) => {
         const card = document.querySelector("[data-home-download]");

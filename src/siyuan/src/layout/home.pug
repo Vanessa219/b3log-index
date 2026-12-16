@@ -44,9 +44,9 @@ main.home
     .home__panel.wrapper
         .home__side
             h1.home__slogan
-                = tr("让每一次记录，", "Every note can be ")
-                span= tr("都能成为下一次思考的起点", "the start of a new idea")
-            p.home__intro= tr("思源笔记是一款开源、本地优先、隐私优先的个人知识管理软件", "SiYuan is an open-source, local-first, privacy-first note-taking app")
+                = tr("让每一次记录，", "Every note can ")
+                span= tr("都能成为下一次思考的起点", "spark a new idea")
+            p.home__intro= tr("思源笔记是一款开源、本地优先、隐私优先的个人知识管理软件", "An open-source, local-first, privacy-first app for personal knowledge management")
             include home-download.pug
         iframe#siyuanShowcase.home__showcase(tabindex="0" data-local-src=relativeRoot+"../static/feature0.html" data-remote-src=siteRoot+"static/feature0.html" title=tr("思源笔记预览：读书会的计划与记录", "SiYuan preview: book club plans and notes"))
         script.
@@ -56,49 +56,47 @@ main.home
 .wrapper.home__ownership(id="open-source")
     h2.second__type
         = tr("代码向世界开放，", "Our code is open. ")
-        span= tr("笔记由你掌握", "Your notes are yours")
+        span= tr("笔记由你掌握", "You control your notes")
     p.second__highlights
-        if page.language === "zh"
-            span 每个人都能参与改进思源
-            | &emsp;
-            span 你的#[a(href="features/local-first.html") 笔记保存在本机]
-            | &emsp;
-            span 随时可以带走
-        else
-            | Anyone can help shape SiYuan. #[a(href="features/local-first.html") Your notes live on your device] and you can take them with you
+        span= tr("每个人都能参与改进思源", "Anyone can help improve SiYuan")
+        | &emsp;
+        span
+            a(href="features/local-first.html")= tr("你的笔记保存在本机", "Your notes are stored on your device")
+        | &emsp;
+        span= tr("随时可以导出笔记和附件", "Export notes and attachments anytime")
     nav.home__principles(aria-label=tr("开源与社区", "Open source and community"))
-        a.home__manifesto(href="manifesto.html")= tr("思源宣言", "Our manifesto")
-        a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= tr("查看源码", "Source code")
+        a.home__manifesto(href="manifesto.html")= tr("思源宣言", "The SiYuan Manifesto")
+        a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= tr("查看源码", "View source code")
         a(href="community.html#bazaar")= tr("社区集市", "Community bazaar")
 nav.navigation(aria-label=tr("功能介绍", "Features"))
     .navigation__warp.wrapper
-        a.item(href="#feature1")= tr("记录与写作", "Writing")
-        a.item(href="#feature3")= tr("双向链接", "Links")
+        a.item(href="#feature1")= tr("记录与写作", "Notes & writing")
+        a.item(href="#feature3")= tr("双向链接", "Bidirectional links")
         a.item(href="#search")= tr("搜索", "Search")
-        a.item(href="#feature2")= tr("阅读与学习", "Study")
-        a.item(href="#ai")= tr("AI 与智能体", "AI agents")
-        a.item(href="#feature5")= tr("数据与同步", "Your data")
+        a.item(href="#feature2")= tr("阅读与学习", "Reading & study")
+        a.item(href="#ai")= tr("AI 编辑与智能体", "AI editing & agents")
+        a.item(href="#feature5")= tr("数据与同步", "Data & sync")
         a.navigation__download(href="download.html")= tr("下载", "Download")
 
 +forestChapter(0)
 #feature1.feature.feature--2.wrapper
     +row(tr("Markdown 编辑", "Markdown editing"),
         tr("记下会议要点，列出待办事项", "Turn meeting notes into a checklist"),
-        tr("记下会议要点后，输入斜杠 / 并选择「任务列表块」，列出谁负责什么、何时完成。用 Markdown 写作时，思源会实时显示排版效果。", "Record a decision, then type / to add a checklist of next steps. Markdown formatting appears as you type."), true)
+        tr("在会议记录里输入 /，选择「任务列表块」，写清楚每项任务由谁负责、何时完成。用 Markdown 写作时，思源会实时显示排版效果。", "Type / in your meeting notes and choose “Task list block”. Add a name and a deadline to each task. SiYuan shows Markdown formatting as you type."), true)
         +shot("1-2", 449, 622, tr("斜杠菜单中的列表、引述和代码块", "The slash menu offers lists, quotes and code blocks"))
     +row(tr("聚焦", "Focus"),
-        tr("专心写好眼前这一节", "Work on one section at a time"),
-        tr("在共读计划里聚焦「共读前的准备」，只看这一节的待办清单。核对完，退出聚焦就能回到完整计划。", "Focus on “Before the session” to see just the checklist. When you’ve reviewed the remaining tasks, choose Exit focus to return to the full plan."),
+        tr("一次只看一节", "Focus on one section at a time"),
+        tr("在共读计划里聚焦「共读前的准备」，就能单独查看这一节的待办清单。核对完，点击「退出聚焦」回到完整计划。", "In the reading plan, focus on “Before the session” to see just the checklist. When you’re done, click “Exit focus” to return to the full plan."),
         false)
         +shot("1-3", 902, 450, tr("共读计划中聚焦的四项待办，右上方可退出聚焦", "Four tasks in the reading plan, with Exit focus at the top right"))
     #feature4
         +row(tr("列表大纲", "Outlines"),
-            tr("先列出读书会要聊的问题", "Plan a book club discussion"),
-            tr("按章节整理线索，列出想问大家的问题。讨论结束后，再记下下次读书会的准备事项。", "Group clues and questions under each chapter. After the discussion, add a checklist for the next meeting."), true)
+            tr("先列出读书会要聊的问题", "Outline questions for your book club"),
+            tr("按章节整理线索，列出想问大家的问题。讨论结束后，再列一份下次共读的准备清单。", "Group clues and questions under each chapter. After the discussion, add a checklist for the next meeting."), true)
             +shot("4-1", 1260, 986, tr("读书会提纲按章节列出线索和问题，下方是下次见面的准备清单", "Book club outline with clues and questions by chapter and a checklist for the next meeting"))
     - const wordCount = tr("1,046,624", "619,919")
     +row(tr("按需加载", "On-demand loading"),
-        tr("阅读百万字长文", "Read a long manuscript"),
+        tr("阅读百万字长文", "Over 600,000 words in one document"),
         tr(`阅读长文时，思源只加载当前需要的部分。这份测试文档共 ${wordCount} 字，由《战争与和平》的节选重复拼接而成。`, `SiYuan loads long documents in sections as you read. This ${wordCount}-word test document repeats an excerpt from War and Peace.`), false)
         +shot("1-4", 1480, 946, tr(`《战争与和平》测试文档及字数统计，共 ${wordCount} 字`, `War and Peace test document and its word count of ${wordCount}`))
             //- 按原图排版统计区，点击后仍显示对应平台的完整截图。
@@ -116,7 +114,7 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
                 span= tr("块", "Blocks")
                 span= tr("2,461", "11,722")
 
-    +guide("markdown", "用 Markdown 写作、列提纲和插入代码", "Write with Markdown, outlines and code blocks")
+    +guide("markdown", "用 Markdown 写作、列提纲和插入代码", "Write in Markdown, outline ideas and add code blocks")
 
 +forestChapter(1)
 #feature3.feature.wrapper
@@ -125,19 +123,19 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
         h2.feature__title= tr("一段原文，多处引用", "Write once, reference anywhere")
     .feature__links
         +connection(1,
-            tr("在计划里引用会议记录", "Link to the exact decision"),
-            tr("在思源里，每个段落都是一个内容块。在共读计划中输入两个左括号 ((，再搜「周六共读」，就能引用会议记录里的原话。", "Each paragraph is a block. In your reading plan, type (( and “Read Chapters” to find the decision in the book club minutes. Select it to link straight to that paragraph."),
+            tr("在共读计划里引用会议决定", "Link to a decision in the minutes"),
+            tr("在思源里，每个段落都是一个内容块。在共读计划里输入两个英文左括号 ((，再搜「周六共读」。选中会议记录里的那条决定，就能引用原话。", "Each paragraph in SiYuan is a block. In your reading plan, type (( followed by “Read Chapters”. Select the decision in the book club minutes to link to that exact paragraph."),
             tr("在本周共读计划中输入“周六共读”，选中共读会议记录中的原话", "Searching for “Read Chapters” in Reading plan finds a passage from Book club minutes"))
         +connection(2,
-            tr("哪些笔记引用了这段话？", "See where it’s been used"),
-            tr("「反向链接」会列出引用这段话的笔记。如果「本周备忘」只提到了会议记录的标题，没加链接，也可以在「提及」里找到它。", "Open Backlinks in the meeting notes to find the reading plan that links to them. The weekly reminders mention the title without a link, so they appear under Mentions."),
-            tr("反向链接中显示共读计划的原句，“提及”中高亮本周备忘里的会议名称", "The Backlinks panel shows Reading plan. Mentions highlights “book club minutes” in Weekly reminders."))
+            tr("哪些笔记引用了这段话？", "Which notes link to this passage?"),
+            tr("打开会议记录的「反向链接」，就能看到引用这段话的共读计划。「本周备忘」提到了会议记录的标题，却没加链接。你可以在「提及」里找到它。", "Open Backlinks in the book club minutes to find the reading plan that links to this passage. The note “Weekly reminders” mentions the title without linking to it, so it appears under Mentions."),
+            tr("反向链接中显示共读计划的原句，“提及”中高亮本周备忘里的会议名称", "“Reading plan” appears under Backlinks. Under Mentions, “book club minutes” is highlighted in “Weekly reminders”."))
         +connection(3,
-            tr("顺着连线找下一篇笔记", "Follow a connection"),
-            tr("不同颜色的节点代表不同类型的内容块。拖动节点，看看它和哪些笔记相连。打开「讨论提纲」，就能找到准备朗读的摘录。", "Colors in the global graph distinguish block types. Drag a node to see what’s connected. Open Discussion outline and follow the link to a passage to read aloud."),
+            tr("顺着连线找下一篇笔记", "Follow a link to the next note"),
+            tr("不同颜色的节点代表不同类型的内容块。拖动节点，看看它和哪些笔记相连。打开「讨论提纲」，沿着链接就能找到准备朗读的摘录。", "In the global graph, each color represents a type of block. Drag a node to see which notes it connects to. Open “Discussion outline” and follow the link to the passage for the group reading."),
             tr("全局关系图中不同颜色的节点分别表示共读文档、标题、段落、列表和表格", "Global graph with colored nodes for documents, headings, paragraphs, lists and tables"))
 
-    +guide("bidirectional-links", "试着引用笔记中的一段话", "Link your first paragraph")
+    +guide("bidirectional-links", "试着引用笔记中的一段话", "Try linking to a paragraph in another note")
 
 +forestChapter(2)
 #search.feature.wrapper
@@ -149,8 +147,8 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
                     | 笔记再多，
                     span 也能找回那一句
                 else
-                    | Find a passage with just a few words
-            p.feature__desc= tr("搜索「周六共读」，三篇笔记里的相关段落就会一起显示。选中会议记录，看看大家为什么只读两章。", "Search for “Read Chapters” to find the matching paragraphs in three notes. Preview the meeting notes to see why the group chose just two chapters.")
+                    | Find that one sentence across all your notes
+            p.feature__desc= tr("搜索「周六共读」，三篇笔记里的相关段落就会一起显示。选中「共读会议记录」，看看大家为什么只读两章。", "Search for “Read Chapters” to find the matching paragraphs in three notes. Preview “Book club minutes” to see why the group chose just two chapters.")
     .feature__hr
     .feature__imgs.animate.animate__scale
         +shot("1-1", 1560, 980, tr("搜索“周六共读”，下方预览会议决定和只读两章的理由", "Results for “Read Chapters” with a preview of the decision and its context in Book club minutes"))
@@ -159,17 +157,17 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
 +forestChapter(3)
 #feature2.feature.feature--2.wrapper
     include reading.pug
-    +guide("pdf", "在笔记中引用 PDF 标注", "Trace a PDF annotation to its source")
+    +guide("pdf", "在笔记中引用 PDF 标注", "Link to a PDF highlight from your notes")
     +row(tr("闪卡 · 间隔重复", "Flashcards · Spaced repetition"),
-        tr("把笔记变成闪卡", "Turn a passage into a flashcard"),
-        tr("把读书笔记里的问题做成闪卡。还记得船员为什么怀疑那不是礁石吗？先回忆，再看答案，给自己打分。思源会根据评分安排下次复习。", "Turn a question from your reading notes into a flashcard. Why did the crew rule out a reef? Try to recall the answer, then reveal it and rate how well you remembered. SiYuan schedules your next review."), true)
-        +shot("2-4", 1088, 784, tr("《海底两万里》第一章闪卡：为什么船员怀疑那不是礁石？下方可选择重来、困难、良好或简单", "Chapter 1 flashcard from Twenty Thousand Leagues with the answer and four review ratings"))
+        tr("把读书笔记变成闪卡", "Turn reading notes into flashcards"),
+        tr("为什么船员怀疑那不是礁石？把这个问题做成闪卡，先凭记忆回答，再看答案，给自己打分。思源会根据评分安排下次复习。", "Why did the crew rule out a reef? Turn that question into a flashcard. Answer from memory, then reveal the answer and rate how well you remembered it. SiYuan uses your rating to schedule your next review."), true)
+        +shot("2-4", 1088, 784, tr("《海底两万里》第一章闪卡：为什么船员怀疑那不是礁石？下方可选择重来、困难、良好或简单", "Chapter 1 flashcard from Twenty Thousand Leagues Under the Sea asks why the crew ruled out a reef. Review options are Again, Hard, Good and Easy."))
     +guide("flashcards", "用闪卡安排复习", "Schedule a review with flashcards")
     +row(tr("数据库 · 关联与汇总", "Databases · Relations and rollups"),
-        tr("从整理书架到分配任务", "Organize a library or track a project"),
-        tr("用卡片浏览书架，在表格里统计每位作者的作品数。管理项目时，把任务关联到负责人，就能看出每个人有多少项任务。", "Browse books as cards and count titles by author in a table. For a project, link tasks to team members to count assignments in the same way."), false)
+        tr("从整理书架到管理任务", "Organize books and track tasks"),
+        tr("用卡片浏览书架，在表格里关联书籍和作者，就能统计每位作者的作品数。管理项目时，把任务关联到负责人，就能看到每个人负责几项任务。", "Browse your books as cards. In a table, link books to authors to see how many titles each has written. For a project, link tasks to team members to count assignments per person."), false)
         +shot("2-5", 942, 798, tr("作者表中刘慈欣的作品数为 2，下方书架展示对应书籍", "The authors table lists two books by Liu Cixin. Both appear on the bookshelf below."))
-    +guide("database", "关联书籍和作者，统计作品数", "Connect your first two tables")
+    +guide("database", "关联书籍和作者，统计作品数", "Count books by author with relations and rollups")
 
 #ai.feature.wrapper
     include summary.pug
@@ -177,25 +175,25 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
     .fn__flex
         .feature__info
             .feature__label= tr("智能体", "AI agents")
-            h2.feature__title= tr("哪些事定了，哪些还要确认？", "What’s decided and what still needs a follow-up?")
-            p.feature__desc= tr("让智能体对照会议记录和共读计划，列出已决定和待确认的事项，并标明出处。周六读哪几章已经定了，场地还要等图书馆确认。", "Ask an agent to review the plan and meeting notes, list decisions and open questions, and cite its sources. The group chose two chapters, but the library hasn’t confirmed the room yet.")
-            button.feature__action(type="button" data-agent-demo)= tr("查看智能体对话", "View the agent conversation")
-            p.feature__note= tr("这是预设对话。使用 AI 前需要先配置模型。如果接入外部服务，服务商会收到提示词和相关笔记内容，也可能收取费用。", "This is a sample conversation. To use AI, first set up a model. If you use an external provider, it receives your prompt and relevant notes and may charge for usage.")
+            h2.feature__title= tr("哪些事定了，哪些还要确认？", "What’s settled and what’s still open?")
+            p.feature__desc= tr("让智能体对照会议记录和共读计划，按「已完成」「已决定」「待确认」整理进展，逐条标明出处。大家已决定周六读前两章，讨论室还要等图书馆确认。", "Ask an agent to list completed tasks, decisions and open questions from the book club minutes and reading plan, with a source for each item. The group agreed to read the first two chapters on Saturday. The library hasn’t confirmed the room yet.")
+            button.feature__action(type="button" data-agent-demo)= tr("查看智能体对话示例", "View the sample conversation")
+            p.feature__note= tr("示例对话不会调用模型。使用 AI 前，请先配置模型。如果接入外部服务，服务商会收到你的提示词和相关笔记内容，也可能按用量收费。", "This example doesn’t use a live model. To use AI, set up a model first. External providers receive your prompts and relevant note content and may charge for usage.")
 
-    +guide("ai", "如何配置 AI？哪些内容会发给服务商？", "Understand model setup and privacy")
+    +guide("ai", "如何配置 AI？哪些内容会发给服务商？", "How do I set up AI, and what does the provider receive?")
 
 +forestChapter(4)
 #feature5.feature.feature--privacy.wrapper
     .feature__heading
-        .feature__label= tr("数据与同步", "Storage and sync")
-        h2.feature__title= tr("换台设备，怎么接着写？", "Where are my notes, and how do I switch devices?")
+        .feature__label= tr("数据与同步", "Data & sync")
+        h2.feature__title= tr("换台设备，怎么接着写？", "How do I keep writing on another device?")
     +row(tr("本地优先", "Local first"),
         tr("离线也能写笔记、搜内容", "Write and search offline"),
-        tr("无需注册，文档和附件都保存在你选择的本地文件夹里。敏感内容可以放在加密笔记本中，但加密笔记本不支持闪卡等部分功能。", "Write and search on your device for free without an account. Your workspace holds your documents and attachments. For sensitive notes, use an encrypted notebook. Some features, including flashcards, are unavailable there."), true)
+        tr("无需注册。思源把文档和附件保存在你选择的本地文件夹里。敏感内容可以放进加密笔记本。加密笔记本不支持闪卡等部分功能。", "You don’t need an account. SiYuan saves documents and attachments in a local folder you choose. For sensitive notes, you can use an encrypted notebook. Some features, including flashcards, are unavailable in encrypted notebooks."), true)
         +illustration("2-1", 1011, 727, tr("笔记和附件保存在本地设备上", "Notes and attachments stored on a local device"))
     +row(tr("端到端加密同步", "End-to-end encrypted sync"),
-        tr("电脑上写，手机上接着看", "Start on your computer, read on your phone"),
-        tr("同步时，思源在本机加密笔记，上传后由另一台设备下载并解密。你可以订阅思源云，也可以一次付费开通接口，连接自己的 S3 或 WebDAV 存储。", "SiYuan encrypts notes on one device before uploading them. The other device downloads and decrypts them. Choose SiYuan Cloud or pay once to connect your own S3 or WebDAV storage."), false)
+        tr("电脑上写，手机上接着看", "Write on your computer, read on your phone"),
+        tr("思源在本机加密笔记后再上传，另一台设备下载后在本地解密。你可以订阅思源云，也可以一次付费，接入自己的 S3 或 WebDAV 存储。", "SiYuan encrypts notes on one device before uploading them. The other device downloads and decrypts them. Choose SiYuan Cloud or pay once to connect your own S3 or WebDAV storage."), false)
         +illustration("2-2", 840, 600, tr("笔记在发送设备上加密，在接收设备上解密", "Notes are encrypted on the sending device and decrypted on the receiving device"))
     +row(tr("同步与备份", "Sync and backup"),
         tr("有了同步，还需要备份吗？", "Do I need backups if I sync?"),
@@ -205,24 +203,24 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
     .feature__hr
     .fn__flex
         .feature__info
-            h2.feature__title= tr("旧笔记怎么导入？以后能导出吗？", "Can I import my notes and take them with me later?")
-            p.feature__desc= tr("先导入几篇 Markdown 笔记，检查图片和链接能否打开。思源用 .sy 文件保存文档。需要时，可以导出 Markdown 文件和附件，或导出 PDF、Word 和 HTML 文档。", "Try importing a few Markdown files. SiYuan stores documents as .sy files and can export Markdown with attachments, PDF, Word or HTML.")
-            +guide("migration", "查看 Markdown 迁移清单", "Use the Markdown migration checklist")
+            h2.feature__title= tr("旧笔记怎么导入？以后能导出吗？", "How do I import my notes? Can I export them later?")
+            p.feature__desc= tr("在桌面端新建一个笔记本，先导入几篇 Markdown 笔记，检查图片和链接能否打开。思源用 .sy 文件保存文档。你可以导出 Markdown 文件和附件，也可以导出 PDF、Word 或 HTML 文档。", "In the desktop app, create a notebook and import a few Markdown files. Check that images load and links work. SiYuan saves documents as .sy files. You can export them as Markdown with attachments, or as PDF, Word or HTML files.")
+            +guide("migration", "查看 Markdown 迁移步骤", "See how to migrate Markdown notes")
             details.feature__detail
-                summary= tr("如何用插件和 API 扩展思源？", "Can I connect my own tools?")
-                p= tr("到集市里挑选插件和模板，或用 SQL 查询内容块。想让自己的工具读写笔记，可以调用思源的内核 API。", "Browse the marketplace for plugins and templates. You can also query blocks with SQL and connect your tools to SiYuan through the kernel API.")
+                summary= tr("如何用插件和 API 扩展思源？", "How do I extend SiYuan with plugins and APIs?")
+                p= tr("到集市里挑选插件和模板，或用 SQL 查询内容块。想让自己的工具读写笔记，可以调用思源的内核 API。", "Browse the Bazaar for plugins and templates, or query blocks with SQL. Your own tools can use SiYuan’s kernel API to read and write notes.")
                 a(target="_blank" rel="noopener" href=tr("https://github.com/siyuan-note/siyuan/blob/master/docs/API.zh-CN.md", "https://github.com/siyuan-note/siyuan/blob/master/docs/API.md"))= tr("查阅 API 文档", "Read the API documentation")
             details.feature__detail
-                summary= tr("临时用电脑访问手机上的笔记", "Access your phone’s notes from a computer")
-                p= tr("让电脑和手机连上同一个可信的局域网。在手机端开启「网络伺服」，设置访问授权码，再用电脑浏览器打开手机上显示的地址。", "On a trusted local network, enable network serving in the mobile app, set an access code and open the address shown on your phone in a desktop browser.")
+                summary= tr("如何在电脑上查看手机里的笔记？", "How do I access my phone’s notes from a computer?")
+                p= tr("让电脑和手机连上同一个可信的局域网。在手机端开启「网络伺服」，设置访问授权码，再用电脑浏览器打开手机上显示的地址。", "Connect both devices to the same trusted local network. Enable network serving in the mobile app and set an access code. In your computer’s browser, open the address shown on your phone.")
                 +illustration("5-2", 840, 600, tr("电脑浏览器通过局域网访问手机上的思源", "A computer connects to the mobile app on a local network"))
             details.feature__detail
-                summary= tr("在自己的服务器上部署思源", "Host SiYuan on your own server")
+                summary= tr("如何在自己的服务器上部署思源？", "How do I host SiYuan on my own server?")
                 p= tr("用 Docker 部署思源，把工作空间挂载到持久存储，再通过浏览器访问笔记。部署前请先设置访问权限，安排好备份。", "Run SiYuan in Docker, mount the workspace on persistent storage and access it in a browser. Plan access controls and backups before deploying.")
                 a(href="features/self-hosting.html")= tr("查看 Docker 部署说明", "See Docker instructions")
                 +illustration("5-3", 916, 762, tr("自托管思源的服务器与浏览器", "A self-hosted SiYuan server and browser clients"))
             .feature__actions
-                a.feature__action(href="download.html")= tr("免费下载思源", "Download for free")
+                a.feature__action(href="download.html")= tr("免费下载思源", "Free download")
                 a(href="pricing.html")= tr("比较同步方案", "Compare sync options")
                 a(href="privacy.html")= tr("隐私政策", "Privacy policy")
 

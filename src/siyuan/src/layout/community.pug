@@ -18,7 +18,7 @@
                    : ["youtube", "x", "bilibili", "xiaohongshu", "douyin", "zhihu", "toutiao", "weibo", "channels"];
 main(class="page wrapper community")
     h1(class="page__title")= zh ? "社区" : "Community"
-    p.page__intro= zh ? "无论是提问、分享经验，还是贡献代码，你都能帮助我们把思源做得更好" : "Every question and every contribution can shape SiYuan"
+    p.page__intro= zh ? "提问、分享经验、贡献代码，都能帮我们把思源做得更好" : "Help improve SiYuan by asking questions, sharing tips or contributing code"
     div(class="community__resources")
         a(class="community__resource community__link" href=zh ? "https://ld246.com/tag/siyuan" : "https://liuyun.io" target="_blank" rel="noopener")
             img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="" width="48" height="48")
@@ -35,7 +35,7 @@ main(class="page wrapper community")
                     a(class="download__link" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="nofollow noopener")= zh ? "查看路线图" : "View roadmap"
     section.community__bazaar#bazaar(aria-labelledby="bazaar-title")
         h2#bazaar-title= zh ? "社区集市" : "Community bazaar"
-        p= zh ? "下面是五位社区作者的作品。在思源桌面端打开「设置 → 集市」，就能浏览和安装更多作品。" : "These five projects come from the SiYuan community. Open Settings → Bazaar in the desktop app to browse and install more."
+        p= zh ? "这里展示了五位社区作者的作品。在思源桌面端打开「设置 → 集市」，可以浏览和安装更多插件、主题、模板、图标和挂件。" : "Explore five projects from the SiYuan community. Open Settings → Bazaar in the desktop app to find and install more plugins, themes, templates, icons and widgets."
         -
             const entries = [
                 ["插件", "Plugin", "日历面板", "Calendar Panel", "svchord/siyuan-arco-calendar"],
@@ -52,7 +52,7 @@ main(class="page wrapper community")
                         strong= zh ? entry[2] : entry[3]
                         small= "@" + entry[4].split("/")[0]
         .bazaar__links
-            a(href="manifesto.html")= zh ? "思源宣言" : "Our manifesto"
+            a(href="manifesto.html")= zh ? "思源宣言" : "The SiYuan Manifesto"
             a(href=zh ? "https://github.com/siyuan-note/bazaar/blob/main/README.zh-CN.md" : "https://github.com/siyuan-note/bazaar" target="_blank" rel="noopener")= zh ? "提交你的作品" : "Submit your work"
     section(class="community__profiles" aria-label=zh ? "社交媒体" : "Social media")
         each id in order
