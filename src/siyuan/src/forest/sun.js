@@ -125,7 +125,7 @@ export function daylight(scene, renderer, uniforms) {
     });
     let last = Infinity,
         stamp = -1;
-    return (z, force, shrubs, economical) => {
+    function shadows(z, force, shrubs, economical) {
         const near = Math.abs(last - z) < (economical ? 1.25 : 0.86);
         if (!force && near && uniforms.clock.value - stamp < (economical ? 0.18 : 0.092)) return false;
         stamp = uniforms.clock.value;
@@ -150,7 +150,8 @@ export function daylight(scene, renderer, uniforms) {
         renderer.setRenderTarget(null);
         scene.overrideMaterial = null;
         return true;
-    };
+    }
+    return {shadows, silhouette};
 }
 
 // 保持相机曝光一致。直射光、透射光和空气散射共用同一个方向。

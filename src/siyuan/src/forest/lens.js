@@ -189,6 +189,7 @@ export function lens(renderer, uniforms, camera, depth) {
             depthWrite: false,
         });
         scene.add(new Mesh(quad, material));
+        renderer.compile(scene, screen);
         return scene;
     }
     const diffuse = pass(diffusion),

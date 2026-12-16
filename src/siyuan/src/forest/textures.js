@@ -1,5 +1,5 @@
 import {Texture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping} from "three";
-import {random} from "./math.js";
+import {random, yieldToPage} from "./math.js";
 
 // 在本地生成可平铺的多尺度噪声。四个通道分别用于斑驳的阴影、细纹、波纹和颗粒。
 export function grainTexture() {
@@ -56,7 +56,7 @@ async function scan(source) {
     return map;
 }
 
-export async function textures(uniforms) {
+export async function textures(uniforms, renderer, signal) {
     const maps = {
         fungi: import(/* webpackChunkName: "forest-world" */ "./maps/fungi.webp"),
         hare: import(/* webpackChunkName: "forest-life" */ "./maps/hare.webp"),
@@ -86,4 +86,11 @@ export async function textures(uniforms) {
     uniforms.flora.value.premultiplyAlpha = true;
     uniforms.leaves.value.anisotropy = 1;
     uniforms.leaves.value.premultiplyAlpha = true;
+
+    // 在地形生成期间逐张上传，避免首次绘制一次性上传全部纹理。
+    for (const id of ["grain", ...Object.keys(maps)]) {
+        await yieldToPage();
+        if (signal.aborted) return;
+        renderer.initTexture(uniforms[id].value);
+    }
 }

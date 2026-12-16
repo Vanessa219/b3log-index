@@ -88,11 +88,14 @@ async function run(renderer, signal, stop) {
         reflections: {value: reflection.texture},
     };
     // 优先请求构建场景需要的模块。地形生成和纹理解码并行，全部就绪后再展示画布。
-    const [world] = await Promise.all([buildWorld(scene, renderer, camera, uniforms), textures(uniforms)]);
+    const [world] = await Promise.all([
+        buildWorld(scene, renderer, camera, uniforms),
+        textures(uniforms, renderer, signal),
+    ]);
     if (signal.aborted) return;
     const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs} = world;
     const budget = frameBudget();
-    let probing = true, measureNextFrame = false, active = true;
+    let probing = true, active = true;
     let anchors = [],
         entry = 0,
         clock = 0,
@@ -171,7 +174,6 @@ async function run(renderer, signal, stop) {
     }
     function resetTiming() {
         budget.reset();
-        measureNextFrame = false;
         lastTime = 0;
         request();
     }
@@ -216,10 +218,12 @@ async function run(renderer, signal, stop) {
         }
     }
     function render(now) {
-        // 在静态背景后试绘真实场景，采样结束后再显示画布。
-        if (measureNextFrame) {
-            const result = budget.sample(now - lastTime);
-            measureNextFrame = false;
+        if (active && lastTime) {
+            const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
+            const moving = swinging || turning || Math.abs(path - goal) > 0.00014;
+            // 试绘不限帧，移动时约 60 帧，停留时约 30 帧。
+            const result = budget.sample(now - lastTime, probing ? 0 : moving ? 14.5 : 29);
+            if (result === "skip") return request();
             if (result === "suggest") hint.hidden = false;
             if (probing && result) {
                 probing = false;
@@ -230,13 +234,6 @@ async function run(renderer, signal, stop) {
             }
         }
         const dt = lastTime ? Math.min(0.12, (now - lastTime) / 1000) : 0;
-        const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
-        const moving = active && (swinging || turning || Math.abs(path - goal) > 0.00014);
-        if (!probing && active && lastTime && dt < (moving ? 0.0145 : 0.029)) {
-            request();
-            return;
-        }
-        measureNextFrame = active;
         lastTime = now;
         if (active) {
             clock += dt;
@@ -357,16 +354,17 @@ async function run(renderer, signal, stop) {
 
 async function buildWorld(scene, renderer, camera, uniforms) {
     const mat = materials(uniforms);
-    const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}] = await Promise.all([
+    const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}, {compileForest}] = await Promise.all([
         import(/* webpackChunkName: "forest-life" */ "./life.js"),
         import(/* webpackChunkName: "forest-world" */ "./trail.js"),
         import(/* webpackChunkName: "forest-world" */ "./terrain.js"),
         import(/* webpackChunkName: "forest-range" */ "./range.js"),
         import(/* webpackChunkName: "forest-botany" */ "./botany.js"),
         import(/* webpackChunkName: "forest-woodland" */ "./stars.js"),
+        import(/* webpackChunkName: "forest-world" */ "./precompile.js"),
     ]);
     await yieldToPage();
-    const shadows = daylight(scene, renderer, uniforms);
+    const {shadows, silhouette} = daylight(scene, renderer, uniforms);
     const {water, sky} = lake(scene, uniforms, waterSurface());
     const stars = starField(sky, uniforms);
     const {trees, finish, lilyPads} = botany(scene, mat);
@@ -376,8 +374,7 @@ async function buildWorld(scene, renderer, camera, uniforms) {
     await yieldToPage();
     const life = await wildlife(scene, mat, uniforms, lilyPads);
     await yieldToPage();
-    // 生成地形的同时预编译全部材质。溪水和倒影第一次进入视野时不再临时编译。
-    const programs = renderer.compileAsync(scene, camera);
+    const programs = compileForest(renderer, scene, camera, mat, silhouette);
     const pathside = await trail(scene, mat, trees);
     const land = await terrain(scene, mat, trees);
     const shrubs = finish();

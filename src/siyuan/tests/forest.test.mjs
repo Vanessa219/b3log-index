@@ -23,6 +23,7 @@ const hooks = registerHooks({
 const {grove} = await import("../src/forest/grove.js");
 const {Surface} = await import("../src/forest/geometry.js");
 const {frameBudget} = await import("../src/forest/performance.js");
+const {compileForest} = await import("../src/forest/precompile.js");
 const {materials} = await import("../src/forest/materials.js");
 const {lakeBirds} = await import("../src/forest/gulls.js");
 const {mountains} = await import("../src/forest/range.js");
@@ -61,6 +62,65 @@ test("the stream and lake meet the banks without gaps and follow the shallows", 
         }
         ray.ray.origin.set(x, 1, -43);
         assert.equal(ray.intersectObject(water).length, 0);
+    }
+});
+
+test("precompilation covers tinted trees, shadows and depth without adding meshes to the scene", async () => {
+    const scene = new Group();
+    const depth = new MeshBasicMaterial(), shadow = new MeshBasicMaterial();
+    const passes = new Map();
+    const renderer = {
+        async compileAsync(group, camera, target = group) {
+            assert.equal(target, scene);
+            group.traverse(mesh => {
+                if (!mesh.isMesh) return;
+                if (!passes.has(mesh.material)) passes.set(mesh.material, new Set());
+                passes.get(mesh.material).add(mesh.instanceColor ? "tinted" : mesh.isInstancedMesh ? "instanced" : "plain");
+            });
+        },
+    };
+    await compileForest(renderer, scene, null, {...mat, depth}, shadow);
+    assert.equal(scene.children.length, 0);
+    for (const material of [mat.solid, mat.foliage, shadow]) assert.ok(passes.get(material).has("tinted"));
+    for (const material of [depth, shadow]) {
+        assert.ok(passes.get(material).has("plain"));
+        assert.ok(passes.get(material).has("instanced"));
+    }
+});
+
+test("intentional frame caps preserve full resolution on smooth displays", () => {
+    for (const hz of [60, 75, 90, 120, 144]) {
+        const budget = frameBudget();
+        for (const limit of [29, 14.5, 29]) {
+            let ms = 0;
+            for (let i = 0; i < 2 * hz; i++) {
+                ms += 1000 / hz;
+                const result = budget.sample(ms, limit);
+                assert.equal(result === "skip", ms < limit);
+                if (result !== "skip") ms = 0;
+                assert.equal(budget.scale, 1);
+            }
+        }
+    }
+});
+
+test("an early refresh cannot hide slow draws or promote a busy GPU", () => {
+    for (const limit of [14.5, 29]) {
+        const budget = frameBudget();
+        let suggestions = 0;
+        for (let i = 0; i < 48; i++) {
+            assert.equal(budget.sample(8, limit), "skip");
+            if (budget.sample(67, limit) === "suggest") suggestions++;
+        }
+        assert.ok(budget.economical);
+        assert.equal(suggestions, 1);
+        // 恢复后，主动跳过的三次刷新仍然只算一帧。
+        for (let t = 0; t < 2500; t += 32) {
+            for (const ms of [8, 16, 24]) assert.equal(budget.sample(ms, 29), "skip");
+            budget.sample(32, 29);
+            if (t < 1900) assert.ok(budget.economical);
+        }
+        assert.equal(budget.scale, 0.84);
     }
 });
 
