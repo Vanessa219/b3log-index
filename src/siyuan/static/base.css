@@ -2328,14 +2328,14 @@ html:has(.shot-preview[open]) {
 
 .page--pricing {
     --plan-green: #176b59;
-    --plan-tint: #f0faf6;
+    --plan-border: #83a99d;
     --plan-paper: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
     .page--pricing {
         --plan-green: #76d5b3;
-        --plan-tint: #1b302b;
+        --plan-border: #527a70;
         --plan-paper: #161c20;
     }
 }
@@ -2354,14 +2354,7 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__card--subscription {
-    background: var(--plan-tint);
-    box-shadow: inset 0 0 0 1px var(--plan-green), var(--shadow);
-}
-
-.pricing__card--subscription .pricing__card-title,
-.pricing__note,
-.pricing__note .link {
-    color: var(--plan-green);
+    box-shadow: inset 0 0 0 1px var(--plan-border), var(--shadow);
 }
 
 .pricing__note,
@@ -2409,6 +2402,7 @@ html:has(.shot-preview[open]) {
     letter-spacing: -.025em;
 }
 
+.pricing__note,
 .pricing__period,
 .pricing__original {
     font-size: 14px;
@@ -2420,7 +2414,6 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__note {
-    font-size: 14px;
     margin: 8px 0 16px;
     line-height: 24px;
 }
@@ -2461,7 +2454,7 @@ html:has(.shot-preview[open]) {
     content: "✓";
     position: absolute;
     left: 0;
-    color: var(--plan-green);
+    color: var(--muted);
     font-weight: 600;
 }
 
