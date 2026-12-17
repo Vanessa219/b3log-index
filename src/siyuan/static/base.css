@@ -2326,8 +2326,44 @@ html:has(.shot-preview[open]) {
     padding: 6px 40px;
 }
 
-.pricing__card-title,
-.pricing__card-title h3,
+.page--pricing {
+    --plan-green: #176b59;
+    --plan-tint: #f0faf6;
+    --plan-paper: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+    .page--pricing {
+        --plan-green: #76d5b3;
+        --plan-tint: #1b302b;
+        --plan-paper: #161c20;
+    }
+}
+
+.page--pricing .page__title {
+    font-size: clamp(28px, 3.5vw, 42px);
+}
+
+.page--pricing .page__intro {
+    margin: 12px auto 36px;
+}
+
+.pricing__card {
+    border-radius: 16px;
+    background: var(--plan-paper);
+}
+
+.pricing__card--subscription {
+    background: var(--plan-tint);
+    box-shadow: inset 0 0 0 1px var(--plan-green), var(--shadow);
+}
+
+.pricing__card--subscription .pricing__card-title,
+.pricing__note,
+.pricing__note .link {
+    color: var(--plan-green);
+}
+
 .pricing__note,
 .pricing__price {
     display: flex;
@@ -2348,46 +2384,17 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__card-title {
-    justify-content: space-between;
-    min-height: 34px;
-}
-
-.pricing__card-title h3 {
     font-size: clamp(20px, 2vw, 25px);
     letter-spacing: -.025em;
     line-height: 1.35;
     margin: 0;
 }
 
-.pricing__plan-icon {
-    width: 24px;
-    height: 24px;
-    color: #65b84d;
-}
-
-.pricing__card--subscription .pricing__plan-icon {
-    color: #f5b84f;
-}
-
-.pricing__badge {
-    background: var(--selected);
-    color: var(--accent);
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 8px;
-    line-height: 18px;
-}
-
 .pricing__storage-summary {
-    margin-top: 18px;
-    padding: 10px;
-    text-align: center;
-    background: var(--sidebar);
-    border-radius: 6px;
+    margin: 10px 0 0;
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.6;
 }
 
 .pricing__price {
@@ -2403,8 +2410,7 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__period,
-.pricing__original,
-.pricing__note {
+.pricing__original {
     font-size: 14px;
     color: var(--muted);
 }
@@ -2414,14 +2420,19 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__note {
-    margin: 8px 0 20px;
+    font-size: 14px;
+    margin: 8px 0 16px;
     line-height: 24px;
 }
 
-.pricing__heart {
-    fill: #ea4aaa;
-    height: 15px;
-    width: 15px;
+.pricing__card--pro .pricing__button {
+    background: var(--text);
+    color: var(--plan-paper);
+}
+
+.pricing__card--subscription .pricing__button {
+    background: var(--plan-green);
+    color: var(--plan-paper);
 }
 
 .pricing__button {
@@ -2439,25 +2450,68 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__feature {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    margin-top: 14px;
+    position: relative;
+    padding-left: 22px;
+    margin-top: 10px;
     font-size: 15px;
     line-height: 1.5;
 }
 
-.pricing__feature img {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
+.pricing__feature::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: var(--plan-green);
+    font-weight: 600;
 }
 
-.pricing__feature-note {
-    color: var(--muted);
-    display: block;
-    font-size: 13px;
-    margin-top: 4px;
+.pricing__trial {
+    text-align: center;
+    margin: 22px auto 0;
+    color: white;
+    text-shadow: 0 1px 6px #101e1d, 0 2px 14px #101e1d;
+}
+
+.page--pricing .faq {
+    background: var(--plan-paper);
+    margin-top: 32px;
+}
+
+.page--pricing .faq__title {
+    text-align: left;
+    font-size: 24px;
+}
+
+.faq details.item {
+    padding-block: 0;
+}
+
+.faq summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 0;
+    color: var(--text);
+    font-weight: 600;
+}
+
+.faq summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq summary::after {
+    content: "+";
+    color: var(--plan-green);
+}
+
+.faq details[open] summary::after {
+    content: "−";
+}
+
+.faq details p:last-child {
+    margin-bottom: 18px;
 }
 
 .faq {
@@ -2706,7 +2760,6 @@ html:has(.shot-preview[open]) {
 }
 
 @media (prefers-color-scheme: dark) {
-    .pricing__storage-summary,
     .document pre {
         background: var(--surface);
     }
@@ -2715,8 +2768,7 @@ html:has(.shot-preview[open]) {
     .resources__title img[src$="logo-ios.svg"],
     .resources__title img[src$="logo-harmonyos.svg"],
     .community img[src$="logo-github.svg"],
-    .community img[src$="logo-x.svg"],
-    .pricing__feature img {
+    .community img[src$="logo-x.svg"] {
         filter: brightness(0) invert(.9);
     }
 

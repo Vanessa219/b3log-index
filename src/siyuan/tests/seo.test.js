@@ -1120,3 +1120,27 @@ test("download pages highlight one matching package for each platform", async ()
         }
     }
 });
+
+test("pricing distinguishes storage options and preserves regional billing and checkout", () => {
+    for (const prefix of ["", "en/"]) {
+        const {html} = documents.get(siteRoot + prefix + "pricing.html");
+        const domain = prefix ? "https://liuyun.io" : "https://ld246.com";
+        const buttons = tags(html, "a").filter(a => a.class?.includes("pricing__button"));
+        assert.deepEqual(buttons.map(a => a.href), [
+            "download.html", domain + "/one-time-pay/siyuan", domain + "/subscribe/siyuan",
+        ]);
+        const cards = html.match(/<article\b[^>]*pricing__card[^>]*>[\s\S]*?<\/article>/g);
+        assert.equal(cards.length, 3);
+        assert.match(cards[1], /S3/);
+        assert.match(cards[1], /WebDAV/);
+        assert.match(cards[2], /8 GB/);
+        assert.match(cards[2], prefix ? /Lifetime/ : /每年/);
+        for (const feature of prefix ? ["Sync perception", "Attachment hosting", "Cloud Inbox"] : ["同步感知", "资源文件图床", "云端收集箱"]) {
+            assert.ok(cards[2].includes(feature));
+            assert.ok(!cards[1].includes(feature));
+        }
+        const questions = tags(html, "details");
+        assert.deepEqual(questions.map(q => "open" in q), questions.map((_, i) => i === 0));
+        assert.match(html, /<summary>[^<]*S3[^<]*WebDAV/);
+    }
+});

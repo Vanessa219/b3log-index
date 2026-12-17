@@ -4,148 +4,105 @@ block page
     - var pageKey = "pricing";
 
 block content
-    main(class="page wrapper")
-        h1(class="page__title") 定价
-        p.page__intro 本地永久免费。跨设备同步可以自备存储，也可以订阅思源云
-            br
-            | 想先试用？在桌面端选择「设置 → 账号 → 试用订阅」
-        div(class="pricing__wrap")
-            div(class="pricing__plans")
-                div(class="pricing__card pricing__card--free")
-                    div(class="pricing__card-title")
-                        h3 本地使用
-                    div(class="pricing__storage-summary") 无需注册，离线可用
-                    div(class="pricing__price")
-                        span(class="pricing__amount") ￥0
-                        span(class="pricing__period") 终身
-                    div(class="pricing__note")
-                        svg(class="pricing__heart" viewBox="0 0 32 32" aria-hidden="true")
-                            path(d="M16 30.685l-2.329-2.103q-3.981-3.606-5.784-5.333t-4.019-4.282-3.042-4.62-.826-4.244q0-3.681 2.516-6.235t6.272-2.554q4.357 0 7.211 3.38 2.854-3.38 7.211-3.38 3.756 0 6.272 2.554t2.516 6.235q0 2.93-1.953 6.084t-4.244 5.484-7.474 6.986z")
-                        a(href="sponsor.html" class="link") 赞助思源
-                    a(href="download.html" class="pricing__button pricing__button--outline") 免费下载
-                    ul(class="pricing__features")
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span Markdown 写作、搜索与双向链接
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 数据库、闪卡与 PDF 标注
-                div(class="pricing__card pricing__card--pro")
-                    div(class="pricing__card-title")
-                        h3
-                            | 自备存储
-                            svg(class="pricing__plan-icon" version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true")
-                                path(d="M2.288 12.643l23.487 12.853c0.286 0.153 0.477 0.45 0.477 0.791 0 0.082-0.011 0.161-0.032 0.237l0.001-0.006c-0.119 0.395-0.479 0.678-0.905 0.678-0.004 0-0.009 0-0.013 0h-19.439c-0.958 0-1.766-0.684-1.885-1.595l-1.691-12.956z")
-                                path(d="M29.676 12.643l-1.691 12.957c-0.119 0.911-0.927 1.594-1.884 1.594h-19.442c-0.004 0-0.009 0-0.013 0-0.425 0-0.785-0.281-0.903-0.668l-0.002-0.007c-0.019-0.070-0.031-0.15-0.031-0.232 0-0.341 0.191-0.638 0.472-0.788l0.005-0.002 23.487-12.853z")
-                                path(d="M15.413 8.369l10.394 15.921c0.378 0.579 0.407 1.317 0.076 1.924-0.328 0.591-0.948 0.985-1.66 0.985 0 0-0.001 0-0.001 0h-17.617c-0.694 0-1.331-0.378-1.661-0.985-0.144-0.26-0.229-0.569-0.229-0.899 0-0.382 0.114-0.736 0.31-1.033l-0.004 0.007 10.394-15.921z")
-                                path(d="M15.396 8.403l11.659 15.921c0.401 0.579 0.432 1.317 0.081 1.924-0.361 0.594-1.005 0.985-1.741 0.985-0.008 0-0.017 0-0.025 0h-9.344l-0.63-18.83z")
-                                path(d="M13.868 6.478c0 0.946 0.767 1.712 1.712 1.712s1.712-0.767 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0zM28.577 10.818c0 0.945 0.766 1.712 1.712 1.712s1.712-0.766 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0zM0 10.822c0 0.945 0.766 1.712 1.712 1.712s1.712-0.766 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0z")
-                        span(class="pricing__badge") 一次付费
-                    div(class="pricing__storage-summary pricing__storage-summary--self-hosted") 使用自己的 S3 或 WebDAV 存储
-                    div(class="pricing__price")
-                        span(class="pricing__amount") ￥80
-                        span(class="pricing__period") 终身
-                        del(class="pricing__original") ￥96
-                    div(class="pricing__note") 不含存储空间
-                    a(href="https://ld246.com/one-time-pay/siyuan" target="_blank" rel="noopener" class="pricing__button") 购买同步和备份接口
-                    ul(class="pricing__features")
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 包含全部免费功能
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span
-                                | 通过 S3 同步和备份
-                                small(class="pricing__feature-note") 需自行购买或搭建服务
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span
-                                | 通过 WebDAV 同步和备份
-                                small(class="pricing__feature-note")
-                                    | 需自行购买或搭建服务，
-                                    a(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener" class="link") 不支持坚果云
-                div(class="pricing__card pricing__card--subscription")
-                    div(class="pricing__card-title")
-                        h3
-                            | 思源云订阅
-                            svg(class="pricing__plan-icon" version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true")
-                                path(d="M2.288 12.643l23.487 12.853c0.286 0.153 0.477 0.45 0.477 0.791 0 0.082-0.011 0.161-0.032 0.237l0.001-0.006c-0.119 0.395-0.479 0.678-0.905 0.678-0.004 0-0.009 0-0.013 0h-19.439c-0.958 0-1.766-0.684-1.885-1.595l-1.691-12.956z")
-                                path(d="M29.676 12.643l-1.691 12.957c-0.119 0.911-0.927 1.594-1.884 1.594h-19.442c-0.004 0-0.009 0-0.013 0-0.425 0-0.785-0.281-0.903-0.668l-0.002-0.007c-0.019-0.070-0.031-0.15-0.031-0.232 0-0.341 0.191-0.638 0.472-0.788l0.005-0.002 23.487-12.853z")
-                                path(d="M15.413 8.369l10.394 15.921c0.378 0.579 0.407 1.317 0.076 1.924-0.328 0.591-0.948 0.985-1.66 0.985 0 0-0.001 0-0.001 0h-17.617c-0.694 0-1.331-0.378-1.661-0.985-0.144-0.26-0.229-0.569-0.229-0.899 0-0.382 0.114-0.736 0.31-1.033l-0.004 0.007 10.394-15.921z")
-                                path(d="M15.396 8.403l11.659 15.921c0.401 0.579 0.432 1.317 0.081 1.924-0.361 0.594-1.005 0.985-1.741 0.985-0.008 0-0.017 0-0.025 0h-9.344l-0.63-18.83z")
-                                path(d="M13.868 6.478c0 0.946 0.767 1.712 1.712 1.712s1.712-0.767 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0zM28.577 10.818c0 0.945 0.766 1.712 1.712 1.712s1.712-0.766 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0zM0 10.822c0 0.945 0.766 1.712 1.712 1.712s1.712-0.766 1.712-1.712v0c0-0.945-0.766-1.712-1.712-1.712s-1.712 0.766-1.712 1.712v0z")
-                        span(class="pricing__badge") 8 GB 云存储
-                    div(class="pricing__storage-summary pricing__storage-summary--official") 无需自行购买或搭建存储服务
-                    div(class="pricing__price")
-                        span(class="pricing__amount") ￥148
-                        span(class="pricing__period") 每年
-                        del(class="pricing__original") ￥192
-                    div(class="pricing__note")
-                        | 🔥
-                        a(href="https://ld246.com/subscribe/siyuan/batch" target="_blank" rel="noopener" class="link") 两人团首年 6.4 折
-                    a(href="https://ld246.com/subscribe/siyuan" target="_blank" rel="noopener" class="pricing__button") 订阅
-                    ul(class="pricing__features")
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 包含自备存储方案的全部功能
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 资源文件图床
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 微信定时提醒
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 云端收集箱
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 含 8 GB 官方云存储
-                        li(class="pricing__feature")
-                            img(src="https://b3log.org/siyuan/static/icon-check.svg" alt="")
-                            span 通过思源云同步和备份
-        div(class="faq")
-            div(class="faq__inner")
-                h2(class="faq__title") 常见问题
-                div(class="item")
-                    h3 使用 AI 要另外付费吗？
-                    p 同步和备份方案不包含第三方模型的费用。使用 AI 编辑或智能体前，请先配置模型。如果接入外部服务，服务商会收到你的提示词和相关笔记内容，费用按服务商的计费规则计算。
-                div(class="item")
-                    h3 订阅后可以退款吗？
-                    p 首次订阅和续订付款后均<b>不支持退款</b>。
-                    p 建议先在思源桌面端的「设置 → 账号」中开启「试用订阅」，确认适合自己后再付款。详情请阅读
-                        a(href="https://ld246.com/article/1623032639157" target="_blank" rel="noopener" class="feature__a")
-                            span 思源笔记付费须知
-                            svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
-                                path(clip-rule="evenodd"
-                                      d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
-                                      fill-rule="evenodd")
-                div(class="item")
-                    h3 8 GB 云存储不够用怎么办？
-                    p 思源云目前为每位用户提供 8 GB 存储空间。如果需要更大容量，可以改用自己的 S3 存储。
-                    p 思源云订阅和自备存储方案都包含 S3 接口。使用 S3 时，需要自行购买或搭建存储服务。
-                div(class="item")
-                    h3 订阅中断后，续订按什么价格算？
-                    p 即使订阅中断，重新订阅时仍按首次订阅的价格收费。这一价格终身有效。
-                    p 团购激活码除外。通过团购订阅的用户，续订价格以购买激活码当天的标准年费为准。目前的标准年费为 ￥148。
-                div(class="item")
-                    h3 自备存储和思源云有什么区别？
-                    p 自备存储方案只需付费一次。你需要自行购买或搭建 S3 或 WebDAV 服务，并在思源中配置。WebDAV 暂不支持坚果云。
-                    p 思源云按年付费，包含 8 GB 云存储，可以直接同步和备份。订阅也包含 S3 和 WebDAV 接口，第三方存储空间需另备。
-                div(class="item")
-                    h3 多人一起订阅有优惠吗？
-                    p 有。请查看
-                        a(href="https://ld246.com/subscribe/siyuan/batch" target="_blank" rel="noopener" class="feature__a")
-                            span 团购优惠和激活码购买方式
-                            svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
-                                path(clip-rule="evenodd"
-                                    d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
-                                    fill-rule="evenodd")
-                div(class="item")
-                    h3 学生订阅有优惠吗？
-                    p 有。请查看
-                        a(href="https://ld246.com/article/1618844886264" target="_blank" rel="noopener" class="feature__a")
-                            span 支持学生优惠的教育邮箱列表
-                            svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
-                                path(clip-rule="evenodd"
-                                      d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
-                                      fill-rule="evenodd")
+    include layout/pricing.pug
+    main.page.wrapper.page--pricing
+        h1.page__title 本地永久免费，同步方式由你选
+        p.page__intro 两个付费方案都能同步和备份笔记与附件。已有存储可直接接入，也可以交给思源云
+        .pricing__plans
+            +plan("free")(
+                name="本地使用"
+                description="笔记保存在自己的设备上，无需注册，离线也能使用。"
+                price="￥0"
+                period="终身"
+                note="赞助思源"
+                noteUrl="sponsor.html"
+                action="免费下载"
+                url="download.html"
+            )
+                li.pricing__feature Markdown 写作与双向链接
+                li.pricing__feature 全文搜索与数据库
+                li.pricing__feature 闪卡与 PDF 标注
+            +plan("pro")(
+                name="自备存储"
+                description="已有 S3 或 WebDAV？一次付费，终身使用同步和备份功能。"
+                price="￥80"
+                period="终身"
+                original="￥96"
+                note="需自备存储空间"
+                action="购买同步和备份接口"
+                url="https://ld246.com/one-time-pay/siyuan"
+            )
+                li.pricing__feature 包含全部免费功能
+                li.pricing__feature 通过 S3 或 WebDAV 自动同步笔记与附件
+                li.pricing__feature 端到端加密同步与备份
+                li.pricing__feature 局域网同步加速
+            +plan("subscription")(
+                name="思源云订阅"
+                description="含 8 GB 官方云存储，开通即可同步和备份，无需搭建服务。"
+                price="￥148"
+                period="每年"
+                original="￥192"
+                note="两人团首年 6.4 折"
+                noteUrl="https://ld246.com/subscribe/siyuan/batch"
+                action="订阅思源云"
+                url="https://ld246.com/subscribe/siyuan"
+            )
+                li.pricing__feature 包含自备存储全部功能
+                li.pricing__feature #[strong 同步感知]，跨网络也能近实时同步
+                li.pricing__feature #[strong 资源文件图床]，方便发布带图文章
+                li.pricing__feature #[strong 云端收集箱]，通过微信或 API 随手收集素材
+                li.pricing__feature 微信定时提醒
+        p.pricing__trial 想先试试思源云？在桌面端打开「设置 - 账号 - 试用订阅」
+        .faq
+            h2.faq__title 常见问题
+            details.item(open)
+                summary 已经有 S3 或 WebDAV，还需要订阅思源云吗？
+                p 只想同步和备份笔记与附件，选自备存储就够了。若想免去存储配置、让不同网络下的设备更快收到更新，或需要图床和收集箱，可以选择思源云。两个方案的 WebDAV 接口均不支持#[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") 坚果云]。
+            details.item
+                summary 同步感知能让其他设备立即看到修改吗？
+                p 使用思源云作为同步目标，在各设备上选择自动同步并开启默认关闭的「同步感知」。一台设备上传变更后，其他在线设备会收到通知并尝试同步。实际延迟受网络和设备状态影响，不支持逐字实时协作。
+            details.item
+                summary 同步图片需要使用图床吗？
+                p 不需要。两个付费方案都能加密同步图片。图床用于向外部平台发布图文，方便平台在粘贴文章时抓取图片。托管的副本不受端到端加密保护，请只上传可公开分享的文件。
+            details.item
+                summary 云端收集箱适合收集什么？
+                p 例如在手机上看到一段有用的摘录，可以先通过微信或 API 发到收集箱。即使思源没在运行也能收集。稍后打开思源，将摘录转为新文档或追加到已有文档。
+            details.item
+                summary 使用 AI 要另外付费吗？
+                p 同步和备份方案不包含第三方模型的费用。使用 AI 编辑或智能体前，请先配置模型。如果接入外部服务，服务商会收到你的提示词和相关笔记内容，费用按服务商的计费规则计算。
+            details.item
+                summary 订阅后可以退款吗？
+                p 首次订阅和续订付款后均<b>不支持退款</b>。
+                p 建议先在思源桌面端的「设置 → 账号」中开启「试用订阅」，确认适合自己后再付款。详情请阅读
+                    a(href="https://ld246.com/article/1623032639157" target="_blank" rel="noopener" class="feature__a")
+                        span 思源笔记付费须知
+                        svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
+                            path(clip-rule="evenodd"
+                                  d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
+                                  fill-rule="evenodd")
+            details.item
+                summary 8 GB 云存储不够用怎么办？
+                p 思源云目前为每位用户提供 8 GB 存储空间。如果需要更大容量，可以改用自己的 S3 存储。
+                p 思源云订阅和自备存储方案都包含 S3 接口。使用 S3 时，需要自行购买或搭建存储服务。
+            details.item
+                summary 订阅中断后，续订按什么价格算？
+                p 即使订阅中断，重新订阅时仍按首次订阅的价格收费。这一价格终身有效。
+                p 团购激活码除外。通过团购订阅的用户，续订价格以购买激活码当天的标准年费为准。目前的标准年费为 ￥148。
+            details.item
+                summary 多人一起订阅有优惠吗？
+                p 有。请查看
+                    a(href="https://ld246.com/subscribe/siyuan/batch" target="_blank" rel="noopener" class="feature__a")
+                        span 团购优惠和激活码购买方式
+                        svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
+                            path(clip-rule="evenodd"
+                                d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
+                                fill-rule="evenodd")
+            details.item
+                summary 学生订阅有优惠吗？
+                p 有。请查看
+                    a(href="https://ld246.com/article/1618844886264" target="_blank" rel="noopener" class="feature__a")
+                        span 支持学生优惠的教育邮箱列表
+                        svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
+                            path(clip-rule="evenodd"
+                                  d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
+                                  fill-rule="evenodd")

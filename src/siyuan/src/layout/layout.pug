@@ -6,6 +6,7 @@ block page
 - const tr = (zh, en) => page.language === "zh" ? zh : en
 - var section = pageKey.split("/").pop();
 - var scenery = {download: "lake", pricing: "trail", community: "bridge"}[section] || "path";
+- var baseVersion = section === "pricing" ? 17 : 16;
 - var siteRoot = "https://b3log.org/siyuan/";
 - var xHandle = "siyuan_note";
 - var xProfile = "https://x.com/" + xHandle;
@@ -56,7 +57,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             const localPreview = location.protocol === "file:" || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
             const assetRoot = localPreview ? "!{relativeRoot}../static/" : "!{siteRoot}static/";
-            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=16">'];
+            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=!{baseVersion}">'];
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
@@ -74,7 +75,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             document.write(styles.join(""));
         noscript
-            link(rel="stylesheet" href=siteRoot + "static/base.css?v=16")
+            link(rel="stylesheet" href=siteRoot + "static/base.css?v=" + baseVersion)
     body(class=section === "index" ? "homepage" : "subpage" data-scenery=section === "index" ? null : scenery)
         include language.pug
         include header.pug

@@ -1,0 +1,19 @@
+mixin plan(kind)
+    - const {name, description, price, period, original, note, noteUrl, action, url} = attributes;
+    - const external = kind === "free" ? {} : {target: "_blank", rel: "noopener"};
+    article.pricing__card(class="pricing__card--" + kind)
+        h2.pricing__card-title= name
+        p.pricing__storage-summary= description
+        .pricing__price
+            span.pricing__amount= price
+            span.pricing__period= period
+            if original
+                del.pricing__original= original
+        .pricing__note
+            if noteUrl
+                a.link(href=noteUrl)&attributes(external)= note
+            else
+                = note
+        a.pricing__button(href=url class=kind !== "free" ? null : "pricing__button--outline")&attributes(external)= action
+        ul.pricing__features
+            block
