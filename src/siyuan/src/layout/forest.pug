@@ -104,7 +104,7 @@ mixin forestScene()
                 if (window.SiYuanForest) return start();
                 const script = document.createElement("script");
                 script.fetchPriority = "low";
-                script.src = new URL("forest.js?v=26", style.href);
+                script.src = new URL("forest.js?v=27", style.href);
                 script.onload = () => {
                     script.remove();
                     if (window.SiYuanForest && !gl.isContextLost()) start();

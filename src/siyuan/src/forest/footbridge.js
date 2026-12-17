@@ -222,8 +222,10 @@ export function footbridge(patch) {
         const last = [];
         for (let i = 0; i <= 6; i++) {
             const z = bridge - span + (i * span) / 3 + (rand() - 0.5) * (i === 0 || i === 6 ? 0.04 : 0.14);
-            const lean = (rand() - 0.5) * 0.103;
-            const tilt = (rand() - 0.5) * 0.095;
+            // 桥头的承重桩接近竖直，中间的短桩保留少量不规则的倾斜。
+            const slant = i % 3 === 0 ? 0.022 : 0.058;
+            const lean = (rand() - 0.5) * slant;
+            const tilt = (rand() - 0.5) * slant;
             const base = x + 0.065 * (rand() - 0.5);
             const height = 0.806 + 0.144 * rand();
             const radius = 0.059 + 0.018 * rand();

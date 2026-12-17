@@ -179,7 +179,7 @@ export class Patch {
         const tree = kind === Surface.bark;
         const post = kind === Surface.post;
         // 树干环向恰好绕回整数个纹理周期，避免迎光面出现纵向接缝。
-        const repeat = tree ? Math.max(1, Math.round(tau * radii[0] * 0.67)) : Math.max(0.15, tau * radii[0]);
+        const repeat = post ? 1 : tree ? Math.max(1, Math.round(tau * radii[0] * 0.67)) : Math.max(0.15, tau * radii[0]);
         const phase = tree ? path[0].z * 3.8 + path[0].x * 4.5 : 0;
         let length = 0,
             first,

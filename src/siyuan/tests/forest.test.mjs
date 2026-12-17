@@ -44,6 +44,25 @@ hooks.deregister();
 
 const mat = {solid: new MeshBasicMaterial({side: DoubleSide}), foliage: new MeshBasicMaterial()};
 
+test("the timber on a round bridge post wraps once and meets at the same height", () => {
+    const patch = new Patch(412);
+    footbridge(patch);
+    const {position, uv, effect} = patch.solid.geometry().attributes;
+    const edge = new Vector3();
+    let rings = 0;
+    for (let i = 0; i < position.count; i++) {
+        if (effect.getZ(i) !== Surface.post || uv.getX(i) !== 0) continue;
+        edge.fromBufferAttribute(position, i);
+        let end = i;
+        while (effect.getZ(end + 1) === Surface.post && uv.getX(end + 1) > 0) end++;
+        assert.equal(uv.getX(end), 1);
+        assert.equal(uv.getY(i), uv.getY(end));
+        assert.ok(edge.distanceTo(new Vector3().fromBufferAttribute(position, end)) < 1e-6);
+        rings++;
+    }
+    assert.ok(rings > 0);
+});
+
 test("bridge rope strands meet without gaps and retain separate normals at the grooves", () => {
     const patch = new Patch(412);
     footbridge(patch);

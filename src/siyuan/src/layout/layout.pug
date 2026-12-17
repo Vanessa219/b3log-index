@@ -56,7 +56,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             const localPreview = location.protocol === "file:" || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(location.hostname);
             const assetRoot = localPreview ? "!{relativeRoot}../static/" : "!{siteRoot}static/";
-            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=15">'];
+            const styles = ['<link rel="stylesheet" href="' + assetRoot + 'base.css?v=16">'];
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
@@ -74,7 +74,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         script.
             document.write(styles.join(""));
         noscript
-            link(rel="stylesheet" href=siteRoot + "static/base.css?v=15")
+            link(rel="stylesheet" href=siteRoot + "static/base.css?v=16")
     body(class=section === "index" ? "homepage" : "subpage" data-scenery=section === "index" ? null : scenery)
         include language.pug
         include header.pug

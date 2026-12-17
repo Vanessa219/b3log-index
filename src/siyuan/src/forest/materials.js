@@ -276,16 +276,19 @@ const fragmentShader = (canopy) => `
                 }
                 roughness=.96;
             } else if(kind==13.) {
-                vec2 uv=vec2(coords.x*.162+.36,coords.y*.57)+variant*vec2(.27,1.3);
-                Scan post=readScan(wood,woodRelief,uv,vec2(1.,0.),vec2(1.));
-                vec3 fleck=texture2D(grain,uv*vec2(8.,4.6)).rgb;
+                // 圆桩沿周向展开一整圈松木，避开桥板图集中的板缝。纵向木纤维在接缝处也要连续。
+                vec2 uv=coords*vec2(1.,1.12)+variant*vec2(.27,1.3);
+                Scan post=readScan(wood,woodRelief,uv,vec2(1.,1.),vec2(1.));
+                vec3 fleck=texture2D(grain,uv*vec2(1.,3.1)).rgb;
+                vec3 fiber=texture2D(grain,uv*vec2(3.,.42)+.035*fleck.rb).rgb;
                 float foot=1.-smoothstep(.01,.42,coords.y-.24*(pattern.r-.4));
                 float moss=smoothstep(.52,.72,.46*pattern.r+.31*fleck.b+.23*fleck.g+.23*foot-.093*n.x);
                 float speck=smoothstep(.63,.74,.45*pattern.b+.55*fleck.r+.11*(1.-post.cavity));
-                color=post.base*vec3(1.34,1.31,1.25)*(.87+.35*fleck.r-.28*foot);
+                vec3 timber=mix(post.base*vec3(1.14,1.13,1.09),tint*vec3(1.18,1.26,1.37),.32);
+                color=timber*(1.03+.58*(fiber.g-.5)+.4*(fiber.r-.5)+.28*(fleck.r-.5)-.28*foot);
                 color=mix(color,vec3(.226,.276,.103)*(.53+fleck.g),.82*moss);
                 color=mix(color,vec3(.46,.49,.356),.63*speck);
-                n=reliefNormal(n,p,uv,post.relief*1.22);
+                n=reliefNormal(n,p,uv,post.relief*.84);
                 cavity=post.cavity*(1.-.24*foot);
                 wet=.12+.35*foot;
             } else if(kind==3.) {

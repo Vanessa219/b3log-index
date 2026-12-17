@@ -1623,8 +1623,8 @@ html:has(.shot-preview[open]) {
 }
 
 .subpage[data-scenery="lake"] {
-    --scene-day: url("scenery/lake-day.webp?v=2");
-    --scene-night: url("scenery/lake-night.webp");
+    --scene-day: url("scenery/lake-day.webp?v=3");
+    --scene-night: url("scenery/lake-night.webp?v=3");
     --right-crown: url("scenery/willow.webp");
     --left-bank: url("scenery/rushes.webp");
     --left-span: .49;
@@ -1640,8 +1640,8 @@ html:has(.shot-preview[open]) {
 }
 
 .subpage[data-scenery="bridge"] {
-    --scene-day: url("scenery/bridge-day.webp");
-    --scene-night: url("scenery/bridge-night.webp");
+    --scene-day: url("scenery/bridge-day.webp?v=2");
+    --scene-night: url("scenery/bridge-night.webp?v=2");
     --left-crown: url("scenery/willow-left.webp");
     --left-bank: url("scenery/bellflowers.webp");
     --right-bank: url("scenery/wild-roses.webp");
