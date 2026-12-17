@@ -79,6 +79,9 @@ function fireflies(rand) {
     return new Float32BufferAttribute(lights, 3);
 }
 
+// 白天的花粉和燕子只留在林缘以内。夜间萤火虫仍沿岸飞行。
+const forestEdge = -61;
+
 function driftingLights(scene, uniforms) {
     const rand = random(342);
     const motes = [];
@@ -116,6 +119,8 @@ function driftingLights(scene, uniforms) {
                     p.y=height+max(0.,cameraPosition.y-2.1)*.85;
                     p.x+=sin(.51*clock+phase)*.28+cos(clock+phase*.3)*.18;
                     alpha=smoothstep(.94,3.,z)*(1.-smoothstep(13.,18.8,z))*smoothstep(.16,.65,height);
+                    // 按每颗花粉的世界坐标淡出，镜头还在林中时也不会把远处的花粉画在湖面上。
+                    alpha*=smoothstep(${forestEdge.toFixed(1)},-54.,p.z);
                     vec3 uv=(lightSpace*vec4(p,1.)).xyz*.5+.5;
                     float edge=max(abs(uv.x-.5),abs(uv.y-.5));
                     float lit=texture(canopyDepth,uv)*(1.-smoothstep(.32,.49,edge));
@@ -141,21 +146,25 @@ function driftingLights(scene, uniforms) {
     );
     sparks.frustumCulled = false;
     scene.add(sparks);
-    return (night) => {
+    return (night, z) => {
+        sparks.visible = night || z > forestEdge;
         const positions = night ? firefly : pollen;
         if (points.attributes.position !== positions) points.setAttribute("position", positions);
     };
 }
 
+// 同一页面切换静态背景后重建场景时，已逃走的动物也不再出现。
+const fled = new Set();
+
 export async function wildlife(scene, mat, uniforms, lilyPads) {
     const day = new Group();
     const night = new Group();
     scene.add(day, night);
-    const graze = grazers(day, mat);
+    const graze = grazers(day, mat, fled);
     await yieldToPage();
-    const pause = visitors(scene, mat, day);
+    const pause = visitors(scene, mat, day, fled);
     await yieldToPage();
-    const swing = monkeys(scene, mat, day);
+    const swing = monkeys(scene, mat, day, fled);
     const gulls = lakeBirds(day, mat);
     const flock = Array.from({length: 3}, () => swallow(day, mat));
     await yieldToPage();
@@ -165,20 +174,24 @@ export async function wildlife(scene, mat, uniforms, lilyPads) {
     const forage = nocturnal(scene, mat, night);
     const frogs = lakeFrogs(night, mat, lilyPads);
     const lights = driftingLights(scene, uniforms);
+    let climbing = false;
     function animate(t, z, arrival) {
         night.visible = uniforms.night.value > 0;
         day.visible = !night.visible;
-        lights(night.visible);
+        lights(night.visible, z);
         const swinging = swing(t, z);
         forage(t, z);
         frogs.animate(t, z);
         visit(t, z);
-        if (night.visible) return false;
+        if (night.visible) {
+            climbing = false;
+            return false;
+        }
         graze(t, z);
-        pause(t, z);
+        climbing = pause(t, z);
         gulls(t, z);
         flock.forEach(({group, wings}, i) => {
-            group.visible = z > -61;
+            group.visible = z > forestEdge;
             if (!group.visible) return;
             const x = ((t * 0.078 + 0.263 - i * 0.058) % 1) * 2 - 1;
             group.scale.setScalar((0.43 - i * 0.061) * Math.min(1, 7 * (1 - Math.abs(x))));
@@ -195,5 +208,9 @@ export async function wildlife(scene, mat, uniforms, lilyPads) {
         swim(t, z);
         return swinging;
     }
-    return {animate, voices: {...animalVoices, frogs: frogs.voices}};
+    return {
+        animate,
+        get climbing() { return climbing; },
+        voices: {...animalVoices, frogs: frogs.voices},
+    };
 }

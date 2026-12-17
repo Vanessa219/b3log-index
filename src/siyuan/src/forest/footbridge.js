@@ -1,3 +1,4 @@
+import {CatmullRomCurve3} from "three";
 import {Surface, v} from "./geometry.js";
 import {Sprig} from "./textures.js";
 import {bridge, span, level} from "./route.js";
@@ -56,6 +57,48 @@ function deck(patch, rand) {
     }
 }
 
+// 三股麻绳只生成外露的圆弧。相邻弧在分角线上相交，交线两侧各自保留法线和纤维走向。
+function rope(patch, path, radii, color) {
+    const curve = new CatmullRomCurve3(path);
+    const length = curve.getLength();
+    const pitch = radii[0] * 8.6;
+    const steps = Math.ceil((length / pitch) * (radii[0] > 0.016 ? 15 : 11));
+    const {tangents, normals, binormals} = curve.computeFrenetFrames(steps, false);
+    const seed = path[0].z * 3.2 + path[0].x;
+    const offset = 0.45;
+    const half = tau / 6 + Math.asin((offset / (1 - offset)) * sin(tau / 6));
+    const strips = 4;
+    const stride = 3 * (strips + 1);
+    const p = v(), axis = v(), direction = v();
+    const radial = (i, angle) => direction.copy(normals[i]).multiplyScalar(cos(angle)).addScaledVector(binormals[i], sin(angle));
+    for (let i = 0; i <= steps; i++) {
+        const distance = (length * i) / steps;
+        const t = curve.getUtoTmapping(i / steps);
+        const center = curve.getPoint(t);
+        const scaled = t * (radii.length - 1);
+        const j = Math.min(Math.floor(scaled), radii.length - 2);
+        const r = radii[j] + (radii[j + 1] - radii[j]) * (scaled - j);
+        const phase = 17 * distance + seed;
+        const twist = seed + (tau * distance) / pitch + 0.21 * sin(phase);
+        const slope = r * offset * (tau / pitch + 0.21 * 17 * cos(phase));
+        for (let ply = 0; ply < 3; ply++) {
+            const angle = twist + (tau * ply) / 3;
+            axis.copy(center).addScaledVector(radial(i, angle), r * offset);
+            const tone = 1 + 0.062 * sin(seed + ply * 2 + distance * 9);
+            for (let k = 0; k <= strips; k++) {
+                const u = k / strips;
+                const a = half * (2 * u - 1);
+                const n = radial(i, angle + a);
+                p.copy(axis).addScaledVector(n, r * (1 - offset));
+                n.addScaledVector(tangents[i], -slope * sin(a)).normalize();
+                const idx = patch.solid.vertex(p, n, u, distance, color, tone, seed + ply * 0.37, 0, Surface.rope);
+                if (i && k) patch.solid.quad(idx - stride - 1, idx - stride, idx - 1, idx);
+            }
+        }
+    }
+    return curve;
+}
+
 // 将连续的麻绳绕在木桩上。绳圈稍有倾斜，绳尾压回结下，几股松散的纤维沿捻向伸出。
 function lash(patch, post, h, radius, rand) {
     const turns = rand() < 0.29 ? 2 : 3;
@@ -69,13 +112,11 @@ function lash(patch, post, h, radius, rand) {
         const a = (tau * j) / 14 + phase;
         loop.push(at(a, pitch * (j / 14 - turns * 0.5), 0.002 * cos(3 * a)));
     }
-    patch.tube(
+    rope(
+        patch,
         loop,
         loop.map(() => 0.015),
-        0x998564,
-        7,
-        loop.length - 1,
-        Surface.rope
+        0xad9270
     );
     const half = pitch * turns * 0.5;
     const knot = [
@@ -85,10 +126,10 @@ function lash(patch, post, h, radius, rand) {
         at(phase + 0.19, half, 0.016),
         loop[loop.length - 1],
     ];
-    patch.tube(knot, [0.014, 0.015, 0.016, 0.014, 0.012], 0x877658, 7, 12, Surface.rope);
+    rope(patch, knot, [0.014, 0.015, 0.016, 0.014, 0.012], 0x998162);
     if (rand() > 0.64) {
         const tail = at(phase + 0.18, -half - 0.052 - rand() * 0.09, 0.032);
-        patch.tube([knot[2], at(phase + 0.28, -half, 0.04), tail], [0.012, 0.013, 0.009], 0x99805a, 6, 9, Surface.rope);
+        rope(patch, [knot[2], at(phase + 0.28, -half, 0.04), tail], [0.012, 0.013, 0.009], 0xad906a);
         for (let j = 0; j < 6; j++) {
             const tip = tail.clone().add(v(0.028 * (rand() - 0.5), -0.02 - 0.027 * rand(), 0.029 * (rand() - 0.5)));
             patch.limb(tail, tip, 0.004, 0.0007, 0x938064, 4);
@@ -105,21 +146,22 @@ function rail(patch, a, b, sag, rand) {
             .lerpVectors(a, b, t)
             .add(v(side * drop, -sag * drop, 0));
     });
-    const line = patch.tube(
+    const line = rope(
+        patch,
         path,
         path.map(() => 0.019 + rand() * 0.003),
-        0x9f8866,
-        9,
-        30,
-        Surface.rope
+        0xb59a76
     );
     for (let j = 0; j < 7; j++) {
         const t = 0.08 + 0.84 * rand();
         const angle = rand() * tau;
         const outward = v(cos(angle), sin(angle), 0);
-        const start = line.getPoint(t).addScaledVector(outward, 0.016);
-        const end = line.getPoint(t + 0.026).addScaledVector(outward, 0.024 + 0.012 * rand());
-        patch.limb(start, end, 0.0019, 0.0003, 0xb9a17d, 3);
+        const start = line.getPoint(t).addScaledVector(outward, 0.012);
+        const len = 0.012 + 0.022 * rand();
+        const bend = line.getPoint(t + len * 0.55).addScaledVector(outward, 0.025);
+        const end = line.getPoint(t + len).addScaledVector(outward, 0.027 + 0.007 * sin(6 * angle));
+        end.add(v(-sin(angle), cos(angle), 0).multiplyScalar(0.012));
+        patch.tube([start, bend, end], [0.0012, 0.0008, 0.00015], 0xc6ac82, 3, 3);
     }
 }
 

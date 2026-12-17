@@ -31,6 +31,26 @@ const vertexShader = `
 // 纹理图集每个单元有一圈循环外沿。用连续坐标的微分选择缩小级别，避免跨过接缝时出现横线。
 const surfaces = `
     uniform sampler2D wood, woodRelief, soil, soilRelief, coat, hare, fungi;
+    // 在静止姿态上沿脊背排布不等大的斑点。两侧分别取样，体侧到腹部逐渐稀疏。
+    float sikaSpots(vec3 p, float hair) {
+        float spine = .164 + .033 * smoothstep(.38,.74,-p.z);
+        float down = spine - p.y + .32 * abs(p.x) + .014 * sin(9. * p.z);
+        vec2 grid = vec2(11.6 * p.z + .47 * sin(down * 9.), 13.4 * down);
+        grid.x += .48 * floor(grid.y);
+        vec2 cell = floor(grid) + vec2(sign(p.x) * 13.,0.);
+        vec3 rnd = fract(vec3(cell.xyx) * vec3(.1031,.103,.0973));
+        rnd += dot(rnd, rnd.yzx + 33.33);
+        rnd = fract((rnd.xxy + rnd.yzz) * rnd.zyx);
+        vec2 d = fract(grid) - .5 + .38 * (rnd.xy - .5);
+        d.x += .43 * (rnd.z - .5) * d.y;
+        d.y *= .83 + .41 * rnd.x;
+        float radius = .119 + .116 * rnd.z + .19 * (hair - .5);
+        float blur = .063 + min(.18, length(fwidth(p.yz)) * 4.);
+        float spot = 1. - smoothstep(radius - blur, radius + blur, length(d));
+        float edge = smoothstep(.035,.084,abs(p.x)) * (1. - smoothstep(.33,.47,down));
+        return spot * edge * smoothstep(-.88,-.77,p.z) * (1. - smoothstep(.23,.34,p.z))
+            * smoothstep(.04,.22,rnd.x + .25 - down);
+    }
     struct Scan {vec3 base; vec2 relief; float cavity;};
     Scan readScan(sampler2D pigments,sampler2D normals,vec2 st,vec2 cell,vec2 scale) {
         vec2 size=.5*scale-.03125;
@@ -224,15 +244,17 @@ const fragmentShader = (canopy) => `
                 }
                 n=reliefNormal(n,p,uv,trunk.relief*(bark?1.31:1.03));
             } else if(kind==11.) {
-                vec3 lint=texture2D(grain,vec2(coords.x*4.2,coords.y*2.3)).rgb;
-                float twist=coords.x*125.664-coords.y*123.+.74*(lint.r-.5);
-                float strand=cos(twist)*(1.-smoothstep(.9,3.25,fwidth(twist)));
-                float stain=smoothstep(.37,.71,.53*pattern.r+.47*lint.b+.12*(1.-n.y));
-                color=mix(color,vec3(.252,.234,.158),stain*.79);
-                color*=.94+.096*strand+.24*(lint.g-.5);
-                cavity=.81+.091*strand-.11*stain;
-                roughness=.94;
-                wet=.13*stain;
+                // 短纤维沿每股的弧面延伸，水渍则跨过多股绳，在背光面和绳缝积聚。
+                vec2 yarn=vec2(coords.x-.83*coords.y,coords.y)+variant;
+                vec3 lint=texture2D(grain,yarn*vec2(.47,1.31),-.75).rgb;
+                vec3 wear=texture2D(grain,p.xz*1.87+p.y*vec2(.71,1.3)).rgb;
+                float groove=smoothstep(.57,.99,abs(2.*coords.x-1.));
+                float stain=smoothstep(.32,.76,.42*pattern.r+.58*wear.g-.13*n.y+.09*groove);
+                color=mix(color,vec3(.275,.254,.179),stain*.69);
+                color*=.86+.81*(lint.g-.5)+.47*(lint.r-.5)+.36*(wear.b-.5)-.18*groove;
+                cavity=.92-.32*groove-.11*stain;
+                roughness=.97;
+                wet=.06*stain;
             } else if(kind==12.) {
                 if(variant < -1.){
                     // 残余年轮只在尚未腐坏的边材上隐约可见，裂隙受潮发暗。
@@ -395,19 +417,62 @@ const fragmentShader = (canopy) => `
                 color+=vec3(1.)*(1.-smoothstep(.002,.018,length(iris.yz-vec2(.018,.009))))*step(.16,local.x);
             } else if(kind==4.) {
                 vec3 coatColor=texture2D(coat,coords).rgb;
-                // 只给下颌的浅毛补上暖褐色。静止姿态坐标跟随蒙皮，不会染到黑色的鼻头和耳内。
-                float jaw=smoothstep(.76,.835,tint.z)*(1.-smoothstep(.375,.413,tint.y));
-                float pale=smoothstep(.15,.61,coatColor.b);
-                coatColor*=mix(vec3(1.),vec3(.63,.48,.365),jaw*pale);
-                color=coatColor*(1.04+.12*pattern.a);
-                vec3 iris=vec3(abs(tint.x),tint.yz)-vec3(.086,.549,.69);
+                vec3 local=vec3(abs(tint.x),tint.yz);
+                float hair=texture2D(grain,coords*vec2(4.7,1.3)).g;
+                float summer=1.-smoothstep(.32,.55,local.z);
+                float value=dot(coatColor,vec3(.54,.35,.11));
+                vec3 russet=vec3(.84,.537,.319)*(.5+1.05*value);
+                vec3 cream=vec3(.985,.917,.772)*(.81+.39*value);
+                float under=(1.-smoothstep(-.29,-.115,local.y))*(1.-smoothstep(.1,.235,local.x))
+                    *smoothstep(-.67,-.39,local.z)*(1.-smoothstep(.04,.19,local.z));
+                float back=(1.-smoothstep(.011,.046,local.x))*smoothstep(.071,.136,local.y)
+                    *(1.-smoothstep(.13,.33,local.z));
+                float fade=1.-smoothstep(-.43,-.16,local.y);
+                vec3 body=mix(russet,cream,max(.91*under,.41*fade))*(1.-.5*back);
+                body=mix(body,cream,sikaSpots(tint,hair)*.77);
+                // 臀斑上缘的深色毛带包住白色短尾。
+                float rump=length(vec3(local.x*4.7,(local.y+.028)*4.8,(local.z+.93)*6.9));
+                body*=1.-.64*(1.-smoothstep(.93,1.15,rump))*smoothstep(-.17,.04,local.y);
+                body=mix(body,cream,1.-smoothstep(.75,.87,rump+.055*(hair-.5)));
+                float bib=smoothstep(.337,.42,local.z-.23*local.y)*(1.-smoothstep(.54,.62,local.z))
+                    *(1.-smoothstep(.038,.124,local.x))*smoothstep(-.25,.17,local.y);
+                color=mix(coatColor*1.22,body,summer*smoothstep(-.975,-.8,local.y));
+                color=mix(color,cream,.84*bib);
+                // 让口鼻周围的短毛从暖褐过渡到灰褐，遮住原贴图上偏白的下颌和过宽的黑鼻。
+                float jaw=smoothstep(.71,.824,local.z)*(1.-smoothstep(.398,.447,local.y));
+                float pale=smoothstep(.125,.34,coatColor.b);
+                vec3 muzzle=mix(vec3(.595,.435,.319),vec3(.505,.392,.315),smoothstep(.78,.918,local.z));
+                color=mix(color,muzzle*(.95+.1*value),max(jaw*pale,smoothstep(.831,.906,local.z)));
+                // 耳根到耳尖的局部坐标与 bake-sika.mjs 一致。内耳深褶由浅色绒毛包围。
+                vec2 ear=local.xy-vec2(.064,.61);
+                float along=dot(ear,vec2(.88,.475));
+                float across=dot(ear,vec2(.475,-.88));
+                float pinna=smoothstep(.008,.058,along)*smoothstep(.586,.633,local.y);
+                float width=.049*(1.-.89*smoothstep(.116,.25,along));
+                float edge=abs(across+.004)/max(width,.004);
+                float fold=smoothstep(.002,.011,abs(across-.21*along+.016));
+                float inner=smoothstep(.3,.85,edge+.58*(hair-.5))*smoothstep(.534,.555,local.z+.128*along);
+                vec3 velvet=mix(vec3(.39,.28,.209),vec3(.94,.823,.673),inner);
+                velvet+=(.19*(1.-fold)+.38*(hair-.5))*(1.-inner);
+                color=mix(color,velvet,pinna);
+                color*=.83+.34*hair;
+                scatter=.082;
+                roughness=.97;
+                vec3 iris=local-vec3(.086,.549,.69);
+                float brow=length((iris-vec3(-.006,.018,-.004))*vec3(.95,1.65,.77));
+                color=mix(color,cream,.54*(1.-smoothstep(.011,.038,brow)));
+                float nose=smoothstep(.9,.924,local.z)*(1.-smoothstep(.011,.029,abs(local.y-.403)));
+                color=mix(color,vec3(.259,.211,.188)*(.81+.39*hair),nose);
+                float nostril=length((local-vec3(.023,.398,.918))*vec3(1.1,1.5,.75));
+                float lip=abs(local.y-.37-.085*(.9-local.z));
+                color*=1.-.49*(1.-smoothstep(.003,.01,nostril))-.47*(1.-smoothstep(.001,.004,lip))*smoothstep(.818,.895,local.z);
                 float eye=length(iris*vec3(.83,1.4,.97));
-                float lid=1.-smoothstep(.012,.021,eye);
+                float lid=1.-smoothstep(.014,.024,eye);
                 color=mix(color,vec3(.113,.075,.063),lid);
                 float reflection=length(iris-vec3(-.002,.005,.003));
                 color+=lid*.82*(1.-smoothstep(.0012,.0054,reflection));
-                wet=.39*lid;
-                color+=.15*vec3(1.,.8,.54)*pow(1.-abs(dot(v,n)),3.);
+                wet=.42*lid+.27*nose;
+                color+=.12*vec3(1.,.84,.64)*pow(1.-abs(dot(v,n)),3.);
             }
         #endif
         vec3 normal=normalize(normalWS);

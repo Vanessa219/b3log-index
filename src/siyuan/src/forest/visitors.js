@@ -512,7 +512,7 @@ function squirrelLimb(site, mat, side, front) {
     return {side, front, upper, lower, paw, heel, touch};
 }
 
-function squirrel(scene, mat) {
+function squirrel(scene, mat, fled) {
     const site = new Group(),
         group = new Group();
     scene.add(site);
@@ -581,14 +581,14 @@ function squirrel(scene, mat) {
     }
     head.add(face.mesh(mat));
     group.add(p.mesh(mat));
-    return climbingMotion(site, group, head, eyes, limbs, plume(mat, group));
+    return climbingMotion(site, group, head, eyes, limbs, plume(mat, group), fled);
 }
 
-export function visitors(scene, mat, day) {
+export function visitors(scene, mat, day, fled) {
     const cats = companions(scene, mat, day);
-    const climb = squirrel(day, mat);
+    const climb = squirrel(day, mat, fled);
     return (time, z) => {
         cats(time, z);
-        climb(time, z);
+        return climb(time, z);
     };
 }

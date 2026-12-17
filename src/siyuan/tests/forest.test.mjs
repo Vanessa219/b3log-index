@@ -21,11 +21,13 @@ const hooks = registerHooks({
     },
 });
 const {grove} = await import("../src/forest/grove.js");
-const {Surface} = await import("../src/forest/geometry.js");
+const {Patch, Surface} = await import("../src/forest/geometry.js");
+const {footbridge} = await import("../src/forest/footbridge.js");
 const {frameBudget} = await import("../src/forest/performance.js");
 const {compileForest} = await import("../src/forest/precompile.js");
 const {materials} = await import("../src/forest/materials.js");
 const {lakeBirds} = await import("../src/forest/gulls.js");
+const {wildlife} = await import("../src/forest/life.js");
 const {mountains} = await import("../src/forest/range.js");
 const {grazers} = await import("../src/forest/grazers.js");
 const {insects} = await import("../src/forest/insects.js");
@@ -41,6 +43,50 @@ const {animalVoices} = await import("../src/forest/recordings.js");
 hooks.deregister();
 
 const mat = {solid: new MeshBasicMaterial({side: DoubleSide}), foliage: new MeshBasicMaterial()};
+
+test("bridge rope strands meet without gaps and retain separate normals at the grooves", () => {
+    const patch = new Patch(412);
+    footbridge(patch);
+    const {position, normal, uv, effect} = patch.solid.geometry().attributes;
+    const seams = new Map();
+    let grooves = 0;
+    for (let i = 0; i < position.count; i++) {
+        if (effect.getZ(i) !== Surface.rope) continue;
+        const n = new Vector3().fromBufferAttribute(normal, i);
+        assert.ok(Math.abs(n.length() - 1) < 1e-5);
+        if (uv.getX(i) !== 0 && uv.getX(i) !== 1) continue;
+        const key = new Vector3().fromBufferAttribute(position, i).toArray().join(",");
+        if (!seams.has(key)) seams.set(key, n);
+        else {
+            assert.ok(seams.get(key).dot(n) < 0.8);
+            seams.delete(key);
+            grooves++;
+        }
+    }
+    assert.ok(grooves > 0);
+    assert.equal(seams.size, 0);
+});
+
+test("daytime pollen stays in the woods while lakeside fireflies still appear at night", async () => {
+    const scene = new Group();
+    const uniforms = {night: {value: 0}};
+    const {lilyPads} = botany(new Group(), mat);
+    const life = await wildlife(scene, materials(uniforms), uniforms, lilyPads);
+    const motes = scene.children.find(child => child.isPoints);
+    life.animate(0, -40, 0);
+    const pollen = motes.geometry.attributes.position;
+    assert.ok(motes.visible);
+    life.animate(1, -64.66, 1);
+    assert.equal(motes.visible, false);
+    uniforms.night.value = 1;
+    life.animate(2, -64.66, 1);
+    assert.ok(motes.visible && motes.geometry.attributes.position !== pollen);
+    uniforms.night.value = 0;
+    life.animate(3, -64.66, 1);
+    assert.equal(motes.visible, false);
+    life.animate(4, -40, 0);
+    assert.ok(motes.visible && motes.geometry.attributes.position === pollen);
+});
 
 test("the stream and lake meet the banks without gaps and follow the shallows", () => {
     const water = new Mesh(waterSurface(), new MeshBasicMaterial());
@@ -225,6 +271,38 @@ test("flower visitors follow the blooms, turn smoothly and leave the flowers at 
     assert.ok(flowers.visible && !bee.visible && !butterfly.visible);
 });
 
+test("the sika stag has tapered ears and keeps both antlers on its head while grazing", () => {
+    const scene = new Group();
+    const animate = grazers(scene, mat);
+    const [stag] = scene.children;
+    const [rack] = stag.children;
+    const {pigment, position} = stag.geometry.attributes;
+    for (const side of [-1, 1]) {
+        const base = new Vector3(side * 0.043, 0.61, 0.606);
+        let skull, closest = Infinity;
+        const middle = [], tip = [];
+        for (let i = 0; i < pigment.count; i++) {
+            const p = new Vector3().fromBufferAttribute(pigment, i);
+            if (p.distanceTo(base) < closest) {
+                closest = p.distanceTo(base);
+                skull = i;
+            }
+            if (p.y < 0.59 || p.z > 0.58) continue;
+            const x = side * p.x - 0.064, y = p.y - 0.61;
+            const along = 0.88 * x + 0.475 * y;
+            if (along > 0.204) tip.push(0.475 * x - 0.88 * y);
+            else if (along > 0.075 && along < 0.135) middle.push(0.475 * x - 0.88 * y);
+        }
+        const width = values => Math.max(...values) - Math.min(...values);
+        assert.ok(tip.length > 2 && width(middle) > 0.08 && width(tip) < 0.45 * width(middle));
+        for (let frame = 0; frame <= 135; frame++) {
+            animate(frame / 10, 31);
+            const head = new Vector3().fromBufferAttribute(position, skull);
+            assert.ok(base.clone().applyMatrix4(rack.matrix).distanceTo(head) < 0.04);
+        }
+    }
+});
+
 test("all four hooves stay planted through both grazing transitions", () => {
     const scene = new Group();
     const animate = grazers(scene, mat);
@@ -309,7 +387,7 @@ test("the right bank retains its unloaded branch without a monkey or a camera tu
     assert.equal(walk(-2.7, 0.46, true).yaw, walk(-2.7, 0.46, true, true).yaw);
 });
 
-test("monkeys travel into the woods and release the branch before the next approach", () => {
+test("monkeys stay hidden and leave their branches unloaded on every return", () => {
     const scene = new Group();
     const day = new Group();
     const animate = monkeys(scene, mat, day);
@@ -337,42 +415,112 @@ test("monkeys travel into the woods and release the branch before the next appro
         animate(16, z);
         assert.equal(body.visible, false);
         animate(17, 31.15);
-        animate(18, z);
-        assert.ok(body.visible && body.position.distanceTo(start) < 0.2);
+        assert.equal(animate(18, z), false);
+        assert.equal(body.visible, false);
+        assert.deepEqual(wood.array, unloaded);
     }
 });
 
-// 从实际绘制的网格还原关节。每圈最后一点与首点重合，左右肢体之后是 24 圈尾巴。
+// 每侧依次为手臂、四指、拇指、五趾和腿。尾巴和随动毛束排在左右肢体之后。
+const monkeySide = 13 * 13 + 4 * 6 * 6 + 4 * 6 + 5 * 6 * 8 + 13 * 13;
+
+test("both monkeys share a brown coat with fur rooted on all four moving limbs", () => {
+    const day = new Group();
+    const animate = monkeys(new Group(), mat, day);
+    const limbs = [0, monkeySide - 13 * 13, monkeySide, 2 * monkeySide - 13 * 13];
+    for (const [i, z] of sites.entries()) {
+        const {position, pigment, uv} = day.children[i].children[2].geometry.attributes;
+        const point = (k) => new Vector3().fromBufferAttribute(position, k);
+        const samples = new Map();
+        for (const t of [0, 0.7, 1.9, 2.6]) {
+            animate(i * 10 + t, z);
+            // 由毛束的 UV 还原三角形上的位置，换手后仍应贴在同一块皮肤上。
+            for (let k = 2 * monkeySide + 24 * 9; k < position.count; k += 3 * 37) {
+                const x = uv.getX(k) * 12, y = uv.getY(k) * 12;
+                const root = point(k).lerp(point(k + 1), 0.5);
+                const length = root.distanceTo(point(k + 2));
+                assert.ok(length > 0.003 && length < 0.031);
+                if (y >= 9) continue;
+                const limb = limbs.find(start => {
+                    const a = start + Math.floor(y) * 13 + Math.floor(x);
+                    const u = x % 1, v = y % 1;
+                    const expected = u + v <= 1
+                        ? point(a).multiplyScalar(1 - u - v).addScaledVector(point(a + 1), u).addScaledVector(point(a + 13), v)
+                        : point(a + 14).multiplyScalar(u + v - 1).addScaledVector(point(a + 1), 1 - v).addScaledVector(point(a + 13), 1 - u);
+                    return root.distanceTo(expected) < 0.00001;
+                });
+                if (t === 0 && limb !== undefined) samples.set(k, limb);
+                if (samples.has(k)) assert.equal(limb, samples.get(k));
+            }
+        }
+        assert.deepEqual(new Set(samples.values()), new Set(limbs));
+        const red = pigment.getX(0), blue = pigment.getZ(0);
+        assert.ok(red > 1.8 * blue);
+        assert.deepEqual(pigment.array, day.children[0].children[2].geometry.attributes.pigment.array);
+    }
+});
+
 function monkeyPose(body) {
     const {position} = body.children[2].geometry.attributes;
-    const half = (position.count - 24 * 9) / 2;
     function center(start, count = 8) {
         const joint = new Vector3();
         for (let i = 0; i < count; i++) joint.add(new Vector3().fromBufferAttribute(position, start + i));
         return joint.divideScalar(count);
     }
-    return [0, half].map((start, index) => {
-        const ring = (i) => center(start + 9 * i);
+    return [0, monkeySide].map((start, index) => {
+        const ring = (i) => center(start + 13 * (i + 2), 12);
         const shoulder = ring(0),
             elbow = ring(3),
             wrist = ring(6),
             palm = ring(8);
-        // 11 圈手臂之后是四根手指，取中指末节。
-        const tip = center(start + 11 * 9 + 6 * 6 + 5 * 6, 5);
+        // 两圈肩根和 11 圈手臂之后是四根手指，取中指末节。
+        const tip = center(start + 13 * 13 + 6 * 6 + 5 * 6, 5);
         const side = index * 2 - 1;
         assert.ok(side * palm.x > 0, "wrist crossed the body");
         assert.ok(side * (palm.x - tip.x) > 0, "fingers curled away from the branch");
         const length = shoulder.distanceTo(wrist);
         assert.ok(length < 0.505, "arm stretched");
         const bend = elbow.clone().sub(shoulder).angleTo(wrist.clone().sub(elbow));
-        // 腿在每侧网格的最后十圈，取髋、膝和踝。
-        const leg = start + half - 10 * 9;
-        const hip = center(leg);
-        const knee = center(leg + 3 * 9);
-        const ankle = center(leg + 6 * 9);
+        // 腿在每侧网格的最后十三圈，每圈十二边，取髋、膝和踝。
+        const leg = start + monkeySide - 13 * 13;
+        const hip = center(leg, 12);
+        const knee = center(leg + 4 * 13, 12);
+        const ankle = center(leg + 9 * 13, 12);
         return {height: palm.applyQuaternion(body.quaternion).y, length, bend, elbow, hip, knee, ankle};
     });
 }
+
+test("both feet keep the big toe inside and curl four separate toes under the sole", () => {
+    const day = new Group();
+    const animate = monkeys(new Group(), mat, day);
+    for (const [i, z] of sites.entries()) {
+        const body = day.children[i];
+        const {position} = body.children[2].geometry.attributes;
+        for (let frame = 0; frame < 90; frame++) {
+            animate(i * 10 + frame / 30, z);
+            if (!body.visible) break;
+            const inverse = body.children[0].quaternion.clone().invert();
+            for (const side of [-1, 1]) {
+                const leg = (side < 0 ? monkeySide : 2 * monkeySide) - 13 * 13;
+                const joint = (at) => new Vector3().fromBufferAttribute(position, at).applyQuaternion(inverse);
+                const center = (i) => joint(leg + 13 * i).lerp(joint(leg + 13 * i + 6), 0.5);
+                const ball = center(11);
+                const forward = ball.clone().sub(center(9)).normalize();
+                const under = new Vector3(0, -forward.z, forward.y).normalize();
+                // 每根脚趾六圈，每圈七边。最后一圈收在趾尖。
+                const tip = (j) => joint(leg - (5 - j) * 6 * 8 + 5 * 8).sub(ball);
+                assert.ok(side * tip(0).x < -0.02);
+                let previous = -Infinity;
+                for (let j = 1; j <= 4; j++) {
+                    const point = tip(j);
+                    assert.ok(point.dot(forward) > 0.025 && point.dot(under) > 0.009);
+                    assert.ok(side * point.x > previous + 0.01);
+                    previous = side * point.x;
+                }
+            }
+        }
+    }
+});
 
 test("a swinging monkey hangs from a straight supporting arm and hooks its fingers inward", () => {
     const day = new Group();
@@ -500,37 +648,67 @@ test("the kittens keep their supporting feet planted and bend the raised wrist b
     assert.deepEqual(position.array, rest.array);
 });
 
-test("the squirrel keeps climbing across each foothold while its supporting paws stay put", () => {
+test("the squirrel darts, looks back with all paws planted, then sprints around the trunk", () => {
     const day = new Group();
     const animate = visitors(new Group(), mat, day);
     const site = day.children[1];
-    // 躯干之后每条腿依次是上段、下段和爪子。爪子使用树干坐标，躯干在两次落脚间持续经过。
+    // 躯干之后每条腿依次是上段、下段和爪子。
     const [body] = site.children;
     const paws = site.children.filter((_, index) => index > 0 && index % 3 === 0);
     assert.equal(paws.length, 4);
-    animate(0, -45);
-    animate(1, -52);
+    assert.equal(animate(0, -45), false);
+    assert.equal(animate(1, -52), true);
     const previous = body.position.clone();
-    let moving = 0;
-    for (let frame = 1; frame <= 200; frame++) {
-        const time = 1 + frame / 80;
-        animate(time, -52);
+    const peaks = [0, 0, 0];
+    let looking, plantedAtRest;
+    for (let frame = 1; frame <= 240; frame++) {
+        const t = frame / 100;
+        const time = 1 + t;
+        assert.equal(animate(time, -52), true);
         assert.ok(site.visible);
-        if (frame > 24) {
-            const speed = 80 * previous.distanceTo(body.position);
-            assert.ok(speed > 0.42 && speed < 2, `body speed ${speed} at frame ${frame}`);
-        }
+        const speed = 100 * previous.distanceTo(body.position);
+        assert.ok(speed < 3.5, `body jumped at ${t}s: ${speed}`);
+        const run = t < 0.8 ? 0 : t < 1.5 ? 1 : 2;
+        peaks[run] = Math.max(peaks[run], speed);
         previous.copy(body.position);
         const feet = paws.map((paw) => paw.position.clone());
+        if (t >= 0.66 && t <= 0.93) {
+            plantedAtRest ??= feet;
+            assert.deepEqual(feet, plantedAtRest);
+            assert.ok(speed < 0.08);
+            looking ??= body.children[0].quaternion.clone();
+            if (t === 0.8) assert.ok(looking.angleTo(body.children[0].quaternion) > 0.4);
+        }
+        if (t >= 1.46 && t <= 1.56) assert.ok(speed < 0.08);
         animate(time + 0.0005, -52);
         const planted = paws.filter((paw, j) => paw.position.distanceTo(feet[j]) < 0.000001);
         assert.ok(planted.length >= 2, `lost support at frame ${frame}`);
-        if (planted.length < 4) moving++;
     }
-    assert.ok(moving > 120);
+    assert.ok(peaks.every(speed => speed > 1.4), `burst speeds ${peaks}`);
+    assert.equal(animate(3.5, -52), false);
+    assert.equal(site.visible, false);
 });
 
-test("the rabbit and squirrel retreat once and wait until the viewer has left", () => {
+test("only a fresh page restores animals that fled before a scene rebuild", () => {
+    function scene(fled) {
+        const day = new Group();
+        const animate = monkeys(new Group(), mat, day, fled);
+        day.visible = false;
+        animate(0, -52);
+        day.visible = true;
+        return animate;
+    }
+    const fled = new Set();
+    const first = scene(fled);
+    assert.equal(first(1, sites[0]), true);
+    assert.equal(first(10, sites[0]), false);
+    const rebuilt = scene(fled);
+    assert.equal(rebuilt(1, sites[0]), false);
+    assert.equal(rebuilt(2, sites[1]), true);
+    assert.equal(scene(new Set())(1, sites[0]), true);
+});
+
+test("the rabbit and squirrel stay hidden even after returning to the clearing", () => {
     const meadow = new Group();
     const day = new Group();
     const graze = grazers(meadow, mat);
@@ -554,7 +732,9 @@ test("the rabbit and squirrel retreat once and wait until the viewer has left", 
         assert.equal(animal.visible, false);
         animate(20, 31.15);
         animate(22, z + 2);
-        assert.ok(animal.visible && subject.position.distanceTo(initial) < 0.05);
+        assert.equal(animal.visible, false);
+        animate(23, z);
+        assert.equal(animal.visible, false);
     }
 });
 

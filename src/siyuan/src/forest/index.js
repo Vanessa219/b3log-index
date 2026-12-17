@@ -14,7 +14,6 @@ import {
     MathUtils,
 } from "three";
 import {textures} from "./textures.js";
-import {materials} from "./materials.js";
 import {lake} from "./lake.js";
 import {walk, stops, approachZ, boulder, bridge, clearing} from "./route.js";
 
@@ -220,7 +219,7 @@ async function run(renderer, signal, stop) {
     function render(now) {
         if (active && lastTime) {
             const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
-            const moving = swinging || turning || Math.abs(path - goal) > 0.00014;
+            const moving = swinging || life.climbing || turning || Math.abs(path - goal) > 0.00014;
             // 试绘不限帧，移动时约 60 帧，停留时约 30 帧。
             const result = budget.sample(now - lastTime, probing ? 0 : moving ? 14.5 : 29);
             if (result === "skip") return request();
@@ -353,8 +352,7 @@ async function run(renderer, signal, stop) {
 }
 
 async function buildWorld(scene, renderer, camera, uniforms) {
-    const mat = materials(uniforms);
-    const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}, {compileForest}] = await Promise.all([
+    const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}, {compileForest}, {materials}] = await Promise.all([
         import(/* webpackChunkName: "forest-life" */ "./life.js"),
         import(/* webpackChunkName: "forest-world" */ "./trail.js"),
         import(/* webpackChunkName: "forest-world" */ "./terrain.js"),
@@ -362,8 +360,10 @@ async function buildWorld(scene, renderer, camera, uniforms) {
         import(/* webpackChunkName: "forest-botany" */ "./botany.js"),
         import(/* webpackChunkName: "forest-woodland" */ "./stars.js"),
         import(/* webpackChunkName: "forest-world" */ "./precompile.js"),
+        import(/* webpackChunkName: "forest-world" */ "./materials.js"),
     ]);
     await yieldToPage();
+    const mat = materials(uniforms);
     const {shadows, silhouette} = daylight(scene, renderer, uniforms);
     const {water, sky} = lake(scene, uniforms, waterSurface());
     const stars = starField(sky, uniforms);

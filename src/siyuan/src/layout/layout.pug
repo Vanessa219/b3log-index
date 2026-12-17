@@ -60,7 +60,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=12">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=13">');
                 (() => {
                     const link = document.createElement("link");
                     link.rel = "preload";
@@ -68,7 +68,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                     link.fetchPriority = "high";
                     const portrait = matchMedia("(orientation: portrait)").matches;
                     const night = matchMedia("(prefers-color-scheme: dark)").matches;
-                    link.href = assetRoot + "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
+                    link.href = assetRoot + "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night.webp" : "-day.webp?v=2");
                     document.head.appendChild(link);
                 })();
         script.

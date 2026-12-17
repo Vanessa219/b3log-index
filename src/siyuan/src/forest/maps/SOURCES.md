@@ -85,11 +85,13 @@
 - `grove.js` 为灌木和树冠生成带叶的枝梢。沿路松树、坡地松树和湖边松树共享分层的针叶枝模型，远岸林线用多层闭合的树冠。渲染时分别按主镜头、光源和水面视野筛选实例
 - `fungi.webp` 与 `fungi.bin` 依次为 [毒蝇鹅膏](https://tevy.dev/models/fly-agaric) 和 [牛肝菌](https://tevy.dev/models/porcini-mushroom)。每组先存顶点数和索引数，再写顶点和三角形索引。每个顶点用三个 Int16 存储位置（除以 131072），三个 Int16 存储法线（除以 32767），两个 Uint16 存储 UV（除以 65535）。计数和索引为 Uint16，所有字段均采用小端字节序
 
-## 狍鹿和白兔
+## 梅花鹿和白兔
 
 `roe.bin` 和 `roe.webp` 来自 [tevy 的 Roe Deer](https://tevy.dev/models/roe-deer) 的第一级简化模型，按 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。保留原网格、UV 和骨骼权重。混合站立与进食动作后，按草坡上四个落蹄点反推腿部关节。每秒采样 10 帧，共 135 帧。浏览器在相邻帧之间插值，只在草地可见时计算蒙皮。
 
-在 `src/siyuan/` 下运行 `node scripts/bake-roe.mjs 路径/roe.glb` 可由原始模型生成 `src/forest/maps/roe.bin`，也可用第二个参数指定输出路径。改变狍鹿位置、地面高度或坡度后，需重新核对落蹄点并运行 `pnpm test`。
+在 `src/siyuan/` 下运行 `node scripts/bake-roe.mjs 路径/roe.glb` 可由原始模型生成 `src/forest/maps/roe.bin`，也可用第二个参数指定输出路径。
+
+运行 `node scripts/bake-sika.mjs` 从仓库中的 `roe.bin` 生成首页使用的 `sika.bin`。脚本移除原角，重新塑造耳廓、颈部、胸廓、后腿与短尾，并调整抬头时的骨骼姿态。`grazers.js` 将分叉茸角绑定到头骨，`materials.js` 在静止姿态上绘制夏毛、白斑、背线和臀斑。改变鹿的位置、地面高度或坡度后，需重新核对落蹄点并运行 `pnpm test`。
 
 白兔使用 [Mountain Hare](https://tevy.dev/models/mountain-hare) 的第一级简化模型。将低头、进食和跳跃动作按每秒 16 帧烘焙到 `hare.bin`，在着色器中使用 `hare.webp` 的纹理明暗调整毛色。黑白猫和松鼠的造型及动作由 `visitors.js` 生成。
 

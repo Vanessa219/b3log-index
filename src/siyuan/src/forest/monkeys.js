@@ -11,29 +11,34 @@ const windUp = 0.28;
 const acceleration = 1.12;
 const releaseAt = windUp + acceleration * 0.5;
 const knuckleLengths = [0.017, 0.0205, 0.021, 0.019];
+const toeLengths = [0.039, 0.045, 0.049, 0.046, 0.038];
+const toeSegments = [0.32, 0.32, 0.21, 0.1, 0.05];
 const {smoothstep, lerp} = MathUtils;
 
-// 胸腹和脸颊留出浅毛，耳缘、眼眶和口鼻的颜色比额头深。侧脸也能看清突出的短吻部。
-function primate(parent, mat, coatColor) {
+// 棕褐色背毛经两肋逐渐过渡到浅色的胸腹和颊毛。
+const brownCoat = {back: 0x805436, flank: 0x996c46, chest: 0xb48e66, belly: 0xd2b795, limb: 0x90613e, cuff: 0x664632};
+
+function primate(parent, mat, {back, flank, chest, belly}) {
     const body = new Patch(109, Surface.pelt, 19);
-    const dark = 0x392420,
-        cheek = 0xe6be87,
-        amber = 0xc37839;
     coat(
         body,
         [
-            [-0.303, -0.037, 0.029, 0.04],
-            [-0.273, -0.023, 0.089, 0.081],
-            [-0.213, -0.018, 0.088, 0.084],
-            [-0.142, 0.001, 0.083, 0.082],
-            [-0.075, 0.014, 0.103, 0.092],
-            [-0.013, 0.004, 0.113, 0.087],
-            [0.035, 0.023, 0.064, 0.07],
-            [0.071, 0.052, 0.045, 0.046],
+            [-0.294, -0.034, 0.03, 0.041],
+            [-0.264, -0.023, 0.081, 0.076],
+            [-0.213, -0.018, 0.083, 0.077],
+            [-0.156, -0.007, 0.073, 0.075],
+            [-0.087, 0.006, 0.091, 0.088],
+            [-0.034, 0.003, 0.107, 0.091],
+            [0.003, -0.004, 0.109, 0.085],
+            [0.039, 0.015, 0.067, 0.067],
+            [0.073, 0.046, 0.052, 0.049],
         ],
-        (p, c) => (c > 0.49 + 0.11 * sin(p.y * 32) ? 0xe0aa70 : coatColor),
-        20,
-        12700
+        (p, c) => {
+            const front = c + 0.085 * sin(p.y * 32) + 0.046 * sin(p.x * 94);
+            return front > 0.74 ? belly : front > 0.46 ? chest : front > 0.11 ? flank : back;
+        },
+        28,
+        21400
     );
     const trunk = body.mesh(mat);
     parent.add(trunk);
@@ -41,111 +46,250 @@ function primate(parent, mat, coatColor) {
     coat(
         head,
         [
-            [-0.079, 0.03, 0.028, 0.042],
-            [-0.059, 0.029, 0.074, 0.072],
-            [-0.018, 0.021, 0.096, 0.083],
-            [0.024, 0.004, 0.094, 0.088],
-            [0.066, -0.006, 0.082, 0.076],
-            [0.094, -0.007, 0.049, 0.056],
-            [0.105, -0.019, 0.004, 0.005],
+            [-0.067, 0.026, 0.019, 0.031],
+            [-0.052, 0.019, 0.047, 0.05],
+            [-0.027, 0.007, 0.067, 0.068],
+            [0.001, -0.002, 0.071, 0.073],
+            [0.027, -0.007, 0.069, 0.076],
+            [0.052, -0.013, 0.058, 0.065],
+            [0.069, -0.018, 0.033, 0.043],
+            [0.077, -0.026, 0.004, 0.005],
         ],
-        (p, c) => (c > 0.51 && p.y < 0.052 ? dark : c > -0.25 && p.y < 0.037 ? cheek : coatColor),
-        23,
-        16800
+        (p, c) => {
+            if (p.y > 0.036 - 0.28 * abs(p.x) || c < -0.25) return back;
+            if (c > 0.67) return 0x705244;
+            return c > 0.37 || p.y < -0.032 ? chest : flank;
+        },
+        32,
+        34500
     );
+    // 眉弓、鼻梁、上唇和下颌用一条连续侧面轮廓，眼窝后退到眉弓下方。
+    coat(head, [
+        [-0.067, 0.061, 0.001, 0.001],
+        [-0.064, 0.066, 0.018, 0.022],
+        [-0.058, 0.069, 0.027, 0.032],
+        [-0.046, 0.075, 0.035, 0.037],
+        [-0.033, 0.074, 0.036, 0.04],
+        [-0.018, 0.066, 0.037, 0.037],
+        [-0.006, 0.048, 0.047, 0.041],
+        [0.01, 0.043, 0.047, 0.038],
+        [0.024, 0.044, 0.047, 0.042],
+        [0.036, 0.038, 0.042, 0.034],
+        [0.047, 0.028, 0.019, 0.021],
+    ], (p, c) => {
+        if (p.y > 0.021) return 0x65503f;
+        if (p.y > -0.011 && abs(p.x) > 0.009) return 0x63483c;
+        return c > 0.52 ? 0x956d5c : 0x805e50;
+    }, 36, 0);
+    head.oval(v(0, -0.021, 0.1), 0.012, 0.009, 0.0105, 0x876150, 0, 16);
     for (const s of [-1, 1]) {
-        head.oval(v(s * 0.089, 0.003, -0.005), 0.033, 0.038, 0.017, amber, 0, 10);
-        head.oval(v(s * 0.095, 0.004, 0.008), 0.022, 0.025, 0.009, 0x815044, 0, 8);
-        head.oval(v(s * 0.048, 0.009, 0.083), 0.043, 0.042, 0.022, cheek, 0, 12, 0, Surface.pelt, s * 0.22);
-        head.oval(v(s * 0.032, 0.009, 0.098), 0.031, 0.024, 0.016, 0x693d27, 0, 11);
-        head.oval(v(s * 0.03, 0.012, 0.109), 0.015, 0.015, 0.012, 0x241815, 0, 11, 0, Surface.eye);
-        head.oval(v(s * 0.029 - 0.003, 0.017, 0.12), 0.004, 0.004, 0.003, 0xfff5dc, 0, 6, 0, Surface.eye);
-        head.oval(v(s * 0.037, 0.038, 0.095), 0.037, 0.011, 0.009, 0xfae1b9, 0, 9, 0, Surface.pelt, -s * 0.15);
+        head.oval(v(s * 0.067, 0.001, -0.012), 0.017, 0.024, 0.014, 0x826352, 0, 14, 0, Surface.pelt, -s * 0.31);
+        head.oval(v(s * 0.075, 0.002, -0.005), 0.009, 0.016, 0.009, 0x533b32, 0, 12);
+        head.tube(
+            [v(s * 0.071, -0.014, 0), v(s * 0.082, 0.004, -0.001), v(s * 0.077, 0.019, -0.002), v(s * 0.065, 0.017, 0.003)],
+            [0.001, 0.0024, 0.003, 0.001], 0x906c57, 6, 12
+        );
+        head.oval(v(s * 0.021, 0.008, 0.075), 0.011, 0.0062, 0.006, 0x332419, 0, 16, 0, Surface.eye);
+        head.oval(v(s * 0.02, 0.008, 0.08), 0.004, 0.0041, 0.0015, 0x110f0e, 0, 12, 0, Surface.eye);
+        head.oval(v(s * 0.02 - 0.002, 0.01, 0.0813), 0.001, 0.0008, 0.0006, 0xbeb8ac, 0, 6, 0, Surface.eye);
+        for (const lid of [-1, 1]) {
+            head.tube(
+                [v(s * 0.011, 0.007, 0.079), v(s * 0.021, 0.008 + lid * 0.006, 0.078), v(s * 0.033, 0.009, 0.069)],
+                [0.001, 0.0021, 0.0013], lid > 0 ? 0x493126 : 0x805c4a, 6, 9
+            );
+        }
+        // 浅色颊毛从眼角往下颌和耳后散开，打破面部与短毛之间整齐的边缘。
+        for (let i = 0; i < 480; i++) {
+            const t = head.rand();
+            const y = 0.023 - t * 0.065;
+            const x = 0.036 + 0.012 * head.rand() - 0.01 * t ** 3;
+            const z = 0.044 + 0.008 * head.rand() + 0.012 * t;
+            const n = v(s * 0.66, -t * 0.43, 0.74).normalize();
+            const tone = 0.61 + 0.4 * head.rand();
+            const len = 0.007 + head.rand() * 0.014;
+            const tuft = (p) => head.solid.vertex(p, n, x, t, belly, tone, 0, 0, Surface.pelt);
+            const a = tuft(v(s * x, y, z));
+            const b = tuft(v(s * x, y + 0.0014, z));
+            const c = tuft(v(s * (x + len), y - len * (0.55 * t + head.rand() * 0.65), z - head.rand() * 0.009));
+            head.solid.indices.push(a, b, c);
+        }
+        head.oval(v(s * 0.006, -0.022, 0.106), 0.0075, 0.0056, 0.005, 0x765346, 0, 12);
+        head.oval(v(s * 0.0055, -0.023, 0.11), 0.0028, 0.002, 0.0014, 0x2c201c, 0, 10, 0, Surface.pelt, -s * 0.44);
     }
-    head.oval(v(0, -0.04, 0.096), 0.047, 0.036, 0.044, 0x96614b, 0, 13);
-    head.oval(v(0, -0.022, 0.13), 0.024, 0.015, 0.014, dark, 0, 10);
     head.tube(
-        [v(-0.025, -0.047, 0.131), v(0, -0.05, 0.139), v(0.025, -0.047, 0.131)],
-        [0.0018, 0.0025, 0.0018],
-        dark,
-        5,
-        5
+        [v(-0.029, -0.047, 0.095), v(-0.018, -0.045, 0.107), v(0, -0.044, 0.113), v(0.018, -0.045, 0.107), v(0.029, -0.047, 0.095)],
+        [0.0005, 0.0012, 0.0014, 0.0012, 0.0005], 0x402e28, 6, 14
     );
     const face = head.mesh(mat);
-    face.position.set(0, 0.071, 0.088);
+    face.position.set(0, 0.072, 0.073);
     parent.add(face);
     return {trunk, face};
 }
 
+// 毛根只在建模时取样一次，用所在三角形的重心坐标跟随皮肤，屈肘和弯膝时不会滑动。
+function movingFur(patch, strands) {
+    const {solid, rand} = patch;
+    const tufts = [];
+    const root = v(), n = v(), along = v(), across = v(), temp = v();
+    for (const {start, ring, hinge, joints, counts, shade} of strands) {
+        if (!counts) continue;
+        for (const [i, count] of counts.entries()) {
+            for (let j = 0; j < count; j++) {
+                const column = Math.floor(rand() * (ring.length - 1));
+                const corner = start + i * ring.length + column;
+                const x = rand(), y = rand();
+                const reverse = x + y > 1;
+                const a = reverse ? corner + ring.length + 1 : corner;
+                const b = reverse ? a - 1 : a + 1;
+                const c = reverse ? a - ring.length : a + ring.length;
+                const t = (i + y) / (joints.length - 1);
+                const length = (0.011 + 0.014 * rand()) * (hinge ? 1 - 0.55 * smoothstep(t, 0.28, 0.72) : 0.45);
+                const tone = 0.68 + 0.53 * rand();
+                const color = shade(t);
+                const k = solid.xyz.length / 3;
+                for (let m = 0; m < 3; m++) {
+                    solid.vertex(root, n, (column + x) / (ring.length - 1), t, color, tone + (m === 2 ? 0.13 : 0), 0, 0, Surface.pelt);
+                }
+                solid.indices.push(k, k + 1, k + 2);
+                tufts.push({
+                    a, b, c, k, u: reverse ? 1 - x : x, v: reverse ? 1 - y : y,
+                    length: reverse ? -length : length,
+                    width: 0.00055 + rand() * 0.0008,
+                    lift: length * (0.2 + 0.28 * rand()),
+                    drift: length * (rand() - 0.5) * 0.48,
+                });
+            }
+        }
+    }
+    return (position, normal) => {
+        for (const {a, b, c, k, u, v, length, width, lift, drift} of tufts) {
+            root.fromBufferAttribute(position, a);
+            across.fromBufferAttribute(position, b).sub(root);
+            along.fromBufferAttribute(position, c).sub(root);
+            root.addScaledVector(across, u).addScaledVector(along, v);
+            n.fromBufferAttribute(normal, a).multiplyScalar(1 - u - v)
+                .addScaledVector(temp.fromBufferAttribute(normal, b), u)
+                .addScaledVector(temp.fromBufferAttribute(normal, c), v).normalize();
+            along.addScaledVector(n, -along.dot(n)).normalize();
+            across.crossVectors(n, along);
+            for (let m = 0; m < 3; m++) normal.setXYZ(k + m, n.x, n.y, n.z);
+            temp.copy(root).addScaledVector(across, -width);
+            position.setXYZ(k, temp.x, temp.y, temp.z);
+            temp.copy(root).addScaledVector(across, width);
+            position.setXYZ(k + 1, temp.x, temp.y, temp.z);
+            temp.copy(root).addScaledVector(along, length).addScaledVector(n, lift).addScaledVector(across, drift);
+            position.setXYZ(k + 2, temp.x, temp.y, temp.z);
+        }
+    };
+}
+
 // 四肢和长尾共用一个动态网格。按关节位置重排每圈截面，肘、膝弯曲时保留连贯的轮廓。
-function skeleton(parent, mat, color) {
+function skeleton(parent, mat, {back, limb, cuff}) {
     const patch = new Patch(192, Surface.pelt, 19);
     const strands = [];
-    function strand(radii, shade, sides = 8) {
+    function strand(radii, shade, sides = 8, {hinge, counts, reference} = {}) {
         const start = patch.solid.xyz.length / 3;
         const joints = radii.map(() => v());
         const ring = Array.from({length: sides + 1}, (_, i) => [cos((i * tau) / sides), sin((i * tau) / sides)]);
         for (let i = 0; i < radii.length; i++) {
             const t = i / (radii.length - 1);
             for (let j = 0; j <= sides; j++) {
-                const k = patch.solid.vertex(joints[i], v(0, 1, 0), j / sides, t, shade(t), 0.96, 0, 0, Surface.pelt);
+                const tone = hinge && t < 0.74 ? 0.84 + 0.23 * patch.rand() : 0.96;
+                const k = patch.solid.vertex(joints[i], v(0, 1, 0), j / sides, t, shade(t), tone, 0, 0, Surface.pelt);
                 if (i && j) patch.solid.quad(k - sides - 2, k - sides - 1, k - 1, k);
             }
         }
-        strands.push({joints, start, ring, radii});
+        if (Array.isArray(radii.at(-1))) {
+            const front = start + (joints.length - 1) * (sides + 1);
+            for (let i = 1; i < sides - 1; i++) patch.solid.indices.push(front, front + i, front + i + 1);
+        }
+        strands.push({joints, start, ring, radii, hinge, counts, shade, reference});
         return joints;
     }
-    const fur = (t) => (t < 0.43 ? color : t < 0.76 ? 0xb8753c : 0x452a22);
+    const fur = (t) => (t < 0.38 ? back : t < 0.59 ? limb : t < 0.75 ? cuff : 0x54433b);
+    // 各段按表面积分配毛束，止于腕踝，掌面和指趾留空。
+    const armCoat = {hinge: 5, reference: v(0, 0, 1), counts: [58, 72, 195, 338, 60, 58, 260, 138]};
+    const legCoat = {hinge: 4, reference: v(1, 0, 0), counts: [115, 159, 129, 29, 29, 105, 94, 69, 17]};
+    function forelimb() {
+        // 肩根两圈嵌进胸廓，肩关节向上滑动时上臂仍与躯干相连。
+        const chain = strand([
+            0.018, 0.041, 0.045, 0.04, 0.03, 0.026, 0.03, 0.026, 0.019, 0.023, 0.027, 0.021, 0.006,
+        ], fur, 12, armCoat);
+        return {root: chain[0], deltoid: chain[1], arm: chain.slice(2)};
+    }
     const pair = [-1, 1].map((side) => ({
         side,
         grip: {across: v(), along: v(), normal: v()},
-        arm: strand([0.032, 0.052, 0.042, 0.035, 0.037, 0.032, 0.024, 0.025, 0.027, 0.021, 0.006], fur),
+        ...forelimb(),
         fingers: knuckleLengths.map(() => strand([0.008, 0.0076, 0.007, 0.0066, 0.0058, 0.0038], () => 0x482920, 5)),
         thumb: strand([0.011, 0.0105, 0.009, 0.004], () => 0x593525, 5),
-        leg: strand([0.037, 0.066, 0.058, 0.045, 0.045, 0.033, 0.024, 0.028, 0.023, 0.006], fur),
+        toes: toeLengths.map((_, j) => strand(
+            j ? [0.0065, 0.0059, 0.0051, 0.0053, 0.0044, 0] : [0.011, 0.009, 0.007, 0.0067, 0.005, 0],
+            (t) => t < 0.6 ? 0x514038 : 0x675049, 7
+        )),
+        leg: strand([
+            0.034, 0.047, 0.042, 0.031, 0.028,
+            0.027, 0.031, 0.023, 0.017, 0.016,
+            [0.016, 0.014], [0.025, 0.011], [0.019, 0.005],
+        ], fur, 12, legCoat),
     }));
     const tail = strand(
-        Array.from({length: 24}, (_, i) => 0.026 - 0.012 * (i / 23) ** 2 - (i === 23 ? 0.011 : 0)),
-        (t) => (t < 0.39 ? color : t < 0.74 ? 0x9a542b : 0x482a21)
+        Array.from({length: 24}, (_, i) => 0.022 - 0.011 * (i / 23) ** 2 - (i === 23 ? 0.009 : 0)),
+        (t) => (t < 0.21 ? back : t < 0.53 ? limb : t < 0.84 ? cuff : 0x493f36),
+        8, {reference: v(1, 0, 0), counts: Array.from({length: 23}, (_, i) => 31 - i)}
     );
+    const groom = movingFur(patch, strands);
     const mesh = patch.mesh(mat);
     parent.add(mesh);
     const {position, normal} = mesh.geometry.attributes;
     for (const attr of [position, normal]) attr.setUsage(DynamicDrawUsage);
     mesh.geometry.boundingSphere = new Sphere(v(0, -0.14, 0), 1.21);
     const axis = v(),
+        tangent = v(),
         u = v(),
         w = v(),
         n = v();
-    function update() {
-        for (const {joints, start, ring, radii} of strands) {
+    const lateral = v();
+    function update(hips) {
+        lateral.set(1, 0, 0).applyQuaternion(hips);
+        for (const {joints, start, ring, radii, hinge, reference} of strands) {
             let k = start;
+            if (hinge) tangent.subVectors(joints[hinge + 1], joints[hinge - 1]).normalize();
             for (let i = 0; i < joints.length; i++) {
                 const p = joints[i];
                 axis.subVectors(joints[i + 1] || p, joints[i - 1] || p).normalize();
-                if (!i) u.set(abs(axis.x) > 0.86 ? 0 : 1, abs(axis.x) > 0.86 ? 1 : 0, 0);
+                // 屈肘和弯膝时让相邻两圈逐渐转向关节切线，避免外侧形成尖角。
+                if (hinge && abs(i - hinge) === 1) axis.lerp(tangent, 0.45).normalize();
+                if (!i) {
+                    // 有毛的截面随躯干转动，避免摆臂时切换基准轴导致整圈毛束跳动。
+                    if (reference) u.copy(reference).applyQuaternion(hips);
+                    else u.set(abs(axis.x) > 0.86 ? 0 : 1, abs(axis.x) > 0.86 ? 1 : 0, 0);
+                }
+                // 脚掌沿左右方向展宽，脚背到脚底保持较薄的椭圆截面。
+                const sole = Array.isArray(radii[i]);
+                if (sole) u.copy(lateral);
                 w.crossVectors(axis, u).normalize();
                 u.crossVectors(w, axis);
                 for (const [a, b] of ring) {
-                    n.copy(u).multiplyScalar(a).addScaledVector(w, b);
-                    normal.setXYZ(k, n.x, n.y, n.z);
-                    n.multiplyScalar(radii[i]).add(p);
+                    if (sole) {
+                        const [width, height] = radii[i];
+                        n.copy(u).multiplyScalar(a * height).addScaledVector(w, b * width).normalize();
+                        normal.setXYZ(k, n.x, n.y, n.z);
+                        n.copy(p).addScaledVector(u, a * width).addScaledVector(w, b * height);
+                    } else {
+                        n.copy(u).multiplyScalar(a).addScaledVector(w, b);
+                        normal.setXYZ(k, n.x, n.y, n.z);
+                        n.multiplyScalar(radii[i]).add(p);
+                    }
                     position.setXYZ(k, n.x, n.y, n.z);
                     k++;
                 }
             }
         }
+        groom(position, normal);
         position.needsUpdate = normal.needsUpdate = true;
     }
     return {pair, tail, update};
-}
-
-function shapeLimb(chain) {
-    const origin = chain[0], hinge = chain[3], end = chain[6];
-    chain[1].lerpVectors(origin, hinge, 0.31);
-    chain[2].lerpVectors(origin, hinge, 0.82);
-    chain[4].lerpVectors(hinge, end, 0.21);
-    chain[5].lerpVectors(hinge, end, 0.64);
 }
 
 // 手腕跟随树枝，由肩腕反求肘部。后腿悬空，由髋部带动膝盖，小腿和脚尖稍后才甩过最低点。
@@ -153,18 +297,43 @@ function bendArm(arm, side) {
     const axis = v().subVectors(arm[6], arm[0]);
     const depth = 0.5 * Math.sqrt(Math.max(0, armLength ** 2 - axis.lengthSq()));
     const pole = v(1.23 * side, -0.15, -0.91).projectOnPlane(axis).normalize();
-    arm[3].lerpVectors(arm[0], arm[6], 0.5).addScaledVector(pole, depth);
-    shapeLimb(arm);
+    const elbow = arm[3].lerpVectors(arm[0], arm[6], 0.5).addScaledVector(pole, depth);
+    arm[1].lerpVectors(arm[0], elbow, 0.31);
+    arm[2].lerpVectors(arm[0], elbow, 0.89);
+    arm[4].lerpVectors(elbow, arm[6], 0.11);
+    arm[5].lerpVectors(elbow, arm[6], 0.64);
 }
 
-function swingLeg(leg, side, hips, thigh, shin, toe) {
+function swingLeg(leg, toes, side, hips, thigh, shin, toe) {
     const hip = leg[0].set(0.052 * side, -0.22, -0.02);
-    const knee = leg[3].set(0.055 * side, -0.157 * cos(thigh), 0.157 * sin(thigh)).add(hip);
-    const ankle = leg[6].set(0.02 * side, -0.165 * cos(shin), 0.165 * sin(shin)).add(knee);
-    leg[7].set(0, -0.04 * sin(toe), 0.04 * cos(toe)).add(ankle);
-    leg[8].set(0.012 * side, -0.087 * sin(toe), 0.087 * cos(toe)).add(ankle);
-    leg[9].set(0, -0.031 * sin(toe + 0.58), 0.031 * cos(toe + 0.58)).add(leg[8]);
-    shapeLimb(leg);
+    const knee = leg[4].set(0.043 * side, -0.161 * cos(thigh), 0.161 * sin(thigh)).add(hip);
+    const ankle = leg[9].set(0.012 * side, -0.166 * cos(shin), 0.166 * sin(shin)).add(knee);
+    // 膝盖两侧收窄，小腿肚在膝下稍微隆起，再收向脚踝。
+    leg[1].lerpVectors(hip, knee, 0.26);
+    leg[2].lerpVectors(hip, knee, 0.56);
+    leg[3].lerpVectors(hip, knee, 0.92).lerp(ankle, 0.012);
+    leg[5].lerpVectors(ankle, knee, 0.92).lerp(hip, 0.012);
+    leg[6].lerpVectors(knee, ankle, 0.37);
+    leg[7].lerpVectors(knee, ankle, 0.66);
+    leg[8].lerpVectors(knee, ankle, 0.93);
+    leg[10].set(0, -0.014 * sin(toe), 0.014 * cos(toe)).add(ankle);
+    leg[11].set(0.004 * side, -0.059 * sin(toe), 0.059 * cos(toe)).add(ankle);
+    leg[12].set(0.005 * side, -0.066 * sin(toe), 0.066 * cos(toe)).add(ankle);
+    // 拇趾从足内侧伸出，向其余四趾对握。其余趾根埋入前掌，末节向足底卷曲。
+    for (let j = 0; j < toes.length; j++) {
+        const digit = toes[j];
+        digit[0].copy(leg[11]);
+        if (!j) digit[0].lerp(leg[10], 0.46);
+        digit[0].x += side * (j ? (j - 2.5) * 0.011 : -0.012);
+        for (let k = 1; k < digit.length; k++) {
+            const length = toeLengths[j] * toeSegments[k - 1];
+            const spread = side * (j ? (j - 2.5) * 0.072 : -1.47 + 0.46 * k);
+            const angle = toe + (j ? 0.14 + 0.34 * (k - 1) + 0.04 * j : 0.24 + 0.17 * k);
+            const reach = length * cos(spread);
+            digit[k].set(length * sin(spread), -reach * sin(angle), reach * cos(angle)).add(digit[k - 1]);
+        }
+        for (const p of digit) p.applyQuaternion(hips);
+    }
     for (const p of leg) p.applyQuaternion(hips);
 }
 
@@ -216,12 +385,12 @@ function loadBranch({weight, deform, dir}, t, speed, last) {
     deform(sway);
 }
 
-function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
+function swing(scene, mat, branch, {size, speed, offset, near, leap}, fled) {
     const body = new Group();
     body.scale.setScalar(size);
     scene.add(body);
-    const {trunk, face} = primate(body, mat, color);
-    const {pair, tail, update} = skeleton(body, mat, color);
+    const {trunk, face} = primate(body, mat, brownCoat);
+    const {pair, tail, update} = skeleton(body, mat, brownCoat);
     const {holds, dir} = branch;
     const inverse = new Quaternion();
     const up = v(),
@@ -230,15 +399,15 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
         sideways = v(),
         span = v();
     const last = holds.length - 2;
-    const notice = encounter(near, near + 18);
+    const notice = encounter(near, fled);
     let loadedAt;
     return (time, z) => {
         branch.show(z);
-        const elapsed = notice(time, z);
+        const elapsed = scene.visible ? notice(time, z) : -1;
         const move = Math.max(0, (elapsed - offset * 0.015) * speed);
         const launch = (move - last - releaseAt) / speed;
         const flight = Math.max(0, launch);
-        // 前爪到达叶丛后的落脚枝时结束下落。沿原路小幅回滚时，不会重新出现在梢头。
+        // 前爪到达叶丛后的落脚枝时结束下落。
         body.visible = scene.visible && z < branch.limit && z > holds[2].position.z - 6 && flight < 0.62;
         if (!body.visible) {
             if (loadedAt !== undefined) {
@@ -372,7 +541,7 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
             "YXZ"
         );
         const tuck = gather + prepare * (1 - dive);
-        for (const {side, arm, fingers, thumb, grip, leg} of pair) {
+        for (const {side, root, deltoid, arm, fingers, thumb, grip, leg, toes} of pair) {
             const {across, normal, along, radius} = grip;
             const extend = smoothstep(flight, 0, 0.28 + side * 0.04);
             const open = Math.max(grip.open, smoothstep(flight, 0, 0.083));
@@ -396,6 +565,9 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
                 palm.copy(wrist).addScaledVector(along, 0.054);
             }
             bendArm(arm, side);
+            root.set(side * 0.05, -0.048, -0.009).applyQuaternion(trunk.quaternion);
+            deltoid.lerpVectors(root, arm[0], 0.62);
+            deltoid.y -= 0.008;
             arm[7].copy(palm).addScaledVector(along, -0.029);
             arm[9].copy(palm).addScaledVector(along, 0.013).addScaledVector(normal, -0.005);
             arm[10].copy(palm).addScaledVector(along, 0.023).addScaledVector(normal, -0.015);
@@ -425,12 +597,12 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
             // 落手时屈膝，随后让双腿向后拖，过垂线后顺势向前送。主导腿隔一摆交换。
             const leadLeg = side * cos(phase + 0.36);
             const stretch = rest * smoothstep(side * sin(0.79 * idle), 0.51, 1);
-            const thigh = 0.95 + rest * (0.16 * side + 0.12 * sin(idle + side)) - 0.42 * stretch
+            const thigh = 0.81 + rest * (0.16 * side + 0.12 * sin(idle + side)) - 0.42 * stretch
                 + 0.61 * tuck + drive * (0.5 * leadLeg - 0.46 * sin(beat - 0.26));
-            const shin = -0.82 + rest * (0.14 * side + 0.12 * sin(idle - 0.7)) + 0.24 * stretch
+            const shin = -0.73 + rest * (0.14 * side + 0.12 * sin(idle - 0.7)) + 0.24 * stretch
                 - 0.19 * tuck + drive * (0.31 * side * cos(phase - 0.29) - 0.37 * sin(beat - 0.95));
             swingLeg(
-                leg, side, trunk.quaternion,
+                leg, toes, side, trunk.quaternion,
                 lerp(thigh, 0.41 + side * 0.28 + 1.01 * land, dive),
                 lerp(shin, -0.93 + side * 0.14 + 0.52 * land, dive),
                 0.59 - 0.35 * shin + 0.25 * drive * sin(beat - 1.52) + 0.37 * dive - 0.89 * land
@@ -441,27 +613,26 @@ function swing(scene, mat, branch, {size, color, speed, offset, near, leap}) {
         for (let j = 1; j < tail.length; j++) {
             const u = j / (tail.length - 1);
             const trail = smoothstep(flight - 0.21 * u, 0, 0.28);
-            const a = 0.38 + 3.47 * u * u + rest * 0.32 * sin(1.66 * idle - u * 3.6)
+            const a = 0.78 + 1.19 * sin(u * 2.13) + rest * 0.21 * sin(0.71 * idle - u * 3.6)
                 + drive * (0.35 * sin(beat - 4.8 * u) + 0.21 * sin(phase - 2.8 * u));
             const angle = lerp(a, 1.46 - 1.81 * u + 0.63 * land, trail);
             const wave = rest * (0.33 * sin(idle - u * 2.5) + dir * 0.45) + drive * 0.43 * sin(phase - u * 3);
             tail[j]
                 .set(sin(wave) * cos(angle), -sin(angle), -cos(wave) * cos(angle))
                 .applyQuaternion(trunk.quaternion)
-                .multiplyScalar(0.034)
+                .multiplyScalar(0.028)
                 .add(tail[j - 1]);
         }
-        update();
+        update(trunk.quaternion);
         return elapsed >= 0;
     };
 }
 
 // near 是镜头沿林道经过的 Z 坐标。桥前右岸只保留树枝，不承重。
-export function monkeys(scene, mat, day) {
+export function monkeys(scene, mat, day, fled) {
     const sites = [
         {
             size: 0.91,
-            color: 0xa65829,
             near: 12.4,
             speed: 2.5,
             offset: 2.79,
@@ -470,7 +641,6 @@ export function monkeys(scene, mat, day) {
         null,
         {
             size: 0.89,
-            color: 0x955025,
             near: -39.7,
             speed: 2.94,
             offset: 6.08,
@@ -479,7 +649,7 @@ export function monkeys(scene, mat, day) {
     ];
     const troop = sites.map((site, i) => {
         const branch = limb(scene, mat, boughs[i], 889 + i, site?.size);
-        return site ? swing(day, mat, branch, site) : (time, z) => branch.show(z);
+        return site ? swing(day, mat, branch, site, fled) : (time, z) => branch.show(z);
     });
     return (t, z) => {
         let swinging = false;

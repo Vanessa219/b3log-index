@@ -674,8 +674,10 @@ test("the homepage preloads only the opening frame that matches the viewport and
                 });
                 const name = "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
                 assert.equal(links.length, 1);
-                assert.deepEqual(links.filter((l) => l.as === "image").map((l) => l.href), [siteRoot + "static/" + name]);
-                assert.ok(css.includes(name));
+                const href = links[0].href;
+                assert.equal(links[0].as, "image");
+                assert.equal(href.split("?")[0], siteRoot + "static/" + name);
+                assert.ok(css.includes(`url("${href.slice((siteRoot + "static/").length)}")`));
                 assert.ok(fs.statSync(path.join(root, "static", name)).size < 110000);
             }
         }

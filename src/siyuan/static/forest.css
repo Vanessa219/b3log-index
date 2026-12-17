@@ -14,10 +14,10 @@
     inset: 0;
     z-index: -3;
     pointer-events: none;
-    background: #243c32 url("scenery/meadow-day.webp") center / cover;
+    background: #243c32 url("scenery/meadow-day.webp?v=2") center / cover;
 }
 @media (orientation: portrait) {
-    .in-forest::before { background-image: url("scenery/meadow-portrait-day.webp"); }
+    .in-forest::before { background-image: url("scenery/meadow-portrait-day.webp?v=2"); }
 }
 @media (prefers-color-scheme: dark) {
     .in-forest::before { background-image: url("scenery/meadow-night.webp"); }

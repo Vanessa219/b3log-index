@@ -209,8 +209,7 @@ export class Patch {
                     : post
                       ? 0.039 * Math.sin(5 * a + path[0].z * 2.71 + length) + 0.021 * Math.sin(8 * a - length)
                       : 0;
-                const braid = kind === Surface.rope ? 0.061 * Math.sin(a * 3 - length * 133) : 0;
-                const point = p.clone().addScaledVector(normal, r * (1 + folds + braid));
+                const point = p.clone().addScaledVector(normal, r * (1 + folds));
                 if (old) {
                     const slope =
                         0.29 * Math.cos(5 * angle + 0.6 * knots) -

@@ -5,12 +5,15 @@ export function random(seed) {
 
 export const yieldToPage = () => globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0));
 
-// 相机沿负 Z 方向行进。越过警戒线后按场景时钟连续播放动作，退到远处才重新等待下一次靠近。
-export function encounter(near, far) {
+// 每只动物有独立的警戒线。首次越过后只按场景时钟计时，回滚不重置。
+export function encounter(near, fled) {
+    if (fled?.has(near)) return () => Infinity;
     let start;
     return (time, z) => {
-        if (z > far || time < start) start = undefined;
-        if (z <= near) start ??= time;
+        if (start === undefined && z <= near) {
+            start = time;
+            fled?.add(near);
+        }
         return start === undefined ? -1 : time - start;
     };
 }

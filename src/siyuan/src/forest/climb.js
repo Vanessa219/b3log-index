@@ -87,47 +87,50 @@ function climbingSurface(site) {
     return {place, separation, clear};
 }
 
-// 每个落脚点依次记录时间、树皮上的弧长、高度和身体转角。起步和转弯稍慢，直段连续加速。
+// 落脚点只描述树皮上的弧长、高度和身体转角，蹬树的节奏另由每段冲刺控制。
 const steps = [
-    [0.17, 0.014, 0.958, -0.072],
-    [0.312, 0.031, 1.059, -0.111],
-    [0.443, 0.046, 1.165, -0.127],
-    [0.563, 0.062, 1.272, -0.149],
-    [0.68, 0.088, 1.374, -0.233],
-    [0.791, 0.134, 1.474, -0.361],
-    [0.899, 0.192, 1.562, -0.517],
-    [1.012, 0.263, 1.637, -0.691],
-    [1.134, 0.349, 1.703, -0.829],
-    [1.267, 0.443, 1.762, -0.933],
-    [1.392, 0.538, 1.823, -1],
-    [1.509, 0.63, 1.888, -1.025],
-    [1.619, 0.712, 1.957, -0.949],
-    [1.723, 0.791, 2.029, -0.876],
-    [1.823, 0.871, 2.101, -0.847],
-    [1.921, 0.963, 2.17, -0.941],
-    [2.024, 1.059, 2.227, -1.034],
-    [2.131, 1.156, 2.283, -1.061],
-    [2.245, 1.252, 2.34, -1.017],
-    [2.36, 1.338, 2.398, -0.94],
-    [2.484, 1.419, 2.466, -0.874],
-    [2.617, 1.495, 2.542, -0.801],
-    [2.766, 1.563, 2.625, -0.71],
+    [0.014, 0.958, -0.072],
+    [0.031, 1.059, -0.111],
+    [0.046, 1.165, -0.127],
+    [0.062, 1.272, -0.149],
+    [0.088, 1.374, -0.233],
+    [0.134, 1.474, -0.361],
+    [0.192, 1.562, -0.517],
+    [0.263, 1.637, -0.691],
+    [0.349, 1.703, -0.829],
+    [0.443, 1.762, -0.933],
+    [0.538, 1.823, -1],
+    [0.63, 1.888, -1.025],
+    [0.712, 1.957, -0.949],
+    [0.791, 2.029, -0.876],
+    [0.871, 2.101, -0.847],
+    [0.963, 2.17, -0.941],
+    [1.059, 2.227, -1.034],
+    [1.156, 2.283, -1.061],
+    [1.252, 2.34, -1.017],
+    [1.338, 2.398, -0.94],
+    [1.419, 2.466, -0.874],
+    [1.495, 2.542, -0.801],
+    [1.563, 2.625, -0.71],
 ];
 
-// 落脚时爪子停在树皮上，重心沿相邻两步的共同切线通过，只有起步和到达树背才减速至静止。
+// 先向上蹿，抓牢后回望小路，绕过树侧时再短暂收身。时间相对察觉脚步的瞬间。
+const bursts = [
+    {from: 0, to: 5, start: 0.15, end: 0.65, bias: 1.65},
+    {from: 5, to: 11, start: 0.94, end: 1.45, bias: 0.55},
+    {from: 11, to: steps.length - 1, start: 1.57, end: 2.41, bias: 1.1},
+];
+
+// 落脚间沿共同切线前进，只有整段冲刺的首尾速度归零。
 function stride(index, phase, axis) {
-    const a = steps[index - 1],
-        b = steps[index];
-    const dt = b[0] - a[0];
-    const before = steps[index - 2],
-        after = steps[index + 1];
-    const start = before ? ((b[axis] - before[axis]) * dt) / (b[0] - before[0]) : 0;
-    const end = after ? ((after[axis] - a[axis]) * dt) / (after[0] - a[0]) : 0;
-    const u = phase - 0.019 * sin(2 * PI * phase);
-    return lerp(a[axis], b[axis], u * u * (3 - 2 * u)) + u * (1 - u) * lerp(start, -end, u);
+    const a = steps[index - 1][axis], b = steps[index][axis];
+    const before = steps[index - 2]?.[axis] ?? a;
+    const after = steps[index + 1]?.[axis] ?? b;
+    const u = phase - 0.028 * sin(2 * PI * phase);
+    return lerp(a, b, u * u * (3 - 2 * u)) + 0.5 * u * (1 - u) * lerp(b - before, a - after, u);
 }
 
-function grip([, x, y, a], side, front, index) {
+function grip([x, y, a], side, front, index) {
     const lead = side * (index % 2 ? 1 : -1);
     const across = side * (front ? 0.059 : 0.051);
     const along = front ? 0.088 + lead * 0.008 : -0.049 - lead * 0.009;
@@ -201,7 +204,8 @@ function jointMotion({side, front, upper, lower, paw, heel, touch}, {place, sepa
 
 // 察觉脚步后先抬头看向路面，爬行时鼻尖随前爪转向树背。
 function look(head, time, t, roll, moving, push, breath) {
-    const rest = 1 - smoothstep(t, 0.075, 0.28);
+    const glance = smoothstep(t, bursts[0].end, bursts[0].end + 0.115) * (1 - smoothstep(t, bursts[1].start - 0.09, bursts[1].start));
+    const rest = 1 - smoothstep(t, 0.075, 0.28) + 0.68 * glance;
     const sniff = sin(13 * time) * (0.5 + 0.5 * sin(time * 2.6)) ** 5;
     const listen = lerp(sin(time * 2.14) * 0.25, 0.86, smoothstep(t, 0, 0.084));
     const yaw = -0.16 - rest * (0.87 + 0.12 * sin(time * 2.56) + 0.29 * listen) - 0.26 * sin(roll);
@@ -216,30 +220,32 @@ function look(head, time, t, roll, moving, push, breath) {
     );
 }
 
-export function climbingMotion(site, body, head, eyes, limbs, tail) {
+export function climbingMotion(site, body, head, eyes, limbs, tail, fled) {
     const surface = climbingSurface(site);
-    const notice = encounter(-50.55, -34);
+    const notice = encounter(-50.55, fled);
     const legs = limbs.map((limb) => jointMotion(limb, surface, body));
     return (time, z) => {
         const t = notice(time, z);
-        site.visible = z < -34 && z > -59 && t < steps[steps.length - 1][0] + 0.09;
-        if (!site.visible) return;
-        let index = 1;
-        while (index < steps.length - 1 && t >= steps[index][0]) index++;
-        const start = steps[index - 1][0],
-            end = steps[index][0];
-        const phase = MathUtils.clamp((t - start) / (end - start), 0, 1);
-        const cycle = index - 1 + phase;
-        const running = smoothstep(cycle, 0, 1.1) * (1 - smoothstep(cycle, steps.length - 2.2, steps.length - 1));
-        const crouch = smoothstep(t, 0.025, 0.165) * (1 - smoothstep(t, 0.165, 0.31));
+        const burst = bursts.find(({end}) => t < end);
+        site.visible = z < -34 && z > -59 && !!burst;
+        if (!site.visible) return false;
+        const {from, to, start, end, bias} = burst;
+        // 在平滑起停曲线上把速度峰值前移，重心和四爪共用步相，停下时不会滑爪。
+        const u = MathUtils.clamp((t - start) / (end - start), 0, 1);
+        const arc = u * (1 - u);
+        const cycle = lerp(from, to, u * u * (3 - 2 * u) + bias * arc * arc);
+        const index = Math.min(Math.floor(cycle) + 1, to);
+        const phase = cycle - (index - 1);
+        const running = 4 * arc;
+        const crouch = smoothstep(t, start - 0.11, start) * (1 - smoothstep(t, start, start + 0.1));
         const push = running * sin(cycle * PI * 2 - 0.41);
         const breath = sin(time * 4.74);
-        const roll = stride(index, phase, 3);
-        const advance = stride(Math.min(index + 1, steps.length - 1), index + 1 < steps.length ? phase : 1, 3);
+        const roll = stride(index, phase, 2);
+        const advance = stride(Math.min(index + 1, steps.length - 1), index + 1 < steps.length ? phase : 1, 2);
         surface.place(
             body,
+            stride(index, phase, 0),
             stride(index, phase, 1),
-            stride(index, phase, 2),
             roll + 0.028 * running * sin(PI * cycle),
             0.08 + 0.002 * breath - 0.004 * crouch + running * 0.005 - push * 0.0035,
             0.086
@@ -256,5 +262,6 @@ export function climbingMotion(site, body, head, eyes, limbs, tail) {
         const blink = 1 - 0.96 * Math.exp(-((((time % 3.97) - 2.78) * 21) ** 2));
         for (const eye of eyes) eye.scale.y = blink;
         tail(time, roll, running, cycle, crouch);
+        return t >= 0;
     };
 }
