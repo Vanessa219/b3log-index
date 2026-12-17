@@ -984,6 +984,18 @@ test("the bilingual preview keeps tasks in sync and shows the agent conversation
     }
 });
 
+test("the SiYuan READMEs can link to both localized PNG previews and database screenshots", () => {
+    // README 无法嵌入首页的交互演示，需保留同名的静态预览。
+    for (const name of ["feature0.png", "feature2-5.png"]) {
+        const preview = fs.readFileSync(path.join(root, "static", name));
+        const localized = fs.readFileSync(path.join(root, "static", "zh", name));
+        for (const png of [preview, localized]) {
+            assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a", name);
+        }
+        assert.ok(!preview.equals(localized), name);
+    }
+});
+
 test("both homepages use platform-specific window controls and share identical screenshots", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
         const {html} = documents.get(url);
