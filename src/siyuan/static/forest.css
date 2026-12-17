@@ -49,19 +49,17 @@
 }
 
 .in-forest .navigation {
-    background: rgb(8 30 24 / .68);
+    background: transparent;
     border-bottom-color: transparent;
 }
 
-/* 渐变延伸到按钮下方，留出可点击、可滚动的正文区域。 */
+/* 只保留 base.css 中与页头共用的渐变，延伸部分不遮挡正文交互。 */
 .in-forest .navigation::before {
     content: "";
     position: absolute;
     inset: 0 0 -66px;
     z-index: -1;
     pointer-events: none;
-    backdrop-filter: blur(8px);
-    mask-image: linear-gradient(#000 36%, transparent 96%);
 }
 
 .in-forest .language-prompt {
