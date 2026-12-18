@@ -938,14 +938,29 @@ test("the bilingual preview keeps tasks in sync and shows the agent conversation
             click({page});
             const title = nodes.get("phoneTitle").textContent;
             assert.ok(title && tree.includes(title));
-            const icon = nodes.get("breadcrumbIcon").textContent;
+            const desktop = nodes.get("documentContent").innerHTML;
+            const phone = nodes.get("phoneDocument").innerHTML;
+            const icon = desktop.match(/class="document-emblem" aria-hidden="true">([^<]+)</)[1];
             assert.ok(icon && tree.includes(icon));
-            assert.equal(nodes.get("phoneIcon").textContent, icon);
+            assert.ok(phone.includes(icon));
+            assert.doesNotMatch(phone, /<h1/);
+            assert.ok(desktop.includes(`>${title}</h1>`));
+            assert.equal(nodes.get("breadcrumbHeading").textContent, desktop.match(/<h2>([^<]+)<\/h2>/)[1]);
+            assert.equal(nodes.get("phoneNext").dataset.page, nodes.get("nextDocument").dataset.page);
+            assert.equal(nodes.get("phonePrevious").dataset.page, nodes.get("previousDocument").dataset.page);
             assert.ok(nodes.get("documentTabs").innerHTML.includes(icon));
             assert.ok(nodes.get("outlineList").innerHTML.includes(icon));
             icons.add(icon);
             check(title, "<section>");
-            assert.equal((nodes.get("documentTabs").innerHTML.match(/class="tab-button"/g) || []).length, ["plan", "meeting", "report"].includes(page) ? 3 : 4);
+            const tabCount = ["plan", "meeting", "report"].includes(page) ? 3 : 4;
+            assert.equal((nodes.get("documentTabs").innerHTML.match(/class="tab-button"/g) || []).length, tabCount);
+            assert.equal(nodes.get("phoneTabs").textContent, tabCount);
+            const backlinks = nodes.get("contextContent").innerHTML;
+            assert.equal((backlinks.match(/class="context-excerpt"/g) || []).length, nodes.get("backlinkCount").textContent);
+            assert.doesNotMatch(backlinks, /<button[^>]*class="block-ref"|<\/?(?:table|tr|td)>/);
+            for (const label of zh ? ["字符", "字", "块"] : ["Characters", "Words", "Blocks"]) {
+                assert.ok(nodes.get("docStats").innerHTML.includes(label + " <b>"));
+            }
         }
         assert.equal(icons.size, entries.length);
         click({page: "plan"});
@@ -958,6 +973,8 @@ test("the bilingual preview keeps tasks in sync and shows the agent conversation
         click({page: "meeting"});
         check(zh ? "共读会议记录" : "Book club minutes", decision, 'data-page="plan"', 'data-page="report"');
         assert.equal(nodes.get("backlinkCount").textContent, 2);
+        assert.ok(nodes.get("contextContent").innerHTML.includes(decision));
+        assert.ok(nodes.get("documentContent").innerHTML.includes('data-refs="2"'));
         click({page: "plan"});
         for (const name of ["documentContent", "phoneDocument"]) {
             const content = nodes.get(name).innerHTML;

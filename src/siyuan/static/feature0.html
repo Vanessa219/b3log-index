@@ -23,7 +23,7 @@
     <style>
         :root {
             --app-bg: #eceef2;
-            --panel-bg: #ffffff;
+            --panel-bg: #f8f9fb;
             --editor-bg: #ffffff;
             --surface: #f5f6f8;
             --surface-hover: rgb(40 55 80 / 6%);
@@ -37,7 +37,9 @@
             --text-soft: #59616d;
             --text-soft-light: #69717e;
             --text-faint: #69717e;
+            --primary: #426bbc;
             --primary-text: #355b9f;
+            --ref-line: #7750c9;
             --toolbar: #606a78;
             --block-ref-color: var(--text);
             --phone-bg: #1e1e1e;
@@ -50,7 +52,7 @@
             --radius: 6px;
             --radius-large: 12px;
             --shadow-window: 0 0 0 1px rgb(40 55 80 / 10%), 0 8px 24px rgb(40 55 80 / 12%);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            font-family: BlinkMacSystemFont, Helvetica, "PingFang SC", "Luxi Sans", "DejaVu Sans", Arial, "Microsoft YaHei", sans-serif;
         }
 
         * {
@@ -117,6 +119,7 @@
 
         .desktop-window {
             --preview-scale: .8;
+            container: desktop / size;
             background: var(--app-bg);
             border: 1px solid var(--window-border, rgb(255 255 255 / 72%));
             border-radius: var(--radius-large);
@@ -126,8 +129,8 @@
             overflow: hidden;
             position: absolute;
             top: 0;
-            /* 手机只压住窗口右侧的一小段，留出关系图的主要节点。 */
-            width: calc(100% - var(--phone-width) + 40px / var(--preview-scale));
+            /* 仅叠放窗口边缘，避免手机遮住右侧停靠栏按钮。 */
+            width: calc(100% - var(--phone-width) + 5px);
             zoom: var(--preview-scale);
         }
 
@@ -153,9 +156,14 @@
 
         html:not([data-platform="macos"]) .window-controls {
             display: flex;
-            gap: 18px;
-            margin-left: 12px;
+            gap: 23px;
+            margin-left: 9px;
             color: var(--text-faint);
+        }
+
+        .window-controls .ui-icon {
+            width: 13px;
+            height: 13px;
         }
 
         html[data-platform="linux"] body {
@@ -206,7 +214,7 @@
         .history-actions {
             display: flex;
             gap: 0;
-            margin-left: 12px;
+            margin-left: 2px;
         }
 
         .titlebar-button,
@@ -221,12 +229,12 @@
             transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
         }
 
-        .titlebar-button,
         .rail-button {
-            color: var(--toolbar);
+            color: var(--text-soft-light);
         }
 
         .titlebar-button {
+            color: var(--toolbar);
             height: 23.5px;
             margin: 2px;
             padding: 4px;
@@ -272,6 +280,7 @@
         .titlebar-actions {
             align-items: center;
             display: flex;
+            grid-column: -2;
             gap: 0;
             justify-content: flex-end;
         }
@@ -300,8 +309,10 @@
             margin-inline: 6px;
         }
 
-        html[data-platform="macos"] .workspace-tools {
-            display: none;
+        @container desktop (max-width: 1400px) {
+            html[data-platform="macos"] .workspace-tools {
+                display: none;
+            }
         }
 
         @media (max-width: 1000px) {
@@ -311,7 +322,12 @@
         }
 
         .tab-tools {
-            gap: 4px;
+            gap: 12px;
+            flex: 1 0 44px;
+        }
+
+        .tab-tools .ui-icon:last-child {
+            margin-left: auto;
         }
 
         .titlebar-decoration {
@@ -322,6 +338,7 @@
             color: var(--text-faint);
             width: 12px;
             height: 12px;
+            opacity: .68;
         }
 
         .workspace {
@@ -394,7 +411,7 @@
         .workspace:has(#graphPanel:focus-within) #graphToggle,
         .workspace:has(#backlinksPanel:focus-within) #backlinksToggle,
         .workspace:has(#agentPanel:focus-within) #agentToggle {
-            background: #426bbc;
+            background: var(--primary);
             color: #fff;
         }
 
@@ -478,7 +495,7 @@
             font-weight: 400;
             gap: 6px;
             margin: 0 8px;
-            min-height: 30px;
+            min-height: 28px;
             padding: 0 6px;
         }
 
@@ -501,13 +518,6 @@
 
         .doc-list .doc-button {
             padding-left: 40px;
-            min-height: 30px;
-        }
-
-        @media (max-height: 680px) {
-            .notebook-row, .doc-list .doc-button {
-                min-height: 29px;
-            }
         }
 
         @media (max-height: 600px) {
@@ -527,10 +537,11 @@
             color: var(--text);
             display: flex;
             font-size: 14px;
-            line-height: 28px;
+            gap: 6px;
+            line-height: 1.4;
             margin: 1px 8px;
             min-height: 28px;
-            padding: 0 4px 0 18px;
+            padding: 0 6px 0 18px;
             text-align: left;
             transition: background-color 20ms ease-in, color 20ms ease-in;
             width: calc(100% - 16px);
@@ -553,11 +564,6 @@
             font: 16px/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
         }
 
-        .phone-title .doc-icon {
-            font-size: 1em;
-            margin-right: .4em;
-        }
-
         .doc-label {
             flex: 1;
             overflow: hidden;
@@ -575,31 +581,32 @@
             color: var(--text);
             display: flex;
             font-size: 14px;
-            gap: 0;
-            line-height: 28px;
+            gap: 4px;
+            line-height: 1.4;
             margin: 1px 8px;
             min-height: 28px;
-            padding: 0 4px;
+            padding: 0 6px 0 28px;
             text-align: left;
             transition: background-color 150ms ease, color 150ms ease;
             width: calc(100% - 16px);
         }
 
+        .outline-button[aria-current="location"],
         .outline-button:hover {
             background: var(--surface-hover);
             color: var(--text);
         }
 
-        .outline-button {
-            padding-left: 28px;
-        }
-
         .outline-heading {
             display: flex;
-            margin: 1px 14px 4px;
+            margin: 1px 14px 6px;
             gap: 6px;
             align-items: center;
             font-size: 14px;
+        }
+
+        .outline-heading .reference-count {
+            margin-left: auto;
         }
 
         .outline-level {
@@ -609,7 +616,6 @@
             font-weight: 500;
             height: 22px;
             line-height: 22px;
-            margin-right: 4px;
             text-align: center;
             width: 18px;
         }
@@ -636,11 +642,9 @@
             display: flex;
             flex: 0 1 auto;
             min-width: 0;
-            overflow: auto;
-            scrollbar-width: none;
+            overflow: hidden;
         }
 
-        .tabs-list::-webkit-scrollbar,
         .phone-scroll::-webkit-scrollbar {
             display: none;
         }
@@ -650,16 +654,16 @@
             border-radius: var(--radius);
             color: var(--text-soft);
             display: inline-flex;
-            flex: 0 0 auto;
+            flex: 0 1 auto;
             font-size: 14px;
             justify-content: flex-start;
             line-height: 22px;
             margin: 6px 4px;
             max-width: 186px;
             min-height: 29px;
-            min-width: 72px;
+            min-width: 0;
             overflow: hidden;
-            padding: 0 10px;
+            padding: 0 6px 0 8px;
             position: relative;
             transition: background-color 150ms ease, color 150ms ease;
             white-space: nowrap;
@@ -671,9 +675,10 @@
         }
 
         .tab-button[aria-current="page"] {
-            background: var(--surface);
-            box-shadow: 0 0 0 1px var(--border) inset;
+            background: var(--surface-selected);
+            box-shadow: 0 0 0 1px var(--tab-border) inset;
             color: var(--text);
+            flex-shrink: 0;
         }
 
         /* 窗口按钮和系统字体所占的宽度不同。先收窄页签间距，再隐藏非当前页签。 */
@@ -692,7 +697,7 @@
         .tab-label {
             flex: 1;
             overflow: hidden;
-            padding: 0 5px;
+            padding: 0 8px;
             text-overflow: ellipsis;
         }
 
@@ -700,8 +705,8 @@
             align-items: center;
             color: var(--text-soft);
             display: flex;
-            font-size: 12px;
-            gap: 4px;
+            font-size: 14px;
+            gap: 8px;
             min-width: 0;
             padding: 0 8px;
         }
@@ -709,8 +714,26 @@
         .breadcrumb {
             align-items: center;
             display: flex;
-            gap: 6px;
+            gap: 4px;
             min-width: 0;
+        }
+
+        .breadcrumb .ui-icon {
+            flex: none;
+        }
+
+        .breadcrumb .breadcrumb-root {
+            background: var(--surface-hover);
+            border-radius: var(--radius);
+            height: 24px;
+            padding: 4px;
+            width: 24px;
+        }
+
+        .breadcrumb .breadcrumb-arrow {
+            height: 14px;
+            margin: 0 3px;
+            width: 14px;
         }
 
         .breadcrumb-title {
@@ -745,30 +768,63 @@
             display: block;
             width: calc(100% + 2 * var(--doc-gutter));
             margin-inline: calc(-1 * var(--doc-gutter));
-            height: clamp(94px, 21cqw, 166px);
+            height: 30cqh;
             object-fit: cover;
-            object-position: 50% 46%;
+            object-position: center;
         }
 
+        /* 手机按 360px 的逻辑宽度等比展示客户端的 200px 题头图。 */
         .phone-document .document-cover {
-            height: 26cqw;
+            height: 55.56cqw;
+        }
+
+        .document-emblem {
+            display: block;
+            position: relative;
+            font: 68px/80px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+            margin-top: 8px;
+        }
+
+        .document-cover + .document-emblem {
+            margin-top: -40px;
+        }
+
+        .phone-document .document-emblem {
+            font-size: 18.89cqw;
+            line-height: 22.22cqw;
+        }
+
+        .phone-document .document-cover + .document-emblem {
+            margin-top: -11.11cqw;
         }
 
         article {
-            line-height: 1.6;
+            line-height: 1.625;
             display: flow-root;
         }
 
         article h1 {
             font-size: 2em;
-            line-height: 1.24;
-            margin: .75em 0 .5em;
-            letter-spacing: -.025em;
+            position: relative;
+            margin: .25em 0 .5em;
+        }
+
+        .document-content h1[data-refs]::after {
+            content: attr(data-refs);
+            position: absolute;
+            top: -2px;
+            right: -16px;
+            font: 12px/16px Arial, sans-serif;
+            padding: 0 4px;
+            color: var(--text-soft);
+            background: var(--surface);
+            border-radius: var(--radius);
         }
 
         article h2 {
-            font-size: 1.5em;
-            margin: .85em 0 .25em;
+            font-size: 1.55em;
+            font-weight: 600;
+            margin: .7em 0 .35em;
         }
 
         article p {
@@ -779,10 +835,13 @@
             color: var(--block-ref-color);
             text-align: left;
             display: inline;
-            text-decoration: underline dashed #8250df;
-            text-underline-offset: .24em;
-            text-decoration-thickness: 1px;
-            text-decoration-skip-ink: none;
+        }
+
+        .block-ref > span {
+            padding-bottom: 2px;
+            background: repeating-linear-gradient(to right, var(--ref-line) 0 6px, transparent 6px 9px) left bottom / 9px 1px repeat-x;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
         }
 
         article small, #contextContent small {
@@ -798,12 +857,13 @@
         .reading-hint {
             font-size: .92em;
             font-weight: 500;
+            text-wrap: pretty;
         }
 
         .decision {
-            border-inline-start: 4px solid var(--block-ref-color);
-            padding: .3em .65em;
-            background: var(--surface);
+            border-inline-start: 4px solid var(--border);
+            padding: .25em .5em;
+            color: var(--text-soft);
         }
 
         .tasks {
@@ -839,13 +899,6 @@
             display: none;
         }
 
-        .outline-button, .doc-button {
-            gap: 6px;
-            padding-right: 6px;
-            line-height: 1.4;
-            min-height: 34px;
-        }
-
         article table {
             border-collapse: collapse;
             font-size: .9em;
@@ -864,14 +917,6 @@
             color: var(--text-soft);
             background: var(--surface);
             font-weight: 600;
-        }
-
-        .phone-document h1 {
-            font-size: 1.75em;
-        }
-
-        .phone-document h2 {
-            font-size: 1.3em;
         }
 
         .phone-document table {
@@ -898,23 +943,50 @@
         }
 
         #contextContent .context-block {
-            display: block;
+            display: flex;
+            align-items: center;
+            gap: 4px;
             color: var(--text-soft);
-            font-size: 13px;
-            margin: 4px 0 2px 26px;
+            font-size: 14px;
+            margin: 6px 0 4px 10px;
+        }
+
+        #contextContent .context-block .ui-icon {
+            flex: none;
+        }
+
+        .context-block .ui-icon:last-child {
+            padding: 4px;
+            width: 24px;
+            height: 24px;
+            background: var(--surface-hover);
+            border-radius: var(--radius);
+        }
+
+        .context-excerpt {
+            display: block;
+            font-size: 16px;
+            margin: 0 0 2px 10px;
+            line-height: 1.625;
+        }
+
+        #contextContent .doc-label .reference-count {
+            margin-left: auto;
+            background: var(--surface-hover);
+            border-radius: var(--radius);
+        }
+
+        #contextContent .doc-label .ui-icon {
+            width: 12px;
+            height: 12px;
         }
 
         .outline-list .outline-button {
-            min-height: clamp(24px, 4vh, 32px);
+            min-height: clamp(24px, 4vh, 28px);
         }
 
         #contextContent small {
             margin: 8px 12px;
-        }
-
-        .phone-button {
-            font-size: 16px;
-            color: #a6c8ff;
         }
 
         button:disabled {
@@ -926,7 +998,7 @@
             background: var(--app-bg);
             color: var(--text-soft);
             display: flex;
-            font-size: 11px;
+            font-size: 12px;
             height: 32px;
             inset: auto 0 0;
             justify-content: space-between;
@@ -954,6 +1026,17 @@
         .statusbar-button .ui-icon {
             height: 15px;
             width: 15px;
+        }
+
+        #docStats {
+            display: flex;
+            gap: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #docStats b {
+            color: var(--text);
+            font-weight: 400;
         }
 
         .statusbar-stats {
@@ -1010,6 +1093,10 @@
             height: 100dvh;
             background: var(--panel-bg);
             position: relative;
+        }
+
+        .graph-only, .graph-note, .phone-window {
+            --ref-line: #bd9afa;
         }
 
         .graph-only, .graph-note {
@@ -1181,11 +1268,10 @@
         }
 
         .reference-count {
-            background: var(--surface-hover);
-            border-radius: var(--radius);
-            color: var(--text-soft);
+            color: var(--text);
             display: inline-block;
-            font-size: 11px;
+            font-size: 12px;
+            margin-left: 6px;
             font-weight: 400;
             line-height: 16px;
             min-width: 16px;
@@ -1221,7 +1307,7 @@
             color: var(--phone-text);
             display: grid;
             container: handset / inline-size;
-            grid-template-rows: auto auto minmax(0, 1fr);
+            grid-template-rows: auto auto auto minmax(0, 1fr) auto;
             height: 78%;
             overflow: hidden;
             position: absolute;
@@ -1312,24 +1398,80 @@
             width: 72%;
         }
 
-        .phone-nav {
+        .phone-nav, .phone-breadcrumb, .phone-bottom {
+            display: flex;
             align-items: center;
-            border-bottom: 1px solid var(--phone-border);
-            display: grid;
-            grid-template-columns: 10cqw minmax(0, 1fr) 10cqw;
-            height: max(34px, 13.33cqw);
-            padding: 0 2.78cqw;
+            color: var(--phone-soft);
+        }
+
+        .phone-nav {
+            border-bottom: 1px solid rgb(255 255 255 / 10%);
+            padding: 0 1.1cqw;
         }
 
         .phone-button {
-            color: var(--phone-soft);
-            height: max(28px, 10cqw);
-            width: 10cqw;
+            color: inherit;
+            height: max(32px, 13.33cqw);
+            width: max(32px, 13.33cqw);
+            flex: none;
         }
 
-        .phone-button .ui-icon {
-            height: max(13px, 5cqw);
-            width: max(13px, 5cqw);
+        .phone-button .ui-icon, .phone-bottom > .ui-icon {
+            height: max(14px, 5.56cqw);
+            width: max(14px, 5.56cqw);
+        }
+
+        .phone-breadcrumb {
+            padding: 0 2.22cqw;
+            height: 11.67cqw;
+        }
+
+        .phone-breadcrumb .ui-icon {
+            width: 10cqw;
+            height: 10cqw;
+            padding: 2.78cqw;
+        }
+
+        .phone-breadcrumb span {
+            margin-right: auto;
+            padding: 0 1.1cqw;
+            border-radius: var(--radius);
+            background: rgb(222 231 245 / 8%);
+            color: var(--phone-text);
+            font-size: max(9px, 3.33cqw);
+            line-height: 6.67cqw;
+        }
+
+        .phone-bottom {
+            margin: 0 auto 8.89cqw;
+            justify-content: space-around;
+            width: 80%;
+            height: max(32px, 13.33cqw);
+            background: var(--phone-bg);
+            border: 1px solid var(--phone-border);
+            border-radius: 10cqw;
+            box-shadow: inset 0 .5px .5px .5px rgb(255 255 255 / 12%), 0 3px 8px rgb(0 0 0 / 30%);
+            color: #b6bbc3;
+            overflow: hidden;
+        }
+
+        .phone-bottom > * {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .phone-tab-count {
+            display: flex;
+            justify-content: center;
+        }
+
+        .phone-tab-count span {
+            font-size: max(8px, 2.78cqw);
+            width: 5cqw;
+            line-height: calc(5cqw - 2px);
+            text-align: center;
+            border: 1px solid;
+            border-radius: 1.1cqw;
         }
 
         .phone-button:hover {
@@ -1346,7 +1488,8 @@
             color: var(--phone-text);
             font-size: max(12px, 4.72cqw);
             overflow: hidden;
-            padding: 0 3.89cqw;
+            flex: 1;
+            margin-left: 2.22cqw;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
@@ -1355,6 +1498,7 @@
             min-height: 0;
             overflow: auto;
             scrollbar-width: none;
+            mask-image: linear-gradient(to top, transparent, #000 6cqw);
         }
 
         /* 首页滚动经过演示窗口时继续浏览页面，点击或键盘进入演示后再滚动笔记。 */
@@ -1379,7 +1523,7 @@
             --doc-gutter: 7.22cqw;
             --phone-font: clamp(11px, 4.45cqw, 16px);
             font-size: var(--phone-font);
-            padding: 0 var(--doc-gutter) 24px;
+            padding: 0 var(--doc-gutter) 8cqw;
         }
 
         .desktop-window.is-top-fused {
@@ -1460,7 +1604,7 @@
         @media (prefers-color-scheme: dark) {
             :root {
                 --app-bg: #2b2e33;
-                --panel-bg: #1e1e1e;
+                --panel-bg: #242426;
                 --editor-bg: var(--phone-bg);
                 --surface: var(--phone-surface);
                 --surface-hover: rgb(222 231 245 / 8%);
@@ -1474,18 +1618,14 @@
                 --text-soft: var(--phone-soft);
                 --text-soft-light: #b6bbc3;
                 --text-faint: #abb1ba;
+                --primary: #5074c0;
                 --primary-text: #a0bff2;
+                --ref-line: #bd9afa;
                 --toolbar: #b6bbc3;
                 --block-ref-color: currentColor;
                 --window-border: var(--border);
                 --scroll-thumb: rgb(230 230 230 / 20%);
                 --shadow-window: 0 0 0 1px rgb(0 0 0 / 32%), 0 8px 24px rgb(0 0 0 / 26%);
-            }
-        }
-
-        @media (min-width: 1081px) {
-            .siyuan-showcase:not(.agent-open) .statusbar {
-                padding-right: 74px;
             }
         }
 
@@ -1559,6 +1699,7 @@
             .agent-panel {
                 --text: var(--phone-text);
                 --text-soft: var(--phone-soft);
+                --ref-line: #bd9afa;
                 --panel-bg: var(--phone-bg);
                 --surface: var(--phone-surface);
                 --border: var(--phone-border);
@@ -1598,8 +1739,8 @@
         <symbol id="iconCalendarPlus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/>
         </symbol>
-        <symbol id="iconZap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" />
+        <symbol id="iconRiffCard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
         </symbol>
         <symbol id="iconUnlock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>
@@ -1646,8 +1787,8 @@
         <symbol id="iconSearch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>
         </symbol>
-        <symbol id="iconLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+        <symbol id="iconMode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v2"/><path d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"/><path d="M16 12a4 4 0 0 0-4-4"/><path d="m19 5-1.256 1.256"/><path d="M20 12h2"/>
         </symbol>
         <symbol id="iconFiles" viewBox="40 -920 880 880">
             <path d="M300-172.31v-416q0-29.92 21.5-50.8Q343-660 372.92-660h414.77q29.92 0 51.12 21.19Q860-617.61 860-587.69v299.23L671.54-100H372.31q-29.92 0-51.12-21.19Q300-142.39 300-172.31ZM101-703.08Q95.39-733 112.66-757q17.26-24 47.19-29.61L569.23-859q29.92-5.61 53.92 11.66 24 17.26 29.62 47.19l9.23 52.46h-61.23L593-791.54q-.77-4.23-4.62-6.73-3.84-2.5-8.46-1.73l-409.53 72.77q-5.39.77-8.08 5-2.69 4.23-1.93 9.62l51.93 293.31v178.22q-14.85-7.84-25.39-21.5-10.53-13.65-13.53-31.11L101-703.08Zm259 115.39v415.38q0 5.39 3.46 8.85t8.85 3.46H640v-160h160v-267.69q0-5.39-3.46-8.85t-8.85-3.46H372.31q-5.39 0-8.85 3.46t-3.46 8.85ZM580-380Z"/>
@@ -1669,6 +1810,21 @@
         </symbol>
         <symbol id="iconSparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>
+        </symbol>
+        <symbol id="iconPanelLeft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+        </symbol>
+        <symbol id="iconPanelRight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
+        </symbol>
+        <symbol id="iconLeft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m15 18-6-6 6-6"/>
+        </symbol>
+        <symbol id="iconGraph" viewBox="30 -930 900 900">
+          <path d="M286.99-100.39q-44.68 0-76.03-31.29-31.34-31.3-31.34-76.01 0-36.31 21.92-64.81t55.38-37.81v-340.15q-33.46-9.31-55.38-37.81t-21.92-64.81q0-44.55 31.27-75.73Q242.17-860 286.86-860q44.68 0 76.02 31.3 31.35 31.3 31.35 76.01 0 36.31-21.73 64.61-21.73 28.31-55.58 37.62v192q23.85-24 55.7-37.96 31.84-13.96 68.92-13.96h76.92q51.76 0 88-36.73 36.23-36.74 36.23-88.66v-14.69q-33.46-9.31-55.19-37.62-21.73-28.3-21.73-64.61 0-44.71 31.2-76.01 31.2-31.3 75.77-31.3 44.57 0 76.1 31.3 31.54 31.3 31.54 76.01 0 36.31-21.92 64.61-21.92 28.31-55.77 37.62v14.69q0 76.94-53.89 131.16-53.88 54.22-130.34 54.22h-76.92q-51.92 0-88.27 36.69-36.35 36.68-36.35 89.08v14.31q33.85 9.31 55.58 37.81 21.73 28.5 21.73 64.81 0 44.71-31.28 76.01-31.28 31.29-75.96 31.29Zm.13-605.38q19.88 0 33.5-13.59 13.61-13.6 13.61-33.7 0-20.09-13.6-33.71-13.6-13.61-33.71-13.61-19.69 0-33.5 13.8-13.8 13.81-13.8 33.5 0 19.7 13.8 33.5 13.81 13.81 33.7 13.81Zm385.76 0q19.89 0 33.5-13.59 13.62-13.6 13.62-33.7 0-20.09-13.6-33.71-13.6-13.61-33.71-13.61-19.69 0-33.5 13.8-13.81 13.81-13.81 33.5 0 19.7 13.81 33.5 13.81 13.81 33.69 13.81ZM287.12-160.38q19.88 0 33.5-13.6 13.61-13.6 13.61-33.69 0-20.1-13.6-33.72Q307.03-255 286.92-255q-19.69 0-33.5 13.81-13.8 13.8-13.8 33.5 0 19.69 13.8 33.5 13.81 13.81 33.7 13.81Zm-.2-592.7Zm385.77 0ZM286.92-207.69Z"/>
+        </symbol>
+        <symbol id="iconParagraph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 4v16"/><path d="M17 4v16"/><path d="M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>
         </symbol>
         <symbol id="iconGlobalGraph" viewBox="30 -930 900 900">
             <path d="M480.05-100q-44.57 0-75.77-31.19-31.2-31.18-31.2-75.73 0-6.16.88-12.73.89-6.58 2.66-12.74l-94.93-53.53q-14.46 14.38-33.6 22.26-19.15 7.89-41.17 7.89-44.55 0-75.73-31.28Q100-318.33 100-363.01q0-44.68 31.19-76.03 31.18-31.34 75.73-31.34 23.16 0 43.43 9.19t35.34 25.58l129-65q-4.54-23.39 1.35-46.16 5.88-22.77 21.42-41l-42.07-63.15q-7.39 2.77-15.64 4.15-8.25 1.38-17.06 1.38-44.55 0-75.73-31.27-31.19-31.28-31.19-75.96 0-44.69 31.2-76.03Q318.17-860 362.74-860q44.57 0 76.11 31.3 31.53 31.3 31.53 76.01 0 19.61-6.88 37.34-6.89 17.74-18.65 31.58l42.69 63.16q8-2.77 15.61-4.16 7.61-1.38 16.31-1.38 16.86 0 31.74 4.57 14.88 4.58 27.72 13.35l76-62.08q-4.38-10-6.96-20.5-2.57-10.5-2.57-21.88 0-44.71 31.19-76.01 31.2-31.3 75.77-31.3 44.57 0 76.11 31.28T860-712.76q0 44.68-31.54 76.03-31.54 31.34-76.15 31.34-17 0-31.62-5.07-14.61-5.08-27.46-13.85l-75.62 62.69q4.77 10.19 7.16 20.88 2.38 10.69 2.38 21.89 0 44.72-31.54 76.01-31.53 31.3-76.15 31.3-23.23 0-43.38-9.38-20.16-9.39-35.23-25.77l-128.39 64.38q3.15 10.92 2.4 21.98-.76 11.05-3.78 22.1l95.15 54.15q14.46-14.38 33.12-22.27 18.65-7.88 40.65-7.88 44.61 0 76.15 31.2 31.54 31.2 31.54 75.77 0 44.57-31.54 75.91Q524.61-100 480.05-100ZM207.12-315.77q19.88 0 33.69-13.59 13.81-13.6 13.81-33.7 0-20.09-13.72-33.9-13.71-13.81-33.98-13.81-19.69 0-33.3 13.71Q160-383.35 160-363.08q0 19.7 13.62 33.5 13.61 13.81 33.5 13.81Zm155.76-389.61q19.89 0 33.7-13.6 13.81-13.59 13.81-33.69 0-20.1-13.72-33.71Q382.96-800 362.69-800q-19.69 0-33.31 13.81-13.61 13.81-13.61 33.5 0 19.69 13.61 33.5 13.62 13.81 33.5 13.81Zm117.31 545.76q19.89 0 33.5-13.59 13.62-13.6 13.62-33.69 0-20.1-13.6-33.72-13.6-13.61-33.71-13.61-19.69 0-33.5 13.81-13.81 13.8-13.81 33.5 0 19.69 13.81 33.5 13.81 13.8 33.69 13.8Zm38.85-311.92q19.88 0 33.5-13.59 13.61-13.6 13.61-33.7 0-20.09-13.6-33.71-13.6-13.61-33.7-13.61-19.7 0-33.5 13.8-13.81 13.81-13.81 33.5 0 19.7 13.81 33.5 13.8 13.81 33.69 13.81ZM752.5-665.38q19.88 0 33.69-13.6Q800-692.57 800-712.67q0-20.1-13.71-33.71Q772.58-760 752.31-760q-19.7 0-33.31 13.6-13.62 13.6-13.62 33.71 0 19.69 13.62 33.5 13.61 13.81 33.5 13.81Z"/>
@@ -1726,7 +1882,7 @@
                     <svg class="ui-icon brand-caret" aria-hidden="true"><use href="#iconDown"></use></svg>
                 </div>
                 <nav class="history-actions" aria-label="Document history" data-zh-label="文档历史">
-                    <span class="workspace-tools" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconCloudOff"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconCalendarPlus"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconZap"></use></svg></span>
+                    <span class="workspace-tools" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconCloudOff"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconCalendarPlus"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconRiffCard"></use></svg></span>
                     <button class="titlebar-button" id="previousDocument" type="button" aria-label="Previous document" data-zh-label="上一篇文档"><svg class="ui-icon" aria-hidden="true"><use href="#iconBack"></use></svg></button>
                     <button class="titlebar-button" id="nextDocument" type="button" aria-label="Next document" data-zh-label="下一篇文档"><svg class="ui-icon" aria-hidden="true"><use href="#iconForward"></use></svg></button>
                 </nav>
@@ -1736,7 +1892,7 @@
                     <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Toggle plugins" data-zh-label="切换插件" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconPlugin"></use></svg></button>
                     <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Open command panel" data-zh-label="打开命令面板"><svg class="ui-icon" aria-hidden="true"><use href="#iconTerminal"></use></svg></button>
                     <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Search" data-zh-label="搜索"><svg class="ui-icon" aria-hidden="true"><use href="#iconSearch"></use></svg></button>
-                    <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Toggle appearance" data-zh-label="切换外观"><svg class="ui-icon" aria-hidden="true"><use href="#iconLight"></use></svg></button>
+                    <button disabled aria-hidden="true" class="titlebar-button" type="button" aria-label="Toggle appearance" data-zh-label="切换外观"><svg class="ui-icon" aria-hidden="true"><use href="#iconMode"></use></svg></button>
                     <span class="window-controls" aria-hidden="true">
                         <svg class="ui-icon"><use href="#iconMin"></use></svg>
                         <svg class="ui-icon"><use href="#iconMax"></use></svg>
@@ -1782,9 +1938,10 @@
 
                     <div class="editor-toolbar">
                         <div class="breadcrumb">
-                            <span id="breadcrumbIcon" class="doc-icon" aria-hidden="true"></span>
-                            <svg class="ui-icon" aria-hidden="true"><use href="#iconRight"></use></svg>
-                            <span class="breadcrumb-title" id="breadcrumbTitle" hidden></span><svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg>
+                            <svg class="ui-icon breadcrumb-root" role="img" aria-labelledby="breadcrumbTitle"><title id="breadcrumbTitle"></title><use href="#iconFile"></use></svg>
+                            <svg class="ui-icon breadcrumb-arrow" aria-hidden="true"><use href="#iconRight"></use></svg>
+                            <svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg>
+                            <span class="breadcrumb-title" id="breadcrumbHeading"></span>
                         </div>
                         <span class="toolbar-spacer"></span>
                         <button disabled aria-hidden="true" class="tool-button" type="button" aria-label="Toggle document lock" data-zh-label="切换文档锁定状态" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="#iconUnlock"></use></svg></button>
@@ -1850,6 +2007,7 @@
 
                 <nav class="right-rail" aria-label="Context panels" data-zh-label="关联面板">
                     <button data-dock="agent" id="agentToggle" class="rail-button" type="button" aria-pressed="false" aria-label="Agent" data-zh-label="智能体"><svg class="ui-icon" aria-hidden="true"><use href="#iconSparkles"></use></svg></button>
+                    <button disabled aria-hidden="true" class="rail-button" type="button" aria-label="Graph View" data-zh-label="关系图"><svg class="ui-icon"><use href="#iconGraph"></use></svg></button>
                     <button data-dock="graph" id="graphToggle" class="rail-button" type="button" aria-label="Open global graph" data-zh-label="打开全局关系图" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconGlobalGraph"></use></svg></button>
                     <div class="rail-separator"></div>
                     <button data-dock="backlinks" id="backlinksToggle" class="rail-button" type="button" aria-label="Open backlinks" data-zh-label="打开反向链接" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconLink"></use></svg></button>
@@ -1874,12 +2032,27 @@
                 </span>
             </div>
             <header class="phone-nav">
-                <button class="phone-button" type="button" data-page="plan" data-zh-label="本周共读计划" aria-label="Reading plan"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
-                <div class="phone-title"><span id="phoneIcon" class="doc-icon" aria-hidden="true"></span><span id="phoneTitle"></span></div>
-                <button class="phone-button" type="button" data-dock="agent" id="phoneAgent" aria-pressed="false" data-zh-label="智能体" aria-label="Agent"><svg class="ui-icon" aria-hidden="true"><use href="#iconSparkles"></use></svg></button>
+                <button class="phone-button" type="button" data-page="plan" data-zh-label="本周共读计划" aria-label="Reading plan"><svg class="ui-icon" aria-hidden="true"><use href="#iconPanelLeft"></use></svg></button>
+                <div class="phone-title" id="phoneTitle"></div>
+                <button class="phone-button" type="button" data-dock="agent" id="phoneAgent" aria-pressed="false" data-zh-label="智能体" aria-label="Agent"><svg class="ui-icon" aria-hidden="true"><use href="#iconPanelRight"></use></svg></button>
             </header>
+            <div class="phone-breadcrumb" aria-hidden="true">
+                <span data-zh="面包屑">Breadcrumb</span>
+                <svg class="ui-icon"><use href="#iconTerminal"></use></svg>
+                <svg class="ui-icon"><use href="#iconUnlock"></use></svg>
+                <svg class="ui-icon"><use href="#iconFile"></use></svg>
+                <svg class="ui-icon"><use href="#iconMore"></use></svg>
+            </div>
             <div class="phone-scroll" tabindex="0" id="phoneScroll">
-                <article class="phone-document" id="phoneDocument" aria-live="polite"></article>
+                <article class="phone-document" id="phoneDocument" aria-labelledby="phoneTitle" aria-live="polite"></article>
+            </div>
+            <div class="phone-bottom">
+                <button class="phone-button" type="button" id="phonePrevious" aria-label="Previous document" data-zh-label="上一篇文档"><svg class="ui-icon" aria-hidden="true"><use href="#iconLeft"></use></svg></button>
+                <button class="phone-button" type="button" id="phoneNext" aria-label="Next document" data-zh-label="下一篇文档"><svg class="ui-icon" aria-hidden="true"><use href="#iconRight"></use></svg></button>
+                <button class="phone-button" type="button" data-page="plan" aria-label="Reading plan" data-zh-label="本周共读计划"><svg class="ui-icon" aria-hidden="true"><use href="#iconFiles"></use></svg></button>
+                <span class="phone-tab-count" aria-hidden="true"><span id="phoneTabs"></span></span>
+                <svg class="ui-icon" aria-hidden="true"><use href="#iconSearch"></use></svg>
+                <svg class="ui-icon" aria-hidden="true"><use href="#iconMore"></use></svg>
             </div>
         </aside>
     </main>
@@ -1934,8 +2107,8 @@
                     <span class="doc-label">${titles[key]}</span>
                 </button>`).join("")}
             </details>`).join("");
-        const reference = (id, text = titles[id], style = "block-ref") =>
-            `<button type="button" class="${style}" data-page="${id}">${text}</button>`;
+        const reference = (id, text = titles[id]) =>
+            `<button type="button" class="block-ref" data-page="${id}"><span>${text}</span></button>`;
         const table = (headers, rows) =>
             `<table>
                 <thead><tr>${headers.map(label => `<th scope="col">${label}</th>`).join("")}</tr></thead>
@@ -1996,6 +2169,10 @@
             const scroller = byId("editorScroll");
             const section = byId("documentContent").querySelectorAll("section")[index];
             scroller.scrollTop = section.offsetTop - 8;
+            byId("breadcrumbHeading").textContent = section.querySelector("h2").textContent;
+            document.querySelectorAll(".outline-button").forEach(button => {
+                button.setAttribute("aria-current", button.dataset.index === String(index) ? "location" : "false");
+            });
         }
 
         function getDocument(id) {
@@ -2127,14 +2304,42 @@
             }
         }
 
+        function renderBacklinks(id) {
+            const target = `data-page="${id}"`;
+            const links = pages.flatMap(key => {
+                const section = getDocument(key).sections.find(([, text]) => text.includes(target));
+                if (!section) return [];
+                const [heading, text] = section;
+                // 只取包含引用的段落或表格行，整条反链共用一个跳转按钮。
+                const excerpt = text.split(/<\/?(?:p|tr)>/).find(part => part.includes(target))
+                    .replace(/<button [^>]*>/g, '<span class="block-ref">').replaceAll("</button>", "</span>")
+                    .replaceAll("<td>", "").replaceAll("</td>", " ");
+                return [`<button type="button" class="doc-button" data-page="${key}">
+                    <span class="doc-label">
+                        <svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg>
+                        ${docIcon(key)}${titles[key]}<span class="reference-count">1</span>
+                    </span>
+                    <span class="context-block">
+                        <svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg>${heading}
+                        <svg class="ui-icon" aria-hidden="true"><use href="#iconRight"></use></svg>
+                        <svg class="ui-icon" aria-hidden="true"><use href="#iconParagraph"></use></svg>
+                    </span>
+                    <span class="context-excerpt">${excerpt}</span>
+                </button>`];
+            });
+            byId("backlinkCount").textContent = links.length;
+            byId("contextContent").innerHTML = links.join("") || `<small>${t("暂无反向链接", "No backlinks yet")}</small>`;
+            return links.length;
+        }
+
         function showPage(id) {
             currentPage = id;
             previewGraph?.selectNode(id);
             const {cover, sections} = getDocument(id);
             const index = pages.indexOf(id);
-            byId("previousDocument").dataset.page = pages[(index + pages.length - 1) % pages.length];
-            byId("nextDocument").dataset.page = pages[(index + 1) % pages.length];
-            byId("breadcrumbIcon").textContent = byId("phoneIcon").textContent = icons[id];
+            byId("phonePrevious").dataset.page = byId("previousDocument").dataset.page = pages[(index + pages.length - 1) % pages.length];
+            byId("phoneNext").dataset.page = byId("nextDocument").dataset.page = pages[(index + 1) % pages.length];
+            byId("breadcrumbHeading").textContent = sections[0][0];
             for (const title of ["phoneTitle", "windowTitle", "breadcrumbTitle", "graphNoteTitle"]) {
                 byId(title).textContent = titles[id];
             }
@@ -2145,33 +2350,32 @@
             });
             const tabs = ["plan", "meeting", "report"];
             if (!tabs.includes(id)) tabs.push(id);
+            byId("phoneTabs").textContent = tabs.length;
             byId("documentTabs").innerHTML = `<div class="tabs-list">${tabs.map(key =>
                 `<button class="tab-button" data-page="${key}" aria-current="${key === id ? "page" : "false"}">
                     ${docIcon(key)}<span class="tab-label">${titles[key]}</span>${key === id ? '<svg class="ui-icon" aria-hidden="true"><use href="#iconClose"></use></svg>' : ""}
                 </button>`).join("")}</div><span class="tab-tools" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#iconAdd"></use></svg><svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg></span>`;
-            byId("outlineList").innerHTML = `<div class="outline-heading">${docIcon(id)}${titles[id]}</div>` + sections.map(([heading], i) =>
-                `<button class="outline-button" data-index="${i}"><span class="outline-level"><svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg></span>${heading}</button>`).join("");
-            const links = pages.flatMap(key => {
-                const section = getDocument(key).sections.find(([, text]) => text.includes(`data-page="${id}"`));
-                if (!section) return [];
-                return [reference(key,
-                    `<span class="doc-label"><svg class="ui-icon" aria-hidden="true"><use href="#iconDown"></use></svg>${docIcon(key)}${titles[key]}</span>
-                     <span class="context-block">${section[0]}</span>`, "doc-button")];
-            });
-            byId("backlinkCount").textContent = links.length;
-            byId("contextContent").innerHTML = links.join("") || `<small>${t("暂无反向链接", "No backlinks yet")}</small>`;
+            byId("outlineList").innerHTML = `<div class="outline-heading">${docIcon(id)}<span class="doc-label">${titles[id]}</span><span class="reference-count">${sections.length}</span></div>` + sections.map(([heading], i) =>
+                `<button class="outline-button" data-index="${i}" aria-current="${i === 0 ? "location" : "false"}"><span class="outline-level"><svg class="ui-icon" aria-hidden="true"><use href="#iconH2"></use></svg></span><span class="doc-label">${heading}</span></button>`).join("");
+            const backlinks = renderBacklinks(id);
 
-            const body = `<h1>${titles[id]}</h1>` + sections.map(([heading, text]) =>
+            const body = sections.map(([heading, text]) =>
                 `<section><h2>${heading}</h2>${text}</section>`).join("");
-            const plain = body.replace(/<[^>]+>/g, "").replace(/\s+/g, "");
+            const plain = body.replace(/<[^>]+>/g, " ").trim().replace(/\s+/g, " ");
+            const words = plain.match(/\p{Script=Han}|[\p{Script=Latin}\d]+(?:[’'][\p{Script=Latin}]+)*/gu) || [];
             const refs = (body.match(/class="block-ref"/g) || []).length;
-            byId("docStats").textContent = t("字符 " + plain.length + "　引用 " + refs, "Chars " + plain.length + "　Refs " + refs);
-            for (const phone of [false, true]) {
-                const article = byId(phone ? "phoneDocument" : "documentContent");
-                article.innerHTML = (cover ? `<img class="document-cover" alt="" src="${cover}">` : "") +
-                    body;
-                byId(phone ? "phoneScroll" : "editorScroll").scrollTop = 0;
-            }
+            const blocks = sections.reduce((count, [, text]) => count + 1 +
+                Math.max(1, (text.match(/<(?:p|small|ul|table|li)\b/g) || []).length), 0);
+            byId("docStats").innerHTML = [
+                [t("字符", "Characters"), plain.length], [t("字", "Words"), words.length],
+                [t("引用", "Refs"), refs], [t("块", "Blocks"), blocks],
+            ].filter(([, count]) => count).map(([label, count]) => `<span>${label} <b>${count}</b></span>`).join("");
+            const header = (cover ? `<img class="document-cover" alt="" src="${cover}">` : "") +
+                `<span class="document-emblem" aria-hidden="true">${icons[id]}</span>`;
+            const title = `<h1${backlinks ? ` data-refs="${backlinks}"` : ""}>${titles[id]}</h1>`;
+            byId("documentContent").innerHTML = header + title + body;
+            byId("phoneDocument").innerHTML = header + body;
+            byId("editorScroll").scrollTop = byId("phoneScroll").scrollTop = 0;
         }
 
         document.addEventListener("click", event => {
