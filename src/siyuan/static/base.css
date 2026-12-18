@@ -2329,14 +2329,14 @@ html:has(.shot-preview[open]) {
 .page--pricing {
     --plan-green: #176b59;
     --plan-border: #83a99d;
-    --plan-paper: #fff;
+    --plan-button-text: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
     .page--pricing {
         --plan-green: #76d5b3;
         --plan-border: #527a70;
-        --plan-paper: #161c20;
+        --plan-button-text: #161c20;
     }
 }
 
@@ -2350,7 +2350,6 @@ html:has(.shot-preview[open]) {
 
 .pricing__card {
     border-radius: 16px;
-    background: var(--plan-paper);
 }
 
 .pricing__card--subscription {
@@ -2420,15 +2419,17 @@ html:has(.shot-preview[open]) {
 
 .pricing__card--pro .pricing__button {
     background: var(--text);
-    color: var(--plan-paper);
+    color: var(--plan-button-text);
 }
 
 .pricing__card--subscription .pricing__button {
     background: var(--plan-green);
-    color: var(--plan-paper);
+    color: var(--plan-button-text);
 }
 
 .pricing__button {
+    display: grid;
+    place-items: center;
     text-align: center;
     font-weight: 600;
     line-height: 24px;
@@ -2466,7 +2467,6 @@ html:has(.shot-preview[open]) {
 }
 
 .page--pricing .faq {
-    background: var(--plan-paper);
     margin-top: 32px;
 }
 

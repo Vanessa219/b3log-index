@@ -1142,5 +1142,14 @@ test("pricing distinguishes storage options and preserves regional billing and c
         const questions = tags(html, "details");
         assert.deepEqual(questions.map(q => "open" in q), questions.map((_, i) => i === 0));
         assert.match(html, /<summary>[^<]*S3[^<]*WebDAV/);
+        const summaries = Array.from(html.matchAll(/<summary>(.*?)<\/summary>/g), match => match[1]);
+        for (const feature of prefix ? ["Sync perception", "Cloud Inbox"] : ["同步感知", "云端收集箱"]) {
+            assert.ok(summaries.some(title => title.includes(feature)), feature);
+        }
+        if (prefix) {
+            assert.doesNotMatch(summaries.join(" "), /renew/i);
+        } else {
+            assert.ok(summaries.some(title => title.includes("续订")));
+        }
     }
 });

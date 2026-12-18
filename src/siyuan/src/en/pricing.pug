@@ -30,7 +30,7 @@ block content
                 period="Lifetime"
                 original="$96"
                 note="Storage not included"
-                action="Buy sync and backup"
+                action="Buy sync and backup connectors"
                 url="https://liuyun.io/one-time-pay/siyuan"
             )
                 li.pricing__feature All free features
@@ -51,7 +51,7 @@ block content
                 li.pricing__feature All features of the “Your own storage” plan
                 li.pricing__feature #[strong Sync perception] for near real-time sync across networks
                 li.pricing__feature #[strong Attachment hosting] for publishing posts with images
-                li.pricing__feature #[strong Cloud Inbox] to capture ideas via API while SiYuan is closed
+                li.pricing__feature #[strong Cloud Inbox] to capture content via the API even when SiYuan is closed
         p.pricing__trial Try SiYuan Cloud in the desktop app under #{trialPath}
         .faq
             h2.faq__title Frequently asked questions
@@ -59,13 +59,13 @@ block content
                 summary I already have S3 or WebDAV. Do I need SiYuan Cloud?
                 p Your own storage covers sync and backup, including attachments. Choose SiYuan Cloud if you want managed storage, faster notifications across networks, attachment hosting or Cloud Inbox. Neither plan supports #[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") Nutstore] via WebDAV.
             details.item
-                summary How quickly do changes reach my other devices?
+                summary Does Sync perception make changes appear instantly on my other devices?
                 p Use SiYuan Cloud as your sync target, select Auto and turn on Sync perception on each device. It’s off by default. After one device uploads changes, other online devices can sync when notified. Timing varies with connectivity and device activity. Live co-editing isn’t supported.
             details.item
                 summary Do I need attachment hosting to sync images?
                 p No. Both paid plans sync images with end-to-end encryption. Hosting lets another platform fetch images when you paste a post into its editor. Hosted copies aren’t end-to-end encrypted, so only upload files you can share publicly.
             details.item
-                summary What can I send to Cloud Inbox?
+                summary What is Cloud Inbox useful for?
                 p For example, send a quote from your phone via the API while SiYuan is closed. Later, turn it into a new document or append it to an existing note.
             details.item
                 summary Does AI cost extra?
@@ -78,6 +78,3 @@ block content
                 summary What if I need more than 8 GB?
                 p SiYuan Cloud includes 8 GB per user. If you need more space, you can use your own S3 storage.
                 p Both paid plans include the S3 connector. You’ll need to buy or set up S3 storage separately.
-            details.item
-                summary I have an annual subscription. What will I pay to renew?
-                p Your annual rate stays the same as when you first subscribed, even if you let the subscription lapse. The lifetime offer above requires no annual renewal.
