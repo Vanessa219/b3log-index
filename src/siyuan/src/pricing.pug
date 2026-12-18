@@ -5,6 +5,7 @@ block page
 
 block content
     include layout/pricing.pug
+    - const trialPath = "设置 - 账号与同步 - 账号 - 免费试用订阅";
     main.page.wrapper.page--pricing
         h1.page__title 本地永久免费，同步方式由你选
         p.page__intro 两个付费方案都能同步和备份笔记与附件。已有存储可直接接入，也可以交给思源云
@@ -50,9 +51,9 @@ block content
                 li.pricing__feature 包含自备存储全部功能
                 li.pricing__feature #[strong 同步感知]，跨网络也能近实时同步
                 li.pricing__feature #[strong 资源文件图床]，方便发布带图文章
-                li.pricing__feature #[strong 云端收集箱]，通过微信或 API 随手收集素材
+                li.pricing__feature #[strong 云端收集箱]，思源未运行时也能通过微信或 API 收集素材
                 li.pricing__feature 微信定时提醒
-        p.pricing__trial 想先试试思源云？在桌面端打开「设置 - 账号 - 试用订阅」
+        p.pricing__trial 想先试试思源云？在桌面端打开「#{trialPath}」
         .faq
             h2.faq__title 常见问题
             details.item(open)
@@ -73,7 +74,7 @@ block content
             details.item
                 summary 订阅后可以退款吗？
                 p 首次订阅和续订付款后均<b>不支持退款</b>。
-                p 建议先在思源桌面端的「设置 → 账号」中开启「试用订阅」，确认适合自己后再付款。详情请阅读
+                p 建议先在思源桌面端选择「#{trialPath}」，确认适合自己后再付款。详情请阅读
                     a(href="https://ld246.com/article/1623032639157" target="_blank" rel="noopener" class="feature__a")
                         span 思源笔记付费须知
                         svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")

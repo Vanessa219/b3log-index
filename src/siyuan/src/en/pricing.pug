@@ -5,8 +5,9 @@ block page
 
 block content
     include ../layout/pricing.pug
+    - const trialPath = "Settings - Account & Sync - Account - Free Trial Subscription";
     main.page.wrapper.page--pricing
-        h1.page__title Free on your device. Your choice of sync.
+        h1.page__title Free forever on your device. Choose how you sync
         p.page__intro Both paid plans sync and back up your notes and attachments. Use your own storage or let us manage it
         .pricing__plans
             +plan("free")(
@@ -24,7 +25,7 @@ block content
                 li.pricing__feature Flashcards and PDF annotations
             +plan("pro")(
                 name="Your own storage"
-                description="Already have S3 or WebDAV? Pay once to sync and back up there"
+                description="Already have S3 or WebDAV? Pay once for lifetime sync and backup"
                 price="$64"
                 period="Lifetime"
                 original="$96"
@@ -47,11 +48,11 @@ block content
                 action="Get SiYuan Cloud"
                 url="https://liuyun.io/subscribe/siyuan"
             )
-                li.pricing__feature Everything in Your own storage
+                li.pricing__feature All features of the “Your own storage” plan
                 li.pricing__feature #[strong Sync perception] for near real-time sync across networks
                 li.pricing__feature #[strong Attachment hosting] for publishing posts with images
                 li.pricing__feature #[strong Cloud Inbox] to capture ideas via API while SiYuan is closed
-        p.pricing__trial Try SiYuan Cloud in the desktop app under Settings → Account
+        p.pricing__trial Try SiYuan Cloud in the desktop app under #{trialPath}
         .faq
             h2.faq__title Frequently asked questions
             details.item(open)
@@ -72,7 +73,7 @@ block content
             details.item
                 summary Are refunds available after subscribing?
                 p Paid subscriptions are <b>nonrefundable</b>.
-                p Try SiYuan Cloud before you buy. In the desktop app, open Settings → Account to start a trial.
+                p Try SiYuan Cloud before you buy. In the desktop app, select #{trialPath}.
             details.item
                 summary What if I need more than 8 GB?
                 p SiYuan Cloud includes 8 GB per user. If you need more space, you can use your own S3 storage.
