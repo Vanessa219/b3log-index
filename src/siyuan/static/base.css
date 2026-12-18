@@ -1605,7 +1605,7 @@ html:has(.shot-preview[open]) {
     --fringe: min(74vh, clamp(174px, calc(var(--gutter) * 1.66 + 93px), 850px));
     --position: center;
     --shade: rgb(9 25 24 / 51%);
-    --panel: linear-gradient(128deg, rgb(255 255 255 / 27%), transparent 58%), rgb(248 251 245 / 70%);
+    --panel: linear-gradient(128deg, rgb(255 255 255 / 27%), transparent 58%), rgb(248 251 245 / 67%);
     --text: #142620;
     --muted: #394b49;
     --line: rgb(39 67 63 / 17%);
@@ -1652,7 +1652,7 @@ html:has(.shot-preview[open]) {
     .subpage[data-scenery] {
         --scene: var(--scene-night);
         --shade: rgb(4 12 24 / 23%);
-        --panel: linear-gradient(125deg, rgb(112 147 164 / 11%), transparent 75%), rgb(11 22 29 / 63%);
+        --panel: linear-gradient(125deg, rgb(112 147 164 / 11%), transparent 75%), rgb(11 22 29 / 60%);
         --text: #eef4f4;
         --muted: #c3ced6;
         --line: rgb(195 210 225 / 16%);
