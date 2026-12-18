@@ -1605,7 +1605,7 @@ html:has(.shot-preview[open]) {
     --fringe: min(74vh, clamp(174px, calc(var(--gutter) * 1.66 + 93px), 850px));
     --position: center;
     --shade: rgb(9 25 24 / 51%);
-    --panel: linear-gradient(128deg, rgb(255 255 255 / 27%), transparent 58%), rgb(248 251 245 / 67%);
+    --panel: linear-gradient(128deg, rgb(255 255 255 / 27%), transparent 58%), rgb(248 251 245 / 64%);
     --text: #142620;
     --muted: #394b49;
     --line: rgb(39 67 63 / 17%);
