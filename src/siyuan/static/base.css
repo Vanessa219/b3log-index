@@ -1589,8 +1589,8 @@ html:has(.shot-preview[open]) {
 }
 
 .subpage {
-    --scene-day: url("scenery/path-day.webp");
-    --scene-night: url("scenery/path-night.webp");
+    --scene-day: url("scenery/path-day.webp?v=2");
+    --scene-night: url("scenery/path-night.webp?v=2");
     --scene: var(--scene-day);
     --left-crown: url("scenery/overhang.webp");
     --right-crown: url("scenery/bough.webp");
