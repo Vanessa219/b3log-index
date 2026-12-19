@@ -1594,8 +1594,8 @@ html:has(.shot-preview[open]) {
     --scene: var(--scene-day);
     --left-crown: url("scenery/overhang.webp");
     --right-crown: url("scenery/bough.webp");
-    --left-bank: url("scenery/flowers.webp");
-    --right-bank: url("scenery/sorrel.webp");
+    --left-bank: url("scenery/irises.webp");
+    --right-bank: url("scenery/daisies.webp");
     --edge: clamp(11px, 1.48vw, 24px);
     --reach: var(--edge);
     --left-span: .6;
@@ -1627,6 +1627,7 @@ html:has(.shot-preview[open]) {
     --scene-night: url("scenery/lake-night.webp?v=3");
     --right-crown: url("scenery/willow.webp");
     --left-bank: url("scenery/rushes.webp");
+    --right-bank: url("scenery/sorrel.webp");
     --left-span: .49;
     --reach: clamp(14px, 20vw - 211px, 56px);
     --shade: rgb(4 44 90 / 46%);
@@ -1636,6 +1637,7 @@ html:has(.shot-preview[open]) {
 .subpage[data-scenery="trail"] {
     --scene-day: url("scenery/trail-day.webp");
     --scene-night: url("scenery/trail-night.webp");
+    --left-bank: url("scenery/flowers.webp");
     --right-bank: url("scenery/brake.webp");
 }
 
@@ -2603,6 +2605,10 @@ html:has(.shot-preview[open]) {
 }
 
 @media screen and (forced-colors: none) {
+    .page--guide::before {
+        filter: var(--foreground-light) brightness(1.12) drop-shadow(0 5px 6px rgb(7 28 24 / 33%));
+    }
+
     .page--guide {
         --text: #fffef5;
         --muted: #edf6ef;
@@ -2619,9 +2625,11 @@ html:has(.shot-preview[open]) {
         z-index: -1;
         pointer-events: none;
         background: var(--reading-shade);
-        backdrop-filter: blur(4px);
         --fade: clamp(18px, 50vw - 380px, 32vw);
-        mask-image: linear-gradient(to right, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+        /* 只在正文两侧过渡，宽屏下保留远处小径和近处树冠的细节。 */
+        --clear: max(0px, var(--fade) - 150px);
+        mask-image: linear-gradient(to right, transparent var(--clear), black var(--fade),
+            black calc(100% - var(--fade)), transparent calc(100% - var(--clear)));
     }
 
     .guide {
@@ -2654,15 +2662,18 @@ html:has(.shot-preview[open]) {
     }
 }
 
+@media screen and (min-width: 761px) {
+    .page--guide::before {
+        background-size: 37vw auto, 34vw auto;
+        background-position: left -5vw top -4vw, right -4vw top -3vw;
+    }
+}
+
 @media screen and (max-width: 960px) {
     /* 窄屏下花枝会伸进文字区，把它们放到阅读底色后面。 */
     .subpage:has(.page--guide)::after,
     .page--guide::after {
         z-index: -2;
-    }
-
-    .guide::before {
-        backdrop-filter: blur(2px);
     }
 }
 
