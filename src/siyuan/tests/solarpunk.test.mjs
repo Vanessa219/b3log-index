@@ -5,6 +5,26 @@ import {airTrafficSound, corridors, flightPose, landingPose, pad} from "../src/s
 import {lots} from "../src/solarpunk/skyline.js";
 import {streetPose, vehicleCount} from "../src/solarpunk/port.js";
 import {consist, timetable} from "../src/solarpunk/transit.js";
+import {bouquets} from "../src/solarpunk/bouquets.js";
+import {Block, finish} from "../src/solarpunk/geometry.js";
+
+test("the four flower stands have a single exposed wooden top above each cabinet", () => {
+    const cabinets = new Map();
+    const tops = [];
+    class Display extends Block {
+        casing(x, y, z, width, height, depth, radius, color, type) {
+            const key = [x, z].join();
+            if (type === finish.timber) tops.push({key, bottom: y - height / 2, top: y + height / 2});
+            else cabinets.set(key, y + height / 2);
+        }
+    }
+    bouquets(new Display(), 0);
+    assert.equal(tops.length, 4);
+    for (const {key, bottom, top} of tops) {
+        const cabinet = cabinets.get(key);
+        assert.ok(cabinet >= bottom && cabinet < top - 0.001, `cabinet at ${key} must end inside the wood`);
+    }
+});
 
 test("the station walk keeps the eye on the deck and the maglev outside it", () => {
     for (const aspect of [0.46, 1, 16 / 9, 2.35]) {

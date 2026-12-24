@@ -181,8 +181,10 @@ export function bouquets(b, z) {
         const c = z + 1.405 + Math.floor(k / 2) * 0.658 + (rear ? 0.067 : 0);
         const base = 0.244 + rear * 0.274 + (k > 1 ? 0.073 : 0);
         const tone = [0x1a4f47, 0x52716c, 0xdee2ca, 0x184740][k];
-        b.casing(x, base * 0.5, c, 0.522, base, 0.586, 0.034, 0x283837);
-        b.casing(x, base - 0.018, c, 0.533, 0.036, 0.607, 0.011, bronze, finish.timber);
+        // 柜体止于木板厚度的中间，避免两层顶面重合时随视角闪烁。
+        const thickness = 0.036, cabinet = base - thickness / 2;
+        b.casing(x, cabinet / 2, c, 0.522, cabinet, 0.586, 0.034, 0x283837);
+        b.casing(x, cabinet, c, 0.533, thickness, 0.607, 0.011, bronze, finish.timber);
         b.lathe(x, c, [
             [0.146, 0.002, 0x282b2a], [0.164, 0.008, tone], [0.17, 0.039, tone],
             [0.174, 0.047, bronze], [0.174, 0.053, tone], [0.221, 0.428, tone],

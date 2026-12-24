@@ -1,6 +1,7 @@
 import {random, yieldToPage} from "../forest/math.js";
 import {Block, finish, ice, ink, steel, v} from "./geometry.js";
 import {gardens} from "./gardens.js";
+import {roofGarden} from "./trees.js";
 import {sign} from "./signs.js";
 import {towerAds} from "./billboards.js";
 import {plaza} from "./plaza.js";
@@ -223,7 +224,7 @@ function skybridge(b, x, s, y, width, plants, rand) {
     }
 }
 
-function depot(b, plants, rand) {
+function depot(b) {
     // 轨道深入车库，两侧立面与上盖包围出洞口。
     for (const side of [-1, 1]) {
         const x = -6.8 + side * 4;
@@ -277,7 +278,6 @@ function depot(b, plants, rand) {
         b.box(cx, 3.262, z, 3.824, 0.163, 0.169, dark, metal);
         b.box(cx, 3.152, z, 2.53, 0.112, 0.175, j % 2 ? 0xc2f3ff : 0xffe8b5, lamp);
     }
-    for (let j = 0; j < 10; j++) plants.tree(b, -12 + rand() * 10.7, 7.13, -141 + rand() * 1.4, 1.8 + 1.2 * rand());
 }
 
 function viaduct(b, s) {
@@ -434,7 +434,10 @@ export async function skyline(place, signal) {
         }
     }
     plaza(place, gardens(511), lots);
-    depot(b, plants, rand);
+    depot(b);
+    const roof = new Block();
+    roofGarden(roof, -6.8, 7.18, -141);
+    place(roof, false, false, false);
     for (const s of [54, 122, 151]) viaduct(b, s);
     towerAds(b, lots);
     place(b, false, false, false);
