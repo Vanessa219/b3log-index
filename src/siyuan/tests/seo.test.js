@@ -231,7 +231,7 @@ test("both community pages link to public accounts with local platform icons", (
     }
 });
 
-test("every footer links to community, download and pricing in the page language", () => {
+test("every footer follows the header's link order and page language", () => {
     for (const [url, {key, html}] of documents) {
         const footer = html.match(/<footer\b[\s\S]*?<\/footer>/);
         assert.ok(footer, url);
@@ -243,7 +243,12 @@ test("every footer links to community, download and pricing in the page language
         const items = tags(nav[1], "a");
         assert.equal(items.length, 9, url);
         assert.deepEqual(items.slice(0, 3).map(a => new URL(a.href, url).href),
-            ["community", "download", "pricing"].map(page => base + page + ".html"), url);
+            ["download", "pricing", "community"].map(page => base + page + ".html"), url);
+        const header = html.match(/<header\b[\s\S]*?<\/header>/)[0];
+        const headerLinks = tags(header, "a").map(a => a.href);
+        const footerLinks = items.map(a => a.href);
+        assert.deepEqual(footerLinks.filter(href => headerLinks.includes(href)),
+            headerLinks.filter(href => footerLinks.includes(href)), url);
         assert.ok(nav[1].includes(english ? ">Community</a>" : ">社区</a>"), url);
         assert.doesNotMatch(nav[1], /滇ICP备|©/, url);
         assert.match(footer[0], /<\/nav>\s*<div class="footer__legal">[\s\S]*?滇ICP备14007358号-1[\s\S]*?© 2020/, url);
