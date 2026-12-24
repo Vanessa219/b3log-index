@@ -1574,18 +1574,17 @@ html:has(.shot-preview[open]) {
 @media (max-width: 760px) {
     .footer__nav {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         width: min(100%, 440px);
         column-gap: 4px;
     }
 
     html:lang(en) .footer__nav {
-        grid-template-columns: repeat(2, 1fr);
         max-width: 340px;
     }
 
     .footer__legal { flex-direction: column; text-wrap: balance; }
-    .footer__nav .item { white-space: normal; line-height: 1.5; padding: 8px 0; }
+    .footer__nav .item { white-space: normal; text-wrap: balance; line-height: 1.5; padding: 8px 0; }
 }
 
 .subpage {

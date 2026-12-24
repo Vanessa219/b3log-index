@@ -229,20 +229,22 @@ test("both community pages link to public accounts with local platform icons", (
             assert.ok(fs.statSync(path.join(root, src.slice(siteRoot.length))).size > 0, src);
         }
     }
-    for (const [url, {html}] of documents) {
+});
+
+test("every footer links to community, download and pricing in the page language", () => {
+    for (const [url, {key, html}] of documents) {
         const footer = html.match(/<footer\b[\s\S]*?<\/footer>/);
         assert.ok(footer, url);
         assert.doesNotMatch(footer[0], /<(?:img|svg)\b|class="icon"/, url);
         const nav = footer[0].match(/<nav class="footer__nav"[^>]*>([\s\S]*?)<\/nav>/);
         assert.ok(nav, url);
-        const home = url === siteRoot || url === siteRoot + "en/";
+        const english = key.startsWith("en/");
+        const base = siteRoot + (english ? "en/" : "");
         const items = tags(nav[1], "a");
-        assert.equal(items.length, home ? 9 : 8, url);
-        if (home) {
-            assert.deepEqual(items.slice(0, 3).map(a => new URL(a.href, url).href),
-                ["community", "download", "pricing"].map(page => url + page + ".html"));
-            assert.ok(nav[1].includes(url === siteRoot ? ">社区</a>" : ">Community</a>"), url);
-        }
+        assert.equal(items.length, 9, url);
+        assert.deepEqual(items.slice(0, 3).map(a => new URL(a.href, url).href),
+            ["community", "download", "pricing"].map(page => base + page + ".html"), url);
+        assert.ok(nav[1].includes(english ? ">Community</a>" : ">社区</a>"), url);
         assert.doesNotMatch(nav[1], /滇ICP备|©/, url);
         assert.match(footer[0], /<\/nav>\s*<div class="footer__legal">[\s\S]*?滇ICP备14007358号-1[\s\S]*?© 2020/, url);
         assert.equal(tags(footer[0], "a").length, items.length, url);

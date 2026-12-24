@@ -1,8 +1,7 @@
 footer.footer
     .wrapper.footer__inner
         nav.footer__nav(aria-label=tr("页脚导航", "Footer"))
-            if section === "index"
-                a(class="item" href=homeHref + "community.html")= tr("社区", "Community")
+            a(class="item" href=homeHref + "community.html")= tr("社区", "Community")
             a(class="item" href=homeHref + "download.html")= tr("下载", "Download")
             a(class="item" href=homeHref + "pricing.html")= tr("定价", "Pricing")
             a(class="item" href=homeHref + "sponsor.html")= tr("赞助", "Sponsor")

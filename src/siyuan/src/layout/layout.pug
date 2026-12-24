@@ -6,7 +6,7 @@ block page
 - const tr = (zh, en) => page.language === "zh" ? zh : en
 - var section = pageKey.split("/").pop();
 - var scenery = {download: "lake", pricing: "trail", community: "bridge"}[section] || "path";
-- var baseVersion = 22;
+- var baseVersion = 23;
 - var siteRoot = "https://b3log.org/siyuan/";
 - var xHandle = "siyuan_note";
 - var xProfile = "https://x.com/" + xHandle;
@@ -61,7 +61,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=30">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=31">');
                 let solarCity = false;
                 try { solarCity = localStorage.getItem("siyuan.scene") === "solarpunk"; } catch {}
                 (() => {
