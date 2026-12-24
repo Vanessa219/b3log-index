@@ -30,16 +30,16 @@
     --veil: 5 22 42;
 }
 .in-forest.in-city::before {
-    background-image: url("scenery/solarpunk/station-day.webp?v=9");
+    background-image: url("scenery/solarpunk/station-day.webp?v=10");
 }
 @media (orientation: portrait) {
-    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-portrait-day.webp?v=9"); }
+    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-portrait-day.webp?v=10"); }
 }
 @media (prefers-color-scheme: dark) {
-    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-night.webp?v=9"); }
+    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-night.webp?v=10"); }
 }
 @media (orientation: portrait) and (prefers-color-scheme: dark) {
-    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-portrait-night.webp?v=9"); }
+    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-portrait-night.webp?v=10"); }
 }
 .in-city .forest-city-icon,
 body:not(.in-city) .forest-trees-icon,
