@@ -2,6 +2,14 @@
 
 页面使用本地资源。修改 `src/forest` 后，在 `src/siyuan` 运行 `pnpm run build` 生成网页与场景分包。
 
+## 森林湖泊和光合都市环境声
+
+`static/sounds/` 下的立体声素材由 OpenAI Sound 根据场景描述生成，经均衡、瞬态控制和响度校准后编码为 48 kHz MP3。每个脚本只给当前的 `script` 元素附上 Base64 编码的 `mp3` 数据，使直接打开本地首页和在线访问共用同一套播放逻辑。用户开启声音后，`static/ambient.js` 才按位置和昼夜加载、解码和混合。
+
+- 森林用 `meadow`、`grove`、`dusk`、`grass` 表现林间风声、鸟鸣与夜虫。木桥下是 `brook`，湖滩是 `shore`。
+- 都市用 `avenue`、`midnight`、`roastery`、`atrium` 表现日夜街景、咖啡店与种植舱。露台也能听到树叶与夜虫。
+- `rail` 和 `shuttle` 跟随交通工具移动。`platform` 中到站、开门、关门警示、闭锁四个片段分别从第 0、2、4、6 秒开始，触发时机跟随站台动画。
+
 ## 林间动物叫声
 
 以下录音均来自 Freesound，按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。取高清预览中的片段，滤除低频噪声，首尾淡入淡出，按下方蛙鸣的格式编码。页面从本地的 `forest-voices.js` 播放。

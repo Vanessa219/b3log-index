@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "packageManager": "pnpm@11.22.0",
   "scripts": {
-    "test": "node --test tests/seo.test.js tests/forest.test.mjs",
+    "test": "node --test tests/seo.test.js tests/forest.test.mjs tests/solarpunk.test.mjs",
     "build:graph": "node build-graph.cjs",
     "build:forest": "webpack --mode production --config webpack.forest.js",
     "build": "pnpm run build:forest && webpack --mode production",

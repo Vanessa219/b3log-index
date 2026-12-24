@@ -13,8 +13,6 @@ export function compileForest(renderer, scene, camera, mat, silhouette) {
     for (const material of [mat.depth, silhouette]) {
         variants.add(new Mesh(geometry, material), new InstancedMesh(geometry, material, 1));
     }
-    return Promise.all([
-        renderer.compileAsync(scene, camera),
-        renderer.compileAsync(variants, camera, scene),
-    ]);
+    renderer.compile(scene, camera);
+    renderer.compile(variants, camera, scene);
 }

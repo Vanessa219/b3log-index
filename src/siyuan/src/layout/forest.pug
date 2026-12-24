@@ -20,6 +20,12 @@ mixin forestScene()
     div.forest-chapter(hidden data-chapter="5" aria-hidden="true")
     canvas.forest-scene(hidden aria-hidden="true")
     span.forest-controls
+        button.forest-switch(hidden type="button" data-city=forestEnglish ? "Switch to Solarpunk City" : "切换到光合都市" data-forest=forestEnglish ? "Switch to Forest Lake" : "切换到森林湖泊")
+            svg.forest-city-icon(width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
+                path(d="M2 21h20M4 21V10h6m0 11V6l6-3v18m0-9h4v9M7 13v1m0 3v1m6-10v1m0 3v1m0 3v1")
+                circle(cx="5" cy="5" r="2.4")
+            svg.forest-trees-icon(width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
+                path(d="M8 2 3 10h2l-4 6h14l-4-6h2ZM8 16v5m7-12 2-4 4 7h-2l4 6h-9m3 0v3M3 21h18")
         button.forest-text(hidden type="button" data-hide=forestEnglish ? "Hide text" : "隐藏文字" data-show=forestEnglish ? "Show text" : "显示文字")
             svg(width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
                 g.forest-eye
@@ -49,6 +55,27 @@ mixin forestScene()
             document.body.classList.add("in-forest");
             const button = document.querySelector(".forest-motion");
             const key = "siyuan.forest.preferStatic";
+            const switcher = document.querySelector(".forest-switch");
+            let release;
+            function showChoice() {
+                document.body.classList.toggle("in-city", solarCity);
+                switcher.title = solarCity ? switcher.dataset.forest : switcher.dataset.city;
+                switcher.setAttribute("aria-label", switcher.title);
+                switcher.hidden = false;
+            }
+            showChoice();
+            switcher.addEventListener("click", () => {
+                solarCity = !solarCity;
+                try { localStorage.setItem("siyuan.scene", solarCity ? "solarpunk" : "forest"); } catch {}
+                showChoice();
+                window.dispatchEvent(new Event("scenerychange"));
+                // 只更换画布，保留章节高度、滚动位置和暂停状态。静态模式不启动 WebGL。
+                if (release) {
+                    const paused = button.classList.contains("is-still");
+                    release();
+                    load(false, paused);
+                }
+            });
             function offerPlay() {
                 button.classList.add("is-still");
                 button.title = button.dataset.play;
@@ -70,41 +97,49 @@ mixin forestScene()
                 for (const item of document.querySelectorAll(".forest-approach, .forest-chapter")) item.hidden = !visible;
                 if (anchor) window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: "instant"});
             }
-            function load(manual) {
+            function load(manual, paused = false) {
                 button.hidden = true;
                 const canvas = document.querySelector(".forest-scene");
                 const gl = canvas.getContext("webgl2", {
                     antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true
                 });
-                if (!gl) return;
+                if (!gl) return showChapters(false);
                 // 有些浏览器仍会提供软件 WebGL。只匹配明确的软件后端，不按显卡型号分级。
                 const info = gl.getExtension("WEBGL_debug_renderer_info");
                 const renderer = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
                 if (/SwiftShader|llvmpipe|softpipe|software rasterizer|Microsoft Basic Render Driver/i.test(renderer)) {
                     gl.getExtension("WEBGL_lose_context")?.loseContext();
-                    return;
+                    return showChapters(false);
                 }
                 showChapters(true);
+                function recycle() {
+                    release = undefined;
+                    if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
+                    canvas.replaceWith(canvas.cloneNode(false));
+                }
                 function fallback(preferStatic) {
                     showChapters(false);
                     if (preferStatic) {
                         try { sessionStorage.setItem(key, "1"); } catch {}
                     }
                     // 主动释放后的 WebGL 上下文无法复用，手动重试使用新画布。
-                    if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
-                    canvas.replaceWith(canvas.cloneNode(false));
+                    recycle();
                     offerPlay();
                 }
                 function start() {
                     if (manual) {
                         try { sessionStorage.removeItem(key); } catch {}
                     }
-                    window.SiYuanForest.start(gl, fallback);
+                    const dispose = window.SiYuanForest.start(gl, fallback, solarCity, paused);
+                    if (dispose) release = () => {
+                        dispose();
+                        recycle();
+                    };
                 }
                 if (window.SiYuanForest) return start();
                 const script = document.createElement("script");
                 script.fetchPriority = "low";
-                script.src = new URL("forest.js?v=27", style.href);
+                script.src = new URL("forest.js?v=43", style.href);
                 script.onload = () => {
                     script.remove();
                     if (window.SiYuanForest && !gl.isContextLost()) start();

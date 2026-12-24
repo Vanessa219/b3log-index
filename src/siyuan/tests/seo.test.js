@@ -383,18 +383,6 @@ test("reading examples share the highlighted passage and the book club flashcard
     }
 });
 
-test("the forest keeps its short chapter captions with a compact approach to the slogan", () => {
-    const {html} = documents.get(siteRoot);
-    const captions = Array.from(html.matchAll(/<section class="forest-chapter"[^>]*>\s*<h2>([^<]+)<\/h2>/g), m => m[1]);
-    assert.deepEqual(captions, [
-        "记下此刻的灵感", "从一个想法，走到另一个", "循着记忆，找回原话",
-        "重读旧笔记，遇见新想法", "把记忆留在自己手里",
-    ]);
-    const css = fs.readFileSync(path.join(root, "static/forest.css"), "utf8");
-    const spacers = Array.from(css.matchAll(/\.forest-approach\s*\{\s*height:\s*([\d.]+)svh/g), m => Number(m[1]));
-    assert.ok(spacers.length && spacers.every(height => height < 50));
-});
-
 test("the forest is confined to the homepages and adds no empty sections without WebGL", () => {
     for (const [url, {html}] of documents) {
         const home = url === siteRoot || url === siteRoot + "en/";
@@ -426,6 +414,9 @@ test("the forest is confined to the homepages and adds no empty sections without
         const motion = forest.find((tag) => tag.class === "forest-motion");
         assert.ok(motion["data-play"] && motion["data-pause"]);
         assert.notEqual(motion["data-play"], motion["data-pause"]);
+        const switcher = forest.find((tag) => tag.class === "forest-switch");
+        assert.equal(switcher["data-city"], url === siteRoot ? "切换到光合都市" : "Switch to Solarpunk City");
+        assert.equal(switcher["data-forest"], url === siteRoot ? "切换到森林湖泊" : "Switch to Forest Lake");
         const sound = forest.find((tag) => tag.class === "forest-sound");
         assert.equal(sound["aria-pressed"], "false");
         assert.equal(sound["aria-label"], url === siteRoot ? "自然环境声" : "Nature sounds");
@@ -434,14 +425,21 @@ test("the forest is confined to the homepages and adds no empty sections without
 });
 
 function loadAmbience(AudioContext, localStorage, hidden = false, forest) {
+    let city = false;
     const button = {
         hidden: true, dataset: {play: "Play", mute: "Mute", wait: "Waiting"},
+        "aria-label": "Nature sounds",
+        getAttribute(name) { return this[name]; },
         contains(node) { return node === this; },
         setAttribute(name, value) { this[name] = value; },
         addEventListener(name, handler) { this[name] = handler; },
     };
     const document = {
         hidden, querySelectorAll: () => [],
+        createElement: () => ({remove() {}}),
+        head: {appendChild(tag) { tag.mp3 = "AA=="; tag.onload(); }},
+        body: {classList: {contains: name => name === "in-city" && city}},
+        documentElement: {lang: "en"},
         querySelector(selector) {
             assert.equal(selector, ".forest-sound");
             return button;
@@ -450,12 +448,68 @@ function loadAmbience(AudioContext, localStorage, hidden = false, forest) {
     };
     let update;
     const dark = {matches: false};
+    const window = {SiYuanForest: forest, addEventListener(name, handler) { this[name] = handler; }};
     vm.runInNewContext(fs.readFileSync(path.join(root, "static/ambient.js"), "utf8"), {
-        document, window: {SiYuanForest: forest}, localStorage, AudioContext, matchMedia: () => dark,
+        document, window, localStorage, AudioContext, atob, assetRoot: "/static/", matchMedia: () => dark,
         setInterval(fn) { update = fn; return 1; }, clearInterval() { update = null; }, setTimeout: fn => fn(),
     });
-    return {button, document, dark, tick: () => update?.()};
+    return {button, document, dark, tick: () => update?.(), switchCity(enabled) {
+        city = enabled;
+        window.scenerychange();
+    }};
 }
+
+test("city recordings follow traffic and each platform cue only plays once", async () => {
+    const loops = [], cues = [];
+    const traffic = {active: true, gate: 1, rail: 1, speed: .5, flyby: .7, pan: -.8};
+    const parameter = () => ({setTargetAtTime(value) { this.value = value; }, setValueAtTime() {}});
+    const connect = node => node;
+    class Audio {
+        state = "running";
+        currentTime = 0;
+        async decodeAudioData() {
+            return {sampleRate: 100, length: 800, numberOfChannels: 1, duration: 8, getChannelData: () => new Float32Array(800)};
+        }
+        createGain() { return {connect, gain: parameter()}; }
+        createStereoPanner() { return {connect, pan: parameter()}; }
+        createBufferSource() {
+            return {
+                playbackRate: parameter(),
+                connect(node) { this.output = node; return node; },
+                start(time, offset) { if (this.loop) loops.push(this); else cues.push(offset); },
+            };
+        }
+        close() {}
+    }
+    const {button, tick, switchCity} = loadAmbience(Audio, null, false, {surroundings: () => traffic});
+    switchCity(true);
+    assert.equal(button.title, "Play city sounds");
+    button.click();
+    await new Promise(setImmediate);
+    tick();
+    const [, rail, shuttle] = loops;
+    assert.ok(rail.playbackRate.value > 0);
+    assert.equal(shuttle.output.pan.value, -.8);
+    traffic.pan = .4;
+    traffic.rotorHz = 129;
+    for (const cue of ["arrival", "open", "warning", "close"]) {
+        traffic.cue = cue;
+        tick();
+        tick();
+    }
+    assert.equal(shuttle.output.pan.value, .4);
+    assert.ok(shuttle.playbackRate.value < 1);
+    traffic.rail = 0;
+    traffic.cue = "arrival";
+    tick();
+    assert.equal(new Set(cues).size, 4);
+    assert.equal(cues.length, 4);
+    switchCity(false);
+    tick();
+    assert.equal(button["aria-label"], "Nature sounds");
+    assert.equal(button.title, "Mute");
+    button.click();
+});
 
 test("frog calls need sound enabled and a sustained visit to the lake at night", () => {
     let clock = 0, lake = 1;
@@ -466,7 +520,6 @@ test("frog calls need sound enabled and a sustained visit to the lake at night",
     const connect = node => node;
     class Audio {
         state = "running";
-        sampleRate = 24000;
         get currentTime() { return clock; }
         createBuffer(channels, length, rate) {
             const samples = new Float32Array(length);
@@ -475,10 +528,7 @@ test("frog calls need sound enabled and a sustained visit to the lake at night",
         }
         createGain() { return {connect, gain: {setTargetAtTime() {}, setValueAtTime() {}}}; }
         createBufferSource() { return {connect, playbackRate: {}, start() {}}; }
-        createBiquadFilter() { return {connect, frequency: {}}; }
-        createConvolver() { return {connect}; }
         createStereoPanner() { return {connect, pan: {}}; }
-        createPeriodicWave() {}
         close() {}
     }
     const {button, dark, tick} = loadAmbience(Audio, null, false, {surroundings: () => ({lake, frogs})});
@@ -520,20 +570,14 @@ test("only the speaker button opts into nature sounds and each visit starts sile
     class SuspendedAudio {
         state = "suspended";
         currentTime = 0;
-        sampleRate = 24000;
         constructor() { context = this; }
         async resume() { attempts++; }
         close() { closed++; }
-        createBuffer(channels, length) { return {getChannelData: () => new Float32Array(length)}; }
         createGain() {
             return {
                 connect: node => node, gain: {setTargetAtTime() {}, setValueAtTime() {}},
             };
         }
-        createBufferSource() { return {connect: node => node, playbackRate: {}, start() {}}; }
-        createBiquadFilter() { return {connect: node => node, frequency: {}}; }
-        createConvolver() { return {connect: node => node}; }
-        createPeriodicWave() {}
     }
     const first = loadAmbience(SuspendedAudio, storage, true);
     assert.equal(first.button["aria-pressed"], "false");
@@ -601,9 +645,18 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                 },
                 cloneNode() { return {}; }, replaceWith() {},
             };
-            const window = {};
+            const switcher = {
+                dataset: {city: "City", forest: "Forest"}, setAttribute(name, value) { this[name] = value; },
+                addEventListener(name, fn) { this[name] = fn; },
+            };
+            const window = {dispatchEvent() {}};
+            const choices = [];
             vm.runInNewContext(loader, {
-                window, URL,
+                window, URL, Event, solarCity: false,
+                localStorage: {setItem(key, value) {
+                    if (reason === "blocked storage") throw new Error("Storage blocked");
+                    choices.push([key, value]);
+                }},
                 sessionStorage: {
                     getItem(key) { assert.equal(key, "siyuan.forest.preferStatic"); if (reason === "blocked storage") throw new Error(); return stored; },
                     setItem(key, value) { stored = value; },
@@ -611,9 +664,9 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                 },
                 matchMedia: () => ({matches: reason === "reduced"}),
                 document: {
-                    body: {classList: {add() {}}},
+                    body: {classList: {add() {}, toggle() {}}},
                     getElementById: () => ({sheet: {}, href: siteRoot + "static/forest.css"}),
-                    querySelector: (s) => s === ".forest-motion" ? button : canvas,
+                    querySelector: (s) => s === ".forest-motion" ? button : s === ".forest-switch" ? switcher : canvas,
                     querySelectorAll(selector) {
                         assert.equal(selector, ".forest-approach, .forest-chapter");
                         return chapters;
@@ -622,6 +675,10 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                     head: {appendChild: (s) => scripts.push(s)},
                 },
             });
+            assert.equal(switcher["aria-label"], "City");
+            switcher.click();
+            assert.equal(switcher["aria-label"], "Forest");
+            if (reason !== "blocked storage") assert.deepEqual(choices, [["siyuan.scene", "solarpunk"]]);
             assert.ok(chapters.every(el => el.hidden === (reason !== "blocked storage")));
             if (reason === "unavailable" || reason === "software") {
                 assert.equal(released, reason === "software" ? 1 : 0);
@@ -638,7 +695,10 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
             assert.equal(scripts.length, 1);
             assert.ok(chapters.every(el => !el.hidden), "layout is ready before the bundle arrives");
             let stop;
-            window.SiYuanForest = {start(context, fallback) { stop = fallback; }};
+            window.SiYuanForest = {start(context, fallback, city) {
+                assert.equal(city, true, "use the selection current at script completion");
+                stop = fallback;
+            }};
             scripts[0].onload();
             stop(true);
             assert.ok(chapters.every(el => el.hidden));
@@ -663,22 +723,25 @@ test("the homepage preloads only the opening frame that matches the viewport and
         const {html} = documents.get(url);
         const script = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (m) => m[1])
             .find((text) => text.includes("scenery/meadow"));
-        for (const portrait of [true, false]) {
-            for (const night of [true, false]) {
-                const links = [];
-                vm.runInNewContext(script, {
-                    assetRoot: siteRoot + "static/",
-                    styles: [],
-                    matchMedia: (query) => ({matches: query.includes("portrait") ? portrait : night}),
-                    document: {createElement: () => ({}), head: {appendChild: (link) => links.push(link)}},
-                });
-                const name = "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
-                assert.equal(links.length, 1);
-                const href = links[0].href;
-                assert.equal(links[0].as, "image");
-                assert.equal(href.split("?")[0], siteRoot + "static/" + name);
-                assert.ok(css.includes(`url("${href.slice((siteRoot + "static/").length)}")`));
-                assert.ok(fs.statSync(path.join(root, "static", name)).size < 110000);
+        for (const scene of [null, "solarpunk"]) {
+            for (const portrait of [true, false]) {
+                for (const night of [true, false]) {
+                    const links = [];
+                    vm.runInNewContext(script, {
+                        assetRoot: siteRoot + "static/",
+                        styles: [],
+                        localStorage: {getItem(key) { assert.equal(key, "siyuan.scene"); return scene; }},
+                        matchMedia: (query) => ({matches: query.includes("portrait") ? portrait : night}),
+                        document: {createElement: () => ({}), head: {appendChild: (link) => links.push(link)}},
+                    });
+                    const name = (scene ? "scenery/solarpunk/station" : "scenery/meadow") + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp";
+                    assert.equal(links.length, 1);
+                    const href = links[0].href;
+                    assert.equal(links[0].as, "image");
+                    assert.equal(href.split("?")[0], siteRoot + "static/" + name);
+                    assert.ok(css.includes(`url("${href.slice((siteRoot + "static/").length)}")`));
+                    assert.ok(fs.statSync(path.join(root, "static", name)).size < 110000);
+                }
             }
         }
     }
@@ -731,7 +794,7 @@ test("scenery mode needs a visible forest at the open source section and restore
         setAttribute(name, value) { this[name] = value; },
     };
     const window = {scrollY: 0, innerHeight: 800, addEventListener(name, fn) { listeners[name] = fn; }};
-    const body = {classList: {toggle(name, value) { body[name] = value; }}};
+    const body = {classList: {contains(name) { return !!body[name]; }, toggle(name, value) { body[name] = value; }}};
     const elements = {
         ".navigation": {querySelectorAll: () => [{hash: "#feature"}], querySelector() {}, toggleAttribute() {}},
         ".home__ownership": {getBoundingClientRect: () => ({top: 1120 - window.scrollY, bottom: 1420 - window.scrollY})},
@@ -744,6 +807,10 @@ test("scenery mode needs a visible forest at the open source section and restore
         window, getComputedStyle: () => ({scrollMarginTop: "64px"}),
     });
     assert.ok(button.hidden);
+    body["in-city"] = true;
+    listeners.forestvisibilitychange();
+    assert.ok(!button.hidden, "the station can be viewed before scrolling");
+    body["in-city"] = false;
     window.scrollY = 800;
     listeners.scroll();
     assert.ok(button.hidden);

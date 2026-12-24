@@ -27,8 +27,9 @@ const {lerp, clamp, smoothstep} = MathUtils;
 // 环境声按需读取实际镜头的位置。试绘期间和切换到静态背景后都在草甸。
 let viewerZ = clearing;
 let monkeySwinging = false;
-let voices;
+let voices, traffic;
 export function surroundings() {
+    if (traffic) return traffic;
     const toCats = viewerZ - boulder.z;
     // 两只猴子的树枝分处木桥两侧，只有正在摆动的那只会回应。
     let animal = null;
@@ -46,15 +47,23 @@ export function surroundings() {
     };
 }
 
-export async function start(context, fallback) {
+export function start(context, fallback, city = false, paused = false) {
     const controller = new AbortController();
     const {signal} = controller;
     let renderer;
-    function stop(preferStatic = false) {
-        if (signal.aborted) return;
+    function dispose() {
         controller.abort();
         renderer?.dispose();
+    }
+    function stop(preferStatic = false) {
+        if (signal.aborted) return;
+        dispose();
         fallback(preferStatic);
+    }
+    function failed(error) {
+        if (signal.aborted) return;
+        console.warn(city ? "Solarpunk" : "Forest", error);
+        stop();
     }
     context.canvas.addEventListener("webglcontextlost", () => stop(), {signal});
     reduced.addEventListener("change", () => {
@@ -62,59 +71,49 @@ export async function start(context, fallback) {
     }, {signal});
     try {
         renderer = new WebGLRenderer({canvas: context.canvas, context, antialias: false, alpha: false});
-        await run(renderer, signal, stop);
+        run(renderer, signal, stop, city, paused).catch(failed);
+        return dispose;
     } catch (error) {
-        console.warn("Forest", error);
-        stop();
+        failed(error);
     }
 }
 
-async function run(renderer, signal, stop) {
+async function run(renderer, signal, stop, city, paused) {
     const canvas = renderer.domElement;
     // 着色器直接输出画面色值。主画面和水面倒影共用同一套程序，避免走出树林时临时编译。
     renderer.outputColorSpace = LinearSRGBColorSpace;
     const scene = new Scene();
     const camera = new PerspectiveCamera(54, 1, 0.07, 1100);
-    const reflected = new PerspectiveCamera();
-    const reflection = new WebGLRenderTarget(768, 448);
-    const uniforms = {
-        clock: {value: 0},
-        viewerZ: {value: 0},
-        mirrorSpace: {value: new Matrix4()},
-        night: {value: 0},
-        haze: {value: new Vector3()},
-        frameSize: {value: new Vector2()},
-        reflections: {value: reflection.texture},
-    };
-    // 优先请求构建场景需要的模块。地形生成和纹理解码并行，全部就绪后再展示画布。
-    const [world] = await Promise.all([
-        buildWorld(scene, renderer, camera, uniforms),
-        textures(uniforms, renderer, signal),
-    ]);
+    const createView = city
+        ? (await import(/* webpackChunkName: "solarpunk" */ "../solarpunk/index.js")).createCity
+        : createForest;
     if (signal.aborted) return;
-    const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs} = world;
+    let pending;
+    const request = () => {
+        if (pending === 0 && !document.hidden && !signal.aborted) pending = requestAnimationFrame(draw);
+    };
+    const view = await createView(scene, renderer, camera, signal, request);
+    // compileAsync 的内部定时器无法随主题切换取消。只在当前画布存活时等待已提交的程序。
+    while (!signal.aborted && renderer.info.programs.some((program) => !program.isReady())) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    if (signal.aborted) return;
+    pending = 0;
     const budget = frameBudget();
     let probing = true, active = true;
     let anchors = [],
         entry = 0,
-        clock = 0,
+        clock = city ? 1.35 : 0,
         lastTime = 0,
-        pending = 0,
         pointerX = 0,
         pointerY = 0;
-    let shadowDirty = true;
-    let swinging = false;
     let resolution = 1;
     let velocity = 0;
     let px = 0,
         py = 0,
-        lastMirror = -1,
         path = -1.12,
         goal = -1.12;
     let width, height;
-    const request = () => {
-        if (!pending && !document.hidden && !signal.aborted) pending = requestAnimationFrame(draw);
-    };
     function measure() {
         if (probing) return;
         const y = window.scrollY;
@@ -133,21 +132,22 @@ async function run(renderer, signal, stop) {
         ];
         scroll();
     }
+    function pathAt(y) {
+        const to = anchors.findIndex((n) => n > y);
+        if (to === 0) {
+            return y < entry ? -1 - 0.12 * (1 - y / entry) : (y - anchors[0]) / (anchors[0] - entry);
+        }
+        if (to === -1) return stops.length - 1;
+        // 只在过桥时提前移动镜头。最后一章按滚动距离匀速走向湖边。
+        const span = anchors[to] - anchors[to - 1];
+        const t = (y - anchors[to - 1]) / span;
+        const visible = Math.min(1, (0.89 * height) / span);
+        return to - 1 + (to === 3 ? lerp(t, smoothstep(t, 0, visible), 0.7) : t);
+    }
     function scroll() {
         if (probing) return;
         const y = Math.max(0, scrollY);
-        const to = anchors.findIndex((n) => n > y);
-        if (to === 0) {
-            goal = y < entry ? -1 - 0.12 * (1 - y / entry) : (y - anchors[0]) / (anchors[0] - entry);
-        } else if (to === -1) {
-            goal = stops.length - 1;
-        } else {
-            // 只在过桥时提前移动镜头。最后一章按滚动距离匀速走向湖边。
-            const span = anchors[to] - anchors[to - 1];
-            const t = (y - anchors[to - 1]) / span;
-            const visible = Math.min(1, (0.89 * height) / span);
-            goal = to - 1 + (to === 3 ? lerp(t, smoothstep(t, 0, visible), 0.7) : t);
-        }
+        goal = pathAt(y);
         // 系统要求减少动态效果时，每一章保留一个静止视角。用户仍可显式开启动画。
         if (!active && reduced.matches) goal = goal < 0.5 ? (y < entry * 0.53 ? -1.12 : -0.64) : Math.round(goal);
         if (!active) path = goal;
@@ -159,15 +159,18 @@ async function run(renderer, signal, stop) {
         camera.aspect = width / height;
         camera.fov = clamp((360 / Math.PI) * Math.atan(0.9 / camera.aspect), 40, 78);
         camera.updateProjectionMatrix();
-        reflected.copy(camera);
-        // 给倒影留出波纹与转头时需要的边缘，采样使用上一次真正拍摄时的矩阵。
-        reflected.zoom = 0.91;
-        reflected.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(Math.max(1, devicePixelRatio), 1.85, Math.sqrt(1810000 / (width * height))));
-        renderer.setSize(width, height, false);
-        renderer.getDrawingBufferSize(uniforms.frameSize.value);
-        lastMirror = -1;
-        shadowDirty = true;
+        // 都市在桌面超采样，触屏优先保留原生分辨率。上限只受画布大小和显卡限制影响。
+        const touch = city && matchMedia("(pointer: coarse)").matches;
+        const ratio = city
+            ? Math.min(
+                Math.max(touch ? 1 : 1.35, devicePixelRatio),
+                touch ? 2.5 : 2,
+                Math.sqrt((touch ? 2400000 : 5300000) / (width * height)),
+                renderer.capabilities.maxTextureSize / Math.max(width, height)
+            )
+            : Math.min(Math.max(1, devicePixelRatio), 1.85, Math.sqrt(1810000 / (width * height)));
+        renderer.setDrawingBufferSize(width, height, ratio);
+        view.resize();
         resetTiming();
         measure();
     }
@@ -200,7 +203,10 @@ async function run(renderer, signal, stop) {
         motion.title = active ? motion.dataset.pause : motion.dataset.play;
         motion.setAttribute("aria-label", motion.title);
         if (!active) {
-            px = py = pointerX = pointerY = velocity = 0;
+            if (!city) px = py = 0;
+            pointerX = px;
+            pointerY = py;
+            velocity = 0;
             path = goal;
         }
         resetTiming();
@@ -212,32 +218,57 @@ async function run(renderer, signal, stop) {
         try {
             render(now);
         } catch (error) {
-            console.warn("Forest", error);
+            console.warn(city ? "Solarpunk" : "Forest", error);
             stop();
         }
     }
+    // 都市一旦有可显示的完整画面就淡入，帧率建议继续按真实绘制耗时判断。
+    // 保留至多两帧未完成的工作，避免高分辨率下输入排在一长串旧画面后面。
+    const gl = renderer.getContext();
+    const probes = [];
+    function releaseProbes() {
+        for (const fence of probes) gl.deleteSync(fence);
+        probes.length = 0;
+    }
+    function reveal() {
+        probing = false;
+        showScene(true);
+        measure();
+        path = goal;
+        lastTime = 0;
+    }
     function render(now) {
-        if (active && lastTime) {
+        if (probes.length && (probing || probes.length === 2)) {
+            const done = gl.clientWaitSync(probes[0], 0, 0);
+            if (done !== gl.TIMEOUT_EXPIRED) {
+                gl.deleteSync(probes.shift());
+                if (probing) reveal();
+            } else if (probes.length === 2) return request();
+        }
+        if ((active || probing) && lastTime) {
             const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
-            const moving = swinging || life.climbing || turning || Math.abs(path - goal) > 0.00014;
+            const moving = view.moving || turning || Math.abs(path - goal) > 0.00014;
             // 试绘不限帧，移动时约 60 帧，停留时约 30 帧。
             const result = budget.sample(now - lastTime, probing ? 0 : moving ? 14.5 : 29);
             if (result === "skip") return request();
             if (result === "suggest") hint.hidden = false;
-            if (probing && result) {
-                probing = false;
-                showScene(true);
-                measure();
-                path = goal;
-                lastTime = 0;
-            }
+            if (probing && result) reveal();
         }
-        const dt = lastTime ? Math.min(0.12, (now - lastTime) / 1000) : 0;
+        const exploring = city && document.body.classList.contains("scenery-only");
+        if (city && view.directed) {
+            pointerX = pointerY = 0;
+            if (!active) px = py = 0;
+        }
+        const elapsed = lastTime ? (now - lastTime) / 1000 : 0;
+        const dt = Math.min(0.12, elapsed);
         lastTime = now;
         if (active) {
-            clock += dt;
+            // 低帧率下车次、广告和机械臂仍按秒运行。视角阻尼单独限步，切回页面时不追赶后台时间。
+            clock += city ? Math.min(0.25, elapsed) : dt;
+            // 都市仍测速和提示切换静态，动态画面的清晰度不随帧率变化。
+            if (!city) resolution = lerp(resolution, budget.scale, 1 - Math.exp(-dt * 6));
             // 临界阻尼让连续滚轮事件共享速度，快速反向时也保留减速过程。
-            const frequency = goal < 0 ? 17 : 23;
+            const frequency = exploring ? 8.6 : goal < 0 ? 17 : 23;
             const offset = path - goal;
             const speed = velocity + offset * frequency;
             const decay = Math.exp(-frequency * dt);
@@ -250,71 +281,30 @@ async function run(renderer, signal, stop) {
             const follow = 1 - Math.exp(-dt * 5.5);
             px = lerp(px, pointerX, follow);
             py = lerp(py, pointerY, follow);
-            resolution = lerp(resolution, budget.scale, 1 - Math.exp(-dt * 6));
         }
-        const segment = clamp(Math.floor(path), 0, stops.length - 2);
-        const z = path < 0 ? approachZ(-path) : lerp(stops[segment], stops[segment + 1], path - segment);
-        const arrival = smoothstep(path, 5.2, 5.93);
-        uniforms.clock.value = clock;
-        uniforms.viewerZ.value = z;
-        uniforms.night.value = dark.matches ? 1 : 0;
-        stars.visible = dark.matches;
-        if (dark.matches) uniforms.haze.value.set(0.127, 0.211, 0.31);
-        else uniforms.haze.value.set(0.76, 0.825, 0.824);
-        const route = walk(z, camera.aspect, active, dark.matches);
-        // 随视线轻微侧身，近处的树干和远处的山因距离不同产生视差。正文不随镜头移动。
-        const x = route.x + 0.26 * px;
-        const y = route.y + 0.023 * Math.sin(clock * 0.48) + py * 0.095;
-        const pitch = route.pitch + 0.186 * py;
-        const yaw = route.yaw - 0.282 * px;
-        camera.position.set(x, y, z);
-        camera.rotation.set(pitch, yaw, 0, "YXZ");
-        sky.position.copy(camera.position);
-        pathside(z);
-        land(z);
-        vista(z);
-        swinging = life.animate(clock, z, arrival);
-        const shadowUpdated = shadows(z, shadowDirty || !active, shrubs, budget.economical);
-        shadowDirty = false;
-        // 桥头两侧留出转头和后退的余量。上坡后可从树隙看到湖面，需在林中提前更新湖光。
-        water.visible = (z < bridge + 19 && z > bridge - 7) || z < -36;
-        if (!water.visible) lastMirror = -1;
-        const distance = z < -36 ? Math.max(0, z + 65) : Math.max(0, z + 17);
-        // 低帧率滚动时，利用上一次倒影的投影矩阵重用相邻视点。停下或转头仍及时更新。
-        const reuse = budget.economical;
-        const shifted =
-            Math.abs(z - reflected.position.z) > (reuse ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
-            Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x) > 0.013 + 0.0018 * distance;
-        const interval = (shadowUpdated ? 132 : 81) + (reuse ? 40 : 0);
-        if (water.visible && (lastMirror < 0 || !active || shifted || now - lastMirror > interval)) {
-            water.visible = false;
-            reflected.position.set(x, -y, z);
-            reflected.rotation.set(-pitch, yaw, 0, "YXZ");
-            sky.position.copy(reflected.position);
-            shrubs(z, reflected);
-            renderer.setRenderTarget(reflection);
-            renderer.render(scene, reflected);
-            renderer.setRenderTarget(null);
-            uniforms.mirrorSpace.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
-            sky.position.copy(camera.position);
-            water.visible = true;
-            lastMirror = now;
+        const sound = view.render({
+            path, clock, px, py, active, now, probing,
+            exploring,
+            economical: budget.economical, resolution: active ? resolution : 1,
+            night: dark.matches,
+        });
+        if (city) {
+            if (!probing) traffic = sound;
+            if (active || probing || view.refining) {
+                const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+                if (fence) probes.push(fence);
+                if (probing) gl.flush();
+            } else releaseProbes();
         }
-        shrubs(z, camera);
-        photograph(scene, arrival, active ? resolution : 1);
-        if (!probing) {
-            viewerZ = z;
-            monkeySwinging = swinging;
-            voices = life.voices;
-        }
-        if (active) request();
+        if (active || probing || view.refining) request();
     }
     const layout = new ResizeObserver(measure);
     signal.addEventListener("abort", () => {
         viewerZ = clearing;
         monkeySwinging = false;
-        voices = undefined;
+        traffic = voices = undefined;
         cancelAnimationFrame(pending);
+        releaseProbes();
         layout.disconnect();
         hint.hidden = true;
         showScene(false);
@@ -334,7 +324,14 @@ async function run(renderer, signal, stop) {
     window.addEventListener(
         "pointermove",
         (event) => {
-            if (probing || event.pointerType !== "mouse" || !active) return;
+            if (probing || !active) return;
+            if (event.pointerType !== "mouse") return;
+            if (city && (view.directed || event.target.closest?.(".forest-controls"))) {
+                if (!document.body.classList.contains("scenery-only")) return recenter();
+                pointerX = px;
+                pointerY = py;
+                return;
+            }
             pointerX = aim((event.clientX / width) * 2 - 1);
             pointerY = aim(1 - (event.clientY / height) * 2);
         },
@@ -343,15 +340,103 @@ async function run(renderer, signal, stop) {
     document.addEventListener("visibilitychange", resetTiming, {signal});
     motion.addEventListener("click", () => setMotion(!active), {signal});
     dark.addEventListener("change", () => {
-        shadowDirty = true;
-        lastMirror = -1;
+        view.resize();
         resetTiming();
     }, {signal});
-    setMotion(true);
+    setMotion(!paused);
     resize();
 }
 
-async function buildWorld(scene, renderer, camera, uniforms) {
+async function createForest(scene, renderer, camera, signal) {
+    const reflected = new PerspectiveCamera();
+    const reflection = new WebGLRenderTarget(768, 448);
+    const uniforms = {
+        clock: {value: 0},
+        viewerZ: {value: 0},
+        mirrorSpace: {value: new Matrix4()},
+        night: {value: 0},
+        haze: {value: new Vector3()},
+        frameSize: {value: new Vector2()},
+        reflections: {value: reflection.texture},
+    };
+    // 优先请求构建场景需要的模块。地形生成和纹理解码并行，全部就绪后再展示画布。
+    const [world] = await Promise.all([
+        buildWorld(scene, renderer, camera, uniforms, signal),
+        textures(uniforms, renderer, signal),
+    ]);
+    if (signal.aborted) return;
+    const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs} = world;
+    let shadowDirty = true, swinging = false, lastMirror = -1;
+    function resize() {
+        // 给倒影留出波纹与转头时需要的边缘，采样使用上一次真正拍摄时的矩阵。
+        reflected.copy(camera);
+        reflected.zoom = 0.91;
+        reflected.updateProjectionMatrix();
+        renderer.getDrawingBufferSize(uniforms.frameSize.value);
+        lastMirror = -1;
+        shadowDirty = true;
+    }
+    function render({path, clock, px, py, active, now, probing, economical, resolution, night}) {
+        const segment = clamp(Math.floor(path), 0, stops.length - 2);
+        const z = path < 0 ? approachZ(-path) : lerp(stops[segment], stops[segment + 1], path - segment);
+        const arrival = smoothstep(path, 5.2, 5.93);
+        uniforms.clock.value = clock;
+        uniforms.viewerZ.value = z;
+        uniforms.night.value = night ? 1 : 0;
+        stars.visible = night;
+        if (night) uniforms.haze.value.set(0.127, 0.211, 0.31);
+        else uniforms.haze.value.set(0.76, 0.825, 0.824);
+        const route = walk(z, camera.aspect, active, night);
+        // 随视线轻微侧身，近处的树干和远处的山因距离不同产生视差。正文不随镜头移动。
+        const x = route.x + 0.26 * px;
+        const y = route.y + 0.023 * Math.sin(clock * 0.48) + py * 0.095;
+        const pitch = route.pitch + 0.186 * py;
+        const yaw = route.yaw - 0.282 * px;
+        camera.position.set(x, y, z);
+        camera.rotation.set(pitch, yaw, 0, "YXZ");
+        sky.position.copy(camera.position);
+        pathside(z);
+        land(z);
+        vista(z);
+        swinging = life.animate(clock, z, arrival);
+        const shadowUpdated = shadows(z, shadowDirty || !active, shrubs, economical);
+        shadowDirty = false;
+        // 桥头两侧留出转头和后退的余量。上坡后可从树隙看到湖面，需在林中提前更新湖光。
+        water.visible = (z < bridge + 19 && z > bridge - 7) || z < -36;
+        if (!water.visible) lastMirror = -1;
+        const distance = z < -36 ? Math.max(0, z + 65) : Math.max(0, z + 17);
+        // 低帧率滚动时，利用上一次倒影的投影矩阵重用相邻视点。停下或转头仍及时更新。
+        const reuse = economical;
+        const shifted =
+            Math.abs(z - reflected.position.z) > (reuse ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
+            Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x) > 0.013 + 0.0018 * distance;
+        const interval = (shadowUpdated ? 132 : 81) + (reuse ? 40 : 0);
+        if (water.visible && (lastMirror < 0 || !active || shifted || now - lastMirror > interval)) {
+            water.visible = false;
+            reflected.position.set(x, -y, z);
+            reflected.rotation.set(-pitch, yaw, 0, "YXZ");
+            sky.position.copy(reflected.position);
+            shrubs(z, reflected);
+            renderer.setRenderTarget(reflection);
+            renderer.render(scene, reflected);
+            renderer.setRenderTarget(null);
+            uniforms.mirrorSpace.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
+            sky.position.copy(camera.position);
+            water.visible = true;
+            lastMirror = now;
+        }
+        shrubs(z, camera);
+        photograph(scene, arrival, resolution);
+        if (!probing) {
+            viewerZ = z;
+            monkeySwinging = swinging;
+            voices = life.voices;
+        }
+    }
+    return {render, resize, get moving() { return swinging || life.climbing; }};
+}
+
+async function buildWorld(scene, renderer, camera, uniforms, signal) {
     const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}, {compileForest}, {materials}] = await Promise.all([
         import(/* webpackChunkName: "forest-life" */ "./life.js"),
         import(/* webpackChunkName: "forest-world" */ "./trail.js"),
@@ -363,21 +448,26 @@ async function buildWorld(scene, renderer, camera, uniforms) {
         import(/* webpackChunkName: "forest-world" */ "./materials.js"),
     ]);
     await yieldToPage();
+    if (signal.aborted) return;
     const mat = materials(uniforms);
     const {shadows, silhouette} = daylight(scene, renderer, uniforms);
     const {water, sky} = lake(scene, uniforms, waterSurface());
     const stars = starField(sky, uniforms);
     const {trees, finish, lilyPads} = botany(scene, mat);
     await yieldToPage();
+    if (signal.aborted) return;
     const vista = mountains(scene, uniforms, trees);
     const photograph = lens(renderer, uniforms, camera, mat.depth);
     await yieldToPage();
+    if (signal.aborted) return;
     const life = await wildlife(scene, mat, uniforms, lilyPads);
     await yieldToPage();
-    const programs = compileForest(renderer, scene, camera, mat, silhouette);
+    if (signal.aborted) return;
+    compileForest(renderer, scene, camera, mat, silhouette);
     const pathside = await trail(scene, mat, trees);
+    if (signal.aborted) return;
     const land = await terrain(scene, mat, trees);
+    if (signal.aborted) return;
     const shrubs = finish();
-    await programs;
     return {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs};
 }

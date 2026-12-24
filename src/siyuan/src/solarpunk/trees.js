@@ -1,0 +1,440 @@
+import {CatmullRomCurve3} from "three";
+import {tau, random} from "../forest/math.js";
+import {railX} from "./route.js";
+import {Block, finish, v} from "./geometry.js";
+
+const {sin, cos} = Math;
+const trunks = [0xb5a596, 0xc2b7a2, 0xb4a69e, 0x948372];
+const tones = [
+    [0xb6df98, 0xd1e9ab, 0xb0d19f, 0x94b785],
+    [0xb8cca6, 0xdde6c0, 0x9bb49a, 0xb5d8c9],
+    [0xb9d193, 0xcde3a8, 0xbdd49c, 0xe8eabb],
+    [0xffdd86, 0xe9c377, 0xe2e79c, 0xb7cd91],
+];
+
+// 对生小叶从叶柄展开。两条半叶带共用中脉，叶尖可以越过盆沿向下卷。
+export function leaflet(b, p, angle, length, width, rise, arch, shade, twist = 0) {
+    const front = v(cos(angle), 0, sin(angle));
+    const across = v(-sin(angle), 0, cos(angle));
+    const first = b.xyz.length / 3;
+    for (let j = 0; j <= 4; j++) {
+        const t = j * 0.25;
+        const along = 4 * t * (1 - t);
+        const span = width * (0.016 + Math.pow(sin(t * Math.PI), 0.7) * (1.29 - 0.63 * t));
+        const mid = p.clone().addScaledVector(front, t * length);
+        mid.y += t * rise + along * arch;
+        for (const side of [-1, 0, 1]) {
+            const q = mid.clone().addScaledVector(across, span * (side + 0.185 * t));
+            const tilt = 0.12 + twist * (1.43 * t - 0.35);
+            q.y -= span * (0.37 * side * side + tilt * side);
+            const grade = (rise + 4 * arch * (1 - 2 * t)) / length;
+            const normal = v(0, 1, 0)
+                .addScaledVector(front, -grade)
+                .addScaledVector(across, 0.47 * side + tilt)
+                .normalize();
+            b.point(q, normal, shade, finish.leaf, 0.5 + 0.5 * side, t);
+            if (j && side !== -1) {
+                const i = first + 3 * j + side + 1;
+                b.faces.push(i - 4, i - 1, i, i - 4, i, i - 3);
+            }
+        }
+    }
+}
+
+// 沿枝条弧线传递截面方向。树皮按实际长度铺开，根颈和节瘤改变外轮廓而不拉伸纹理。
+function limb(b, curve, radius, sides, pieces, color, seed) {
+    const frames = [];
+    let across = v(0.99, 0, 0.129);
+    const length = curve.getLength();
+    for (let i = 0; i <= pieces; i++) {
+        const t = i / pieces,
+            center = curve.getPointAt(t);
+        const tan = curve.getTangentAt(t);
+        const up = tan.clone().cross(across).normalize();
+        across = up.clone().cross(tan).normalize();
+        frames.push({center, across, up, r: radius(t), t});
+    }
+    const start = b.uv.length;
+    b.loft(
+        pieces + 1,
+        sides,
+        (i, j) => {
+            const {center, across, up, r, t} = frames[i];
+            const a = (j * tau) / sides;
+            const grooves =
+                0.091 * cos(a * 5 + seed + t * 1.37) + 0.047 * sin(11 * a + t * 3.17) +
+                0.026 * cos(23 * a - t * 2.4) + 0.044 * sin(8 * t + seed) * cos(3 * a - t * 1.91);
+            const w = r * (1 + grooves);
+            return center
+                .clone()
+                .addScaledVector(across, w * cos(a))
+                .addScaledVector(up, w * sin(a));
+        },
+        () => [color, finish.bark],
+        (i) => seed + (i * length) / pieces
+    );
+    for (let i = start; i < b.uv.length; i += 2) b.uv[i] += seed;
+}
+
+// 每束叶子根部对准枝尖。叶面沿枝条方向拱起，横向两侧下垂，不同方向能看到层层穿插的空隙。
+function spray(b, base, dir, size, spin, kind, tint, rand, distant = false) {
+    const shape = [0.428, 0.494, 0.476, 0.495][kind];
+    const side = v(dir.z, 0, -dir.x).normalize().applyAxisAngle(dir, spin);
+    const normal = dir.clone().cross(side);
+    const width = size * (0.82 + 0.51 * rand());
+    const lean = (rand() - 0.5) * 0.45;
+    const bend = kind === 1 ? 0.32 : 0.149;
+    const at = (i, j) => {
+        const x = i * 0.5 - shape,
+            t = j * 0.5;
+        const p = base
+            .clone()
+            .addScaledVector(side, x * width)
+            .addScaledVector(dir, t * size)
+            .addScaledVector(normal, size * (0.32 * x * x + lean * t * t + 0.12 * t * (1 - t)));
+        p.y -= size * bend * (t * t + 0.78 * x * x);
+        return p;
+    };
+    const u = (kind % 2) * 0.5 + 0.003,
+        w = (kind < 2 ? 0.5 : 0) + 0.003;
+    if (distant) {
+        b.quad(at(0, 0), at(2, 0), at(2, 2), at(0, 2), tint, finish.bough, u, w, u + 0.494, w + 0.494);
+        return;
+    }
+    for (let j = 0; j < 2; j++)
+        for (let i = 0; i < 2; i++) {
+            b.quad(
+                at(i, j),
+                at(i + 1, j),
+                at(i + 1, j + 1),
+                at(i, j + 1),
+                tint,
+                finish.bough,
+                u + 0.247 * i,
+                w + 0.247 * j,
+                u + 0.247 * (i + 1),
+                w + 0.247 * (j + 1)
+            );
+        }
+}
+
+// 同侧相邻楼层的绿化单独合批。主楼可见时，背后的楼顶或镜头下方的花箱仍能独立裁剪。
+export function grove(b, p) {
+    const key = Math.floor(p.x / 12) + "/" + Math.floor(p.y / 11) + "/" + Math.floor(p.z / 12);
+    const sections = b.groves ??= new Map();
+    if (!sections.has(key)) sections.set(key, new Block());
+    return sections.get(key);
+}
+
+// 中距离的窗台和露台也用逐片的叶子。每片叶沿中脉折起，两侧法线不同，逆光时保留叶间缝隙。
+export function frond(b, root, tip, size, kind, rand, count = 9) {
+    const spin = tau * rand();
+    const colors = palette[kind];
+    const width = [0.398, 0.174, 0.319, 0.463][kind];
+    b.rod(root, tip, size * 0.058, 0x64552f, finish.stem, size * 0.019, 4);
+    for (let i = 0; i < count; i++) {
+        const t = (1 + i) / count;
+        const a = spin + i * 2.39996 + 0.449 * rand();
+        const p = root.clone().lerp(tip, t);
+        const len = size * (0.893 + 0.44 * rand() - 0.25 * t);
+        const slope = (kind === 1 ? -0.95 : -0.622) + 1.168 * rand() + 0.637 * t;
+        const tipLeaf = p.clone().add(v(len * cos(a), slope * len, len * sin(a)));
+        const lateral = v(-sin(a) * width * len, (rand() - 0.5) * 0.27 * len, cos(a) * width * len);
+        const hue = colors[Math.min(4, Math.floor(2.05 * t + rand() * 2.667))];
+        const normal = v(-cos(a) * slope, 1, -sin(a) * slope).normalize();
+        const k = b.xyz.length / 3;
+        b.point(p, normal, hue, finish.canopyLeaf, 0.5, 0);
+        for (const t of [0.308, 0.687]) {
+            const fold = p.clone().lerp(tipLeaf, t);
+            fold.y += len * (t < 0.4 ? 0.159 : 0.126);
+            const span = t < 0.4 ? 0.91 : 0.857;
+            for (const side of [-1, 0, 1]) {
+                const edge = fold.clone().addScaledVector(lateral, side * span + t * 0.221);
+                edge.y -= Math.abs(side) * len * 0.081;
+                const n = normal.clone().addScaledVector(lateral, side * 0.49 / (width * len));
+                n.x += (t - 0.46) * cos(a);
+                n.z += (t - 0.46) * sin(a);
+                b.point(edge, n.normalize(), hue, finish.canopyLeaf, (side + 1) / 2, t);
+            }
+        }
+        b.point(tipLeaf, normal, hue, finish.canopyLeaf, 0.5, 1);
+        for (const u of [1, 2]) {
+            const j = k + u;
+            b.faces.push(k, j + 1, j, j, j + 1, j + 3, j + 3, j + 1, j + 4, j + 3, j + 4, k + 7);
+        }
+    }
+}
+
+function balconyTree(b, root, fork, h, kind, rand, close) {
+    const phase = tau * rand();
+    const count = close ? 13 : 9;
+    const wing = [0.236, 0.245, 0.288, 0.201][kind] * h;
+    const axis = new CatmullRomCurve3([
+        root, root.clone().add(v(0.031 * h * cos(phase), 0.21 * h, 0.034 * h * sin(phase))),
+        fork, fork.clone().add(v(-0.029 * h * cos(phase), 0.161 * h, -0.049 * h * sin(phase))),
+        fork.clone().add(v(0.071 * h * cos(phase), 0.379 * h, 0.061 * h * sin(phase))),
+    ]);
+    const bark = trunks[kind];
+    limb(b, axis, (t) => h * (0.029 - 0.024 * t + 0.013 * Math.exp(-t * 26)), 9, 12, bark, phase);
+    for (let j = 0; j < count; j++) {
+        const a = phase + j * 2.4 + rand() * 0.412;
+        const f = j / (count - 1);
+        const dy = h * (0.108 + 0.082 * rand() + 0.285 * f);
+        const d = wing * (0.625 + rand() * 0.56) * (1 - 0.684 * f * f);
+        const origin = axis.getPointAt(0.327 + 0.507 * f + 0.067 * rand());
+        const end = fork.clone().add(v(d * cos(a), dy, d * sin(a)));
+        const bend = origin.clone().lerp(end, 0.523);
+        bend.y += (rand() - 0.68) * 0.105 * h;
+        bend.x += 0.035 * h * sin(a);
+        const curve = new CatmullRomCurve3([origin, bend, end]);
+        limb(b, curve, (t) => h * (0.012 - 0.0098 * t) * (1 - 0.394 * f), 5, 4, bark, a);
+        const fans = close ? 7 : 4;
+        for (let k = 0; k < fans; k++) {
+            const rotation = a + 2.46 * k;
+            const length = h * (0.069 + 0.108 * rand());
+            const base = curve.getPointAt(0.561 + 0.439 * rand());
+            const rise = (kind === 1 ? -0.077 : -0.009) + 0.197 * rand();
+            const tip = base.clone().add(v(length * cos(rotation), h * rise, length * sin(rotation)));
+            frond(b, base, tip, h * (close ? 0.052 : 0.073), kind, rand, close ? 14 : 11);
+        }
+    }
+}
+
+// 露台近景的分枝沿主干错落生长。更远的屋顶和路边保留树形，枝梢只分一层。
+export function terraceTree(b, root, fork, height, kind, seed) {
+    const rand = random(seed),
+        colors = tones[kind],
+        phase = rand() * tau;
+    const distance = Math.hypot(fork.x - 2.5, fork.y - 1.6, Math.max(0, fork.z, -fork.z - 93));
+    if (distance < 35) return balconyTree(grove(b, fork), root, fork, height, kind, rand, distance < 19);
+    b.rod(root, fork, 0.034 * height, 0x705036, finish.timber, 0.019 * height, 6);
+    const distant = Math.abs(fork.x) > 41 || fork.y > 23 || fork.y < -19 || fork.z < -117;
+    const count = distant ? 6 : kind === 1 ? 7 : 9;
+    const spread = height * (kind === 2 ? 0.296 : kind === 0 ? 0.241 : 0.18);
+    for (let i = 0; i < count; i++) {
+        const a = phase + 2.4 * i,
+            t = i / (count - 1),
+            d = spread * (0.7 + rand() * 0.53) * (1 - 0.8 * t * t);
+        const tip = fork.clone().add(v(d * cos(a), height * (0.034 + t * 0.415), d * sin(a)));
+        b.rod(fork, tip, 0.015 * height, 0x68513d, finish.timber, 0.003 * height, 4);
+        const dir = v(0.68 * cos(a), 0.61 + rand() * 0.87, 0.68 * sin(a)).normalize();
+        const size = height * (0.433 + rand() * 0.141 - 0.169 * t);
+        spray(b, tip, dir, size, (rand() - 0.5) * 2.58, kind, colors[i % 4], rand, distant);
+        if (i % 2 === 0) {
+            dir.applyAxisAngle(v(0, 1, 0), 1.45);
+            spray(b, tip, dir, size * 0.941, rand() * 2.613, kind, colors[(i + 1) % 4], rand, distant);
+        }
+    }
+}
+
+// 近路树冠直接长出单叶。曲线左、右两边独立起伏，中央折痕比叶缘高，叶尖和叶柄收窄。
+const profiles = [
+    [0.018, 0.91, 0.986, 0.687, 0.296, 0.009],
+    [0.018, 0.77, 1, 0.866, 0.429, 0.009],
+    [0.013, 0.693, 0.974, 0.932, 0.529, 0.009],
+    [0.024, 0.764, 0.635, 1, 0.614, 0.747, 0.27, 0.009],
+];
+const palette = [
+    [0x4c7030, 0x708f33, 0x8ca53a, 0xaabb39, 0xbcc964],
+    [0x355942, 0x426f53, 0x618956, 0x719751, 0xa8b75d],
+    [0x2b571e, 0x38692f, 0x53803c, 0x7b9e44, 0x95af56],
+    [0x747423, 0x89922a, 0xb2a338, 0xb9a535, 0xe5bc46],
+];
+const types = [
+    // 叶长、半宽、拱高、下垂量、每梢叶数、叶柄长。
+    [0.109, 0.391, 0.151, 0.173, 7, 0.021],
+    [0.164, 0.122, 0.166, 0.604, 10, 0.013],
+    [0.119, 0.245, 0.157, 0.144, 8, 0.016],
+    [0.117, 0.386, 0.121, 0.112, 7, 0.025],
+];
+
+function leaf(b, p, a, size, slope, kind, color, rand) {
+    const [, width, arch, , , petiole] = types[kind];
+    const l = size / Math.sqrt(1 + slope * slope);
+    const x = cos(a) * l, z = sin(a) * l;
+    const neck = petiole / l;
+    const root = v(p.x + x * neck, p.y + petiole * (slope + 0.529), p.z + z * neck);
+    b.rod(p, root, 0.00164, kind === 3 ? 0x8e5323 : 0x817537, finish.stem, 0.00084, 3);
+    const rim = profiles[kind];
+    const roll = (rand() - 0.5) * 1.856, curl = (rand() - 0.47) * 1.364;
+    const skew = (rand() - 0.483) * 0.186;
+    const rise = arch * (0.7 + rand() * 0.689);
+    const cup = 0.19 + rand() * 0.327;
+    const first = b.xyz.length / 3;
+    const across = v(-sin(a), 0, cos(a));
+    const along = v(), edge = v(), normal = v(), q = v(), n = v();
+    for (let j = 0; j < rim.length; j++) {
+        const t = j / (rim.length - 1), tilt = roll + curl * t;
+        const span = size * width * rim[j];
+        along.set(x, l * slope + 4 * size * rise * (1 - 2 * t), z).normalize();
+        edge.copy(across).applyAxisAngle(along, tilt);
+        normal.crossVectors(edge, along).normalize();
+        const offset = skew * size * t * t;
+        for (let k = -1; k <= 1; k++) {
+            const side = span * k * (1 + k * 0.117 * sin(t * 7.424 + a));
+            q.set(root.x + x * t, root.y + t * slope * l + size * rise * 4 * t * (1 - t), root.z + z * t);
+            q.addScaledVector(edge, side + offset).addScaledVector(normal, -cup * Math.abs(side));
+            n.copy(normal).addScaledVector(edge, k * cup).normalize();
+            b.point(q, n, color, finish.canopyLeaf, 0.5 + k * 0.5, t);
+            if (j && k !== -1) {
+                const i = first + 3 * j + k + 1;
+                b.faces.push(i - 4, i - 1, i, i - 4, i, i - 3);
+            }
+        }
+    }
+}
+
+// 一根枝轴上分出几根互相错开的细梢。先指定整枝的年龄，再让新叶朝外、老叶朝下。
+function shoot(b, base, angle, length, rise, kind, age, rand) {
+    const [size, , , droop, count] = types[kind];
+    const phase = rand() * tau;
+    const n = count + Math.floor(5 * rand()) - 2;
+    const curve = 0.38 * (rand() - 0.5);
+    const hue = 1.028 * age + 1.641 * rand();
+    let prev = base;
+    for (let i = 1; i <= n; i++) {
+        const t = i / n;
+        const a = angle + curve * t;
+        const delta = length * t;
+        const p = v(base.x + delta * cos(a), base.y + t * rise - delta * droop * t, base.z + delta * sin(a));
+        b.rod(prev, p, 0.00371 - 0.00261 * t, 0x705631, finish.stem, 0.00339 - 0.00259 * t, 4);
+        const spread = 0.91 + 0.594 * rand() - 0.271 * t;
+        const turn = a + ((i + (phase > 3 ? 1 : 0)) % 2 ? -spread : spread) + 0.295 * cos(phase + 2.18 * i);
+        const len = size * (0.653 + 0.648 * rand()) * (1.144 - 0.287 * t);
+        const slope = 0.181 * sin(phase + i * 2.399) + 1.199 * rand() - 0.484 - droop + 0.318 * rise / length;
+        const shade = Math.min(4, Math.floor(hue + 1.41 * t + rand() * 1.446));
+        leaf(b, p, turn, len, slope, kind, palette[kind][shade], rand);
+        prev = p;
+    }
+}
+
+function sprayOfLeaves(b, origin, direction, length, kind, vigor, rand) {
+    const angle = Math.atan2(direction.z, direction.x);
+    const curl = rand() - 0.5;
+    const tilt = length * (0.033 + 0.151 * rand());
+    const point = t => {
+        const p = origin.clone().addScaledVector(direction, length * t);
+        p.x += length * 0.275 * curl * sin(2.45 * t);
+        p.y += tilt * t * (1.55 - t);
+        return p;
+    };
+    let prev = origin;
+    const split = rand() < 0.391 ? 2 : 3;
+    for (let i = 0; i < split; i++) {
+        const t = 0.084 + i * 0.608 / (split - 1) + 0.053 * rand();
+        const p = point(t);
+        const side = i % 2 ? 1 : -1;
+        const theta = i === split - 1 ? angle + curl * 0.291 : angle + side * (0.589 + rand() * 1.371);
+        const size = length * (0.365 + 0.264 * rand());
+        const climb = (direction.y + rand() * 0.746 - 0.369) * size;
+        b.rod(prev, p, 0.0061 - t * 0.0038, 0x795e42, finish.stem, 0.0054 - t * 0.0037, 5);
+        shoot(b, p, theta, size, climb, kind, vigor, rand);
+        prev = p;
+    }
+}
+
+export function avenueTree(b, x, y, z, height, kind, seed) {
+    const first = b.xyz.length;
+    const tips = random(seed + 571), buds = random(seed + 912);
+    const rand = random(seed),
+        around = rand() * tau,
+        root = v(x, y - 0.055, z);
+    const slender = kind === 1,
+        open = kind === 3;
+    const r = height * (slender ? 0.019 : open ? 0.026 : 0.023);
+    const reach = height * (slender ? 0.298 : open ? 0.33 : 0.263);
+    const wood = trunks[kind];
+    const tube = (points, width, sides, pieces) => {
+        const line = new CatmullRomCurve3(points);
+        limb(b, line, width, sides, pieces, wood, rand() * 10);
+        return line;
+    };
+    const turn = (p, a, l, dy) => p.clone().add(v(cos(a) * l, dy, sin(a) * l));
+    const axis = tube(
+        [
+            root,
+            turn(root, around, r * 0.16, 0.29),
+            turn(root, around + 0.52, r * 0.53, height * 0.227),
+            turn(root, around - 0.29, r * 1.38, height * 0.441),
+            turn(root, around + 0.46, r * 0.78, height * 0.631),
+            turn(root, around + 1.19, r * 2.38, height * 0.822),
+        ],
+        (t) => r * (1 - 0.73 * t + 0.67 * Math.exp(-t * 23) + 0.067 * sin(18 * t + around)),
+        36,
+        33
+    );
+    // 盘根从树干渐变到泥土，冠下细枝的高度与主干上的生长点一一对应。
+    for (let i = 0; i < 6; i++) {
+        const a = around + (i * tau) / 6 + rand() * 0.4;
+        tube(
+            [
+                turn(root, a, r * 0.48, 0.29),
+                turn(root, a, 1.26 * r, 0.127),
+                turn(root, a, r * 2.23, 0.061),
+                turn(root, a, r * 3.71, -0.023),
+            ],
+            (t) => r * (0.498 - 0.409 * t),
+            7,
+            6
+        );
+    }
+    const n = slender ? 10 : 9;
+    for (let i = 0; i < n; i++) {
+        const t = (i + 0.2 * rand()) / n;
+        const a = around + 2.39996 * i + (rand() - 0.5) * 0.48;
+        const base = axis.getPointAt((open ? 0.257 : 0.329) + t * 0.65);
+        const extent = reach * (0.74 + 0.34 * rand()) * (1 - 0.555 * t * t);
+        const rise = height * (0.38 - 0.225 * t) * (0.77 + 0.33 * rand());
+        const start = turn(base, a, extent * 0.249, rise * 0.373);
+        const center = turn(base, a + 0.182 * sin(i), extent * 0.58, rise * 0.653);
+        const end = turn(base, a, extent, rise);
+        const branch = tube([base, start, center, end], (q) => r * (0.499 - 0.382 * q) * (1 - 0.39 * t), 13, 10);
+        // 小枝在不同高度分出，最后三簇的朝向分别顺着、斜出和背向树冠。
+        for (let j = 0; j < 6; j++) {
+            const s = 0.208 + j * 0.148 + rand() * 0.043;
+            const stem = branch.getPointAt(s);
+            const theta = a + (j % 2 ? 1 : -1) * (0.38 + rand() * 1.26);
+            const h = height * (0.037 + 0.085 * rand());
+            const twig = turn(stem, theta, extent * (0.148 + 0.249 * rand()), h);
+            const elbow = turn(stem, theta + 0.21, extent * 0.154, h * 0.43);
+            tube([stem, elbow, twig], (q) => r * (0.143 - 0.108 * q), 5, 3);
+            for (let k = 0; k < 3; k++) {
+                const angle = theta + (k - 1) * 1.52 + (rand() - 0.5) * 0.7;
+                const d = v(cos(angle), 0.269 + rand() * 1.36 - (slender ? 0.511 : 0), sin(angle)).normalize();
+                const leafSize = (0.386 + 0.273 * rand()) * (slender ? 1.1 : 1);
+                sprayOfLeaves(b, k === 1 ? elbow : twig, d, leafSize, kind, 0.46 * t + 0.104 * j, buds);
+            }
+            // 冠缘伸出稀疏的新梢，先见细小叶片，后面才是较密的叶簇。
+            if (i < 7 && j % 2 === 1) {
+                let p = twig;
+                for (let k = 0; k < 5; k++) {
+                    const q = turn(p, theta + tips() * 0.51, 0.059 + 0.022 * tips(), 0.022 - 0.012 * k + 0.04 * tips());
+                    b.rod(p, q, 0.004 - 0.0006 * k, 0x73663a, finish.stem, 0.003 - 0.0005 * k, 3);
+                    const l = (0.062 + 0.082 * tips()) * (1 - 0.078 * k);
+                    leaf(b, q, theta + (k % 2 ? 1 : -1) * (0.65 + 0.75 * tips()), l,
+                        0.54 * tips() - 0.36, kind, palette[kind][k], tips);
+                    p = q;
+                }
+            }
+            if (j % 2 === 0) {
+                const dir = v(cos(theta), -0.29 + rand() * 0.58, sin(theta)).normalize();
+                sprayOfLeaves(b, stem, dir, 0.295 + 0.267 * rand(), kind, t, buds);
+            }
+        }
+    }
+    // 靠车道和屋面的树冠偏向通道生长，给行车限界和玻璃顶留出余量。
+    const limit = (a, max, soft) => (a < max - soft ? a : max - soft * Math.exp(-(a - max + soft) / soft));
+    for (let i = first; i < b.xyz.length; i += 3) {
+        if (z > -14) {
+            const px = (b.xyz[i] = limit(b.xyz[i], 4.14, 0.63));
+            const ceiling = 3.3 + 2.52 * Math.sqrt(Math.max(0, 1 - ((px + 1.6) / 6.4) ** 2));
+            b.xyz[i + 1] = limit(b.xyz[i + 1], ceiling - 0.268, 0.69);
+        } else if (z === -74 && x < 2 && b.xyz[i + 1] < 4.165) {
+            const height = b.xyz[i + 1];
+            b.xyz[i] = limit(b.xyz[i], 2.212 + Math.max(0, height - 3.44) * 0.96, 0.417);
+        } else if (x < 0 && z > -31) {
+            const boundary = railX(-b.xyz[i + 2]) + 1.89;
+            b.xyz[i] = -limit(-b.xyz[i], -boundary, 0.411);
+        }
+    }
+}

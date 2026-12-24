@@ -61,7 +61,9 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=14">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=28">');
+                let solarCity = false;
+                try { solarCity = localStorage.getItem("siyuan.scene") === "solarpunk"; } catch {}
                 (() => {
                     const link = document.createElement("link");
                     link.rel = "preload";
@@ -69,7 +71,9 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                     link.fetchPriority = "high";
                     const portrait = matchMedia("(orientation: portrait)").matches;
                     const night = matchMedia("(prefers-color-scheme: dark)").matches;
-                    link.href = assetRoot + "scenery/meadow" + (portrait ? "-portrait" : "") + (night ? "-night.webp" : "-day.webp?v=2");
+                    const opening = solarCity ? "scenery/solarpunk/station" : "scenery/meadow";
+                    const version = solarCity ? "?v=9" : night ? "" : "?v=2";
+                    link.href = assetRoot + opening + (portrait ? "-portrait" : "") + (night ? "-night" : "-day") + ".webp" + version;
                     document.head.appendChild(link);
                 })();
         script.
@@ -127,10 +131,10 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 }
             script.
                 const indexScript = document.createElement("script");
-                indexScript.src = assetRoot + "index.js?v=11";
+                indexScript.src = assetRoot + "index.js?v=12";
                 document.body.appendChild(indexScript);
                 if (document.body.classList.contains("in-forest") && window.AudioContext) {
                     const soundScript = document.createElement("script");
-                    soundScript.src = assetRoot + "ambient.js?v=11";
+                    soundScript.src = assetRoot + "ambient.js?v=16";
                     document.body.appendChild(soundScript);
                 }

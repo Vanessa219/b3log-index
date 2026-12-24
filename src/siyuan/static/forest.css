@@ -25,17 +25,57 @@
 @media (orientation: portrait) and (prefers-color-scheme: dark) {
     .in-forest::before { background-image: url("scenery/meadow-portrait-night.webp"); }
 }
+.in-forest.in-city {
+    --leaf: #a4f8e7;
+    --veil: 5 22 42;
+}
+.in-forest.in-city::before {
+    background-image: url("scenery/solarpunk/station-day.webp?v=9");
+}
+@media (orientation: portrait) {
+    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-portrait-day.webp?v=9"); }
+}
+@media (prefers-color-scheme: dark) {
+    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-night.webp?v=9"); }
+}
+@media (orientation: portrait) and (prefers-color-scheme: dark) {
+    .in-forest.in-city::before { background-image: url("scenery/solarpunk/station-portrait-night.webp?v=9"); }
+}
+.in-city .forest-city-icon,
+body:not(.in-city) .forest-trees-icon,
 .in-forest .forest-controls > button[hidden] {
     display: none;
 }
 
 /* 保留所有段落的尺寸，切换时滚动距离和镜头位置保持不变。 */
 @media screen {
+    .in-forest.in-city.scenery-only {
+        touch-action: pan-y pinch-zoom;
+        cursor: grab;
+    }
+    .in-forest.in-city.scenery-only.city-drag {
+        cursor: grabbing;
+        user-select: none;
+    }
     .in-forest.scenery-only > :not(.forest-scene, .forest-controls),
     .in-forest.scenery-only .feature__link .feature__img,
-    .in-forest.scenery-only .forest-hint {
+    .in-forest.scenery-only:not(.in-city) .forest-hint {
         visibility: hidden;
         transition: none;
+    }
+}
+
+/* 只在鼠标观景且没有帧率提示时淡出。触控、键盘焦点和减少动态模式保持原布局。 */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .in-forest.in-city.scenery-only .forest-controls > button {
+        transition: opacity 0.12s ease-out;
+    }
+    .in-forest.in-city.scenery-only.city-idle:not(:has(.forest-hint:not([hidden]))) {
+        cursor: none;
+    }
+    .in-forest.in-city.scenery-only.city-idle .forest-controls:has(.forest-hint[hidden]):not(:hover, :has(:focus-visible)) > button {
+        opacity: 0;
+        transition-duration: 0.55s;
     }
 }
 
@@ -84,6 +124,15 @@
             rgb(var(--veil) / 0.54) 12%, rgb(var(--veil) / 0.46) 44%,
             rgb(var(--veil) / 0.14) 75%, transparent),
         linear-gradient(rgb(var(--veil) / 0.15), transparent 380px);
+}
+/* 仅虚化首屏标题背后的站内导视。纯观景时正文和衬底一起隐藏。 */
+.in-forest.in-city .home::before {
+    bottom: auto;
+    height: 480px;
+    backdrop-filter: blur(4px);
+    mask-image: linear-gradient(transparent, #000 90px, #000 225px, transparent 450px);
+    background: radial-gradient(ellipse 67% 240px at 50% 164px,
+        rgb(var(--veil) / 0.65), rgb(var(--veil) / 0.34) 68%, transparent);
 }
 .in-forest .home__slogan,
 .in-forest .home__intro,

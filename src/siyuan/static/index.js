@@ -100,9 +100,10 @@
 
   const updateHome = () => {
     const introRect = intro.getBoundingClientRect();
-    // 只在动态场景可见且到达“代码向世界开放”后显示。暂停时画布仍可随滚动换景。
+    // 车站从首屏即可观景；森林从“代码向世界开放”段落开始。
     if (textButton) {
-      const reached = window.scrollY > 0 && introRect.top <= window.innerHeight * 0.26 + 1;
+      const reached = document.body.classList.contains("in-city") ||
+        (window.scrollY > 0 && introRect.top <= window.innerHeight * 0.26 + 1);
       const available = reached && !!document.querySelector(".forest-scene:not([hidden])");
       if (!available && sceneryOnly) setSceneryOnly(false);
       textButton.hidden = !available;
