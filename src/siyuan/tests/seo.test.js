@@ -235,10 +235,17 @@ test("both community pages link to public accounts with local platform icons", (
         assert.doesNotMatch(footer[0], /<(?:img|svg)\b|class="icon"/, url);
         const nav = footer[0].match(/<nav class="footer__nav"[^>]*>([\s\S]*?)<\/nav>/);
         assert.ok(nav, url);
-        assert.equal(tags(nav[1], "a").length, 8, url);
+        const home = url === siteRoot || url === siteRoot + "en/";
+        const items = tags(nav[1], "a");
+        assert.equal(items.length, home ? 9 : 8, url);
+        if (home) {
+            assert.deepEqual(items.slice(0, 3).map(a => new URL(a.href, url).href),
+                ["community", "download", "pricing"].map(page => url + page + ".html"));
+            assert.ok(nav[1].includes(url === siteRoot ? ">社区</a>" : ">Community</a>"), url);
+        }
         assert.doesNotMatch(nav[1], /滇ICP备|©/, url);
         assert.match(footer[0], /<\/nav>\s*<div class="footer__legal">[\s\S]*?滇ICP备14007358号-1[\s\S]*?© 2020/, url);
-        assert.equal(tags(footer[0], "a").length, 8, url);
+        assert.equal(tags(footer[0], "a").length, items.length, url);
         assert.ok(tags(footer[0], "a").every(link => link.class === "item"), url);
         for (const key of ["twitter:site", "twitter:creator"]) {
             assert.equal(tags(html, "meta").find(({name}) => name === key).content, "@siyuan_note", url);
@@ -508,6 +515,43 @@ test("city recordings follow traffic and each platform cue only plays once", asy
     tick();
     assert.equal(button["aria-label"], "Nature sounds");
     assert.equal(button.title, "Mute");
+    button.click();
+});
+
+test("the lakeshore plays softly by day and recedes at night without the bridge stream", async () => {
+    const levels = new Map();
+    const connect = node => node;
+    class Audio {
+        state = "running";
+        currentTime = 1;
+        async decodeAudioData(bytes) {
+            const name = new TextDecoder().decode(bytes);
+            return {name, sampleRate: 100, length: 800, numberOfChannels: 1, duration: 8, getChannelData: () => new Float32Array(800)};
+        }
+        createGain() {
+            return {connect, gain: {setValueAtTime() {}, setTargetAtTime(value) { this.value = value; }}};
+        }
+        createBufferSource() {
+            return {playbackRate: {}, connect(node) { levels.set(this.buffer.name, node.gain); }, start() {}};
+        }
+        close() {}
+    }
+    const {button, document, dark, tick} = loadAmbience(Audio, null, false, {surroundings: () => ({lake: 1, woods: 1})});
+    document.head.appendChild = tag => {
+        tag.mp3 = btoa(path.basename(tag.src.split("?")[0], ".js"));
+        tag.onload();
+    };
+    button.click();
+    await new Promise(setImmediate);
+    tick();
+    const day = levels.get("shore").value;
+    assert.ok(day > 0 && day <= 0.2 && day < levels.get("meadow").value);
+    dark.matches = true;
+    tick();
+    await new Promise(setImmediate);
+    tick();
+    assert.ok(levels.get("shore").value > 0 && levels.get("shore").value < day);
+    assert.ok(!levels.has("brook"));
     button.click();
 });
 

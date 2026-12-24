@@ -6,19 +6,13 @@
 
 `static/sounds/` 下的立体声素材由 OpenAI Sound 根据场景描述生成，经均衡、瞬态控制和响度校准后编码为 48 kHz MP3。每个脚本只给当前的 `script` 元素附上 Base64 编码的 `mp3` 数据，使直接打开本地首页和在线访问共用同一套播放逻辑。用户开启声音后，`static/ambient.js` 才按位置和昼夜加载、解码和混合。
 
-- 森林用 `meadow`、`grove`、`dusk`、`grass` 表现林间风声、鸟鸣与夜虫。木桥下是 `brook`，湖滩是 `shore`。
+- 森林用 `meadow`、`grove`、`dusk`、`grass` 表现林间风声、鸟鸣与夜虫。木桥下的溪流用 `brook`。湖畔的 `shore` 取平静水面上零星的涟漪，滤去低频风噪并压低突出的水滴声。
 - 都市用 `avenue`、`midnight`、`roastery`、`atrium` 表现日夜街景、咖啡店与种植舱。露台也能听到树叶与夜虫。
 - `rail` 和 `shuttle` 跟随交通工具移动。`platform` 中到站、开门、关门警示、闭锁四个片段分别从第 0、2、4、6 秒开始，触发时机跟随站台动画。
 
 ## 林间动物叫声
 
-以下录音均来自 Freesound，按 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 发布。取高清预览中的片段，滤除低频噪声，首尾淡入淡出，按下方蛙鸣的格式编码。页面从本地的 `forest-voices.js` 播放。
-
-| 文件 | 录音 | 截取时间（秒） |
-| --- | --- | --- |
-| `meow.bin` | Luke100000 的 [Kitten meows](https://freesound.org/people/Luke100000/sounds/476918/) | 6.037–6.497 |
-| `monkey.bin` | TheKingOfGeeks360 的 [Primates - Vervet Monkey](https://freesound.org/people/TheKingOfGeeks360/sounds/839838/) | 0.090–1.070，降低两声之间的底噪 |
-| `hill-monkey.bin` | craigsmith 的 [G12-21-Monkey Chattering](https://freesound.org/people/craigsmith/sounds/437953/) | 6.710–7.260，低通滤波减轻高频噪声 |
+白天的猫叫和猴叫由 OpenAI Sound 生成。`meow.bin` 保留一声轻短的猫叫。`monkey.bin` 和 `hill-monkey.bin` 从同一段猴叫中分别剪出桥前的短促连声和山坡上的远声，调整播放速度和音高。片段经过滤波和首尾淡入淡出，按下方蛙鸣的格式编码，从本地的 `forest-voices.js` 播放。
 
 ## 湖边蛙鸣
 

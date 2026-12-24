@@ -21,7 +21,7 @@ function voice(data, pan, level) {
 }
 
 export const animalVoices = {
-    kitten: voice(kitten, 0.44, 0.066),
-    monkey: voice(monkey, -0.41, 0.115),
-    hillMonkey: voice(hillMonkey, -0.39, 0.078),
+    kitten: voice(kitten, 0.44, 0.09),
+    monkey: voice(monkey, -0.41, 0.084),
+    hillMonkey: voice(hillMonkey, -0.39, 0.056),
 };

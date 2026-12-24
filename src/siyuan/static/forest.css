@@ -409,6 +409,12 @@ body:not(.scenery-only) .forest-eye-off,
     }
 }
 @media (max-width: 760px) {
+    body.homepage .footer__nav {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .homepage .footer__nav .item {
+        text-wrap: balance;
+    }
     .in-forest .forest-chapter h2 {
         max-width: 89%;
         font-size: clamp(20px, 6vw, 26px);

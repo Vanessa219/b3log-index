@@ -12,7 +12,7 @@
         if (clips.has(name)) return clips.get(name);
         const pending = new Promise((resolve, reject) => {
             const script = document.createElement("script");
-            script.src = assetRoot + "sounds/" + name + ".js?v=1";
+            script.src = assetRoot + "sounds/" + name + ".js?v=" + (name === "shore" ? 2 : 1);
             script.onload = () => {
                 script.remove();
                 try {
@@ -235,7 +235,7 @@
         function forest(t, night, {woods = 0, stream = 0, lake = 0, animal, voice, frogs}) {
             // 林下比草甸近，水边的树声退到后方。各层片长不同，长时间停留也不会整段重播。
             const openAir = 1 - 0.28 * stream - 0.42 * lake;
-            const undergrowth = 1 - 0.65 * stream - 0.76 * lake;
+            const undergrowth = 1 - 0.65 * stream - 0.88 * lake;
             if (night) {
                 background("dusk", t, 0.35 * openAir);
                 layer("grass", t, (0.28 + 0.09 * woods) * (1 - 0.38 * stream - 0.47 * lake));
@@ -244,7 +244,8 @@
                 layer("grove", t, (0.23 + 0.28 * woods) * undergrowth);
             }
             layer("brook", t, (night ? 0.43 : 0.56) * stream);
-            layer("shore", t, (night ? 0.37 : 0.49) * lake);
+            // 湖面只留远处的细小水纹，夜间给蛙鸣留出空间。
+            layer("shore", t, (night ? 0.14 : 0.19) * lake);
             chorus(t, night && lake > 0.5 ? frogs : undefined, lake);
 
             // 连续两次都在附近才回应，避免快速跨章节或小幅回滚时反复触发。
