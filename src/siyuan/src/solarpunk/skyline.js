@@ -430,8 +430,8 @@ export async function skyline(place, signal) {
         for (let s = 6 + rand() * 5; s < 215; s += 6.82 + rand() * 5.1) {
             if ([54, 122, 151].some((at) => Math.abs(at - s) < 1.82)) continue;
             const size = 3.32 + rand() * 2.317;
-            b.slab(x, -30, -s, 1.727, 0.351, size + 0.324, 0.662, 0x797f7e, 0, 1, 0, 3);
-            b.slab(x, -29.66, -s, 1.45, 0.102, size, 0.611, 0x37492e, finish.timber, 1, 0, 3);
+            b.slab(x, -30, -s, 1.727, 0.351, size + 0.324, 0.662, 0x797f7e, 0, 1, 0, 5);
+            b.slab(x, -29.66, -s, 1.45, 0.102, size, 0.611, 0x536435, finish.turf, 1, 0, 5);
             plants.tree(b, x, -29.58, -s + (rand() - 0.5) * 1.721, size);
         }
     }

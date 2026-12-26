@@ -40,12 +40,12 @@ function shelter(b, x, s, span, side, accent) {
 
 function island(b, plants, x, s, w, d, h, seed) {
     const shade = seed % 2 ? 0x9da9a1 : 0xb6b4a3;
-    b.slab(x, ground, -s, w, 0.484, d, w * 0.48, shade, 0, 1, 0, 3);
-    b.slab(x, ground + 0.48, -s, w - 0.386, 0.061, d - 0.46, w * 0.45, 0x496644, 0, 1, 0, 3);
+    b.slab(x, ground, -s, w, 0.484, d, w * 0.48, shade, 0, 1, 0, 6);
+    b.slab(x, ground + 0.48, -s, w - 0.386, 0.061, d - 0.46, w * 0.45, 0x65833f, finish.turf, 1, 0, 6);
     plants.tree(b, x, ground + 0.535, -s + 0.171 * d, h);
     plants.tree(b, x - 0.122 * w, ground + 0.535, -s - 0.207 * d, h * 0.732);
     const direction = x < 0 ? 1 : -1;
-    b.slab(x + direction * w * 0.5, ground + 0.254, -s, 0.59, 0.237, d * 0.55, 0.24, 0xaa7036, timber);
+    b.slab(x + direction * w * 0.5, ground + 0.254, -s, 0.59, 0.237, d * 0.55, 0.24, 0xaa7036, finish.plank);
     b.box(x + direction * (w * 0.5 + 0.278), ground + 0.27, -s, 0.047, 0.055, d * 0.44, 0xffbe82, trim);
 }
 
@@ -183,7 +183,7 @@ function promenade(b, plants, footprint) {
             const z = j % 2 ? -50.416 : -42.692;
             const w = 6.21 + j % 4;
             b.slab(x, ground, z, w, 0.387, 2.113, 0.836, 0xa8a9a6, 0, 1, 0, 3);
-            b.slab(x, ground + 0.379, z, w - 0.467, 0.117, 1.676, 0.707, 0x435d47);
+            b.slab(x, ground + 0.379, z, w - 0.467, 0.117, 1.676, 0.707, 0x597444, finish.turf);
             footprint(x, -z, w, 2.116);
             plants.tree(b, x - w * 0.235, ground + 0.444, z, h);
             plants.tree(b, x + w * 0.253, ground + 0.444, z, 5.12 - h * 0.49);

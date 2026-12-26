@@ -513,17 +513,50 @@ export function seedCarrier(place, seed) {
             );
     }
     // 限定玻璃光泽，让车窗后仍能看清植株。
-    shell.rod(v(0, 0.452, 0), v(0, 1.011, 0), 0.211, 0x96c8be, finish.glass, 0.206, 24);
+    shell.rod(v(0, 0.452, 0), v(0, 1.011, 0), 0.211, 0x96c8be, finish.glass, 0.206, 32);
+    const start = b.count;
     plants.crop(b, 0, 0.5, -0.044, 0.384, [4, 9, 12][seed]);
     plants.crop(b, -0.083, 0.5, 0.076, 0.204, [1, 14, 6][seed]);
     plants.crop(b, 0.061, 0.5, 0.087, 0.228, [3, 15, 2][seed]);
-    b.slab(0, 0.984, 0, 0.433, 0.024, 0.433, 0.217, tint, trim);
-    b.slab(0, 1.005, 0, 0.447, 0.046, 0.447, 0.224, coat, paint, 0.933);
-    b.slab(0, 1.047, 0, 0.424, 0.031, 0.424, 0.212, ivory, paint, 0.882);
-    b.slab(0, 1.072, 0, 0.146, 0.091, 0.146, 0.073, ink, metal);
+    // 苗叶靠近舱壁时逐渐收拢，给玻璃和顶盖内衬留出间隙。
+    const p = b.xyz;
+    for (let i = start * 3; i < p.length; i += 3) {
+        const r = Math.hypot(p[i], p[i + 2]);
+        if (r > 0.157) {
+            const scale = (0.201 - 0.044 * Math.exp((0.157 - r) / 0.044)) / r;
+            p[i] *= scale;
+            p[i + 2] *= scale;
+        }
+        if (p[i + 1] > 0.912) p[i + 1] = 0.971 - 0.059 * Math.exp((0.912 - p[i + 1]) / 0.059);
+    }
+    b.lathe(0, 0, [
+        [0, 0.981, gasket, metal],
+        [0.21, 0.981, gasket, metal],
+        [0.216, 0.986, tint, trim],
+        [0.217, 1.001, gasket, metal],
+        [0.223, 1.006, coat, paint],
+        [0.222, 1.023, coat, paint],
+        [0.21, 1.046, ivory, paint],
+        [0.201, 1.06, ivory, paint],
+        [0.178, 1.074, ivory, paint],
+        [0.091, 1.079, gasket, metal],
+        [0.075, 1.085, ink, metal],
+        [0.071, 1.16],
+    ], 32);
     const sight = new Block();
-    sight.slab(0, -0.067, 0, 0.32, 0.128, 0.254, 0.093, ink, finish.autoGlass);
-    sight.slab(0, 0.061, 0, 0.324, 0.039, 0.258, 0.105, ivory, paint, 0.838);
+    housing(sight, [
+        [-0.069, 0, 0, gasket, metal],
+        [-0.069, 0.127, 0.099, gasket, metal],
+        [-0.062, 0.151, 0.12, ink, finish.autoGlass],
+        [-0.043, 0.16, 0.127, ink, finish.autoGlass],
+        [0.048, 0.16, 0.127, ink, finish.autoGlass],
+        [0.06, 0.158, 0.125, gasket, metal],
+        [0.064, 0.16, 0.127, ivory],
+        [0.079, 0.151, 0.12, ivory],
+        [0.094, 0.129, 0.102, ivory],
+        [0.101, 0.087, 0.065, ivory],
+        [0.104, 0, 0],
+    ], 0.717, finish.lid);
     camera(sight, 0, 0, 0.137, 0.057, tint);
     for (const k of sides) sight.box(k * 0.108, 0.004, 0.121, 0.049, 0.019, 0.022, tint, finish.indicator);
     sight.box(0, -0.012, -0.13, 0.164, 0.018, 0.013, tint, finish.indicator);

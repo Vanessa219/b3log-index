@@ -97,6 +97,7 @@ export const finish = {
     stoneLetter: 92,
     impeller: 93,
     precast: 94,
+    turf: 95,
 };
 export const ivory = 0xf5f5eb,
     steel = 0x8aa5b2,
@@ -214,37 +215,38 @@ export class Block extends Vertices {
         const r = Math.min(radius, width / 2, depth / 2);
         const dx = width / 2 - r,
             dz = depth / 2 - r;
-        const center = v(x, y, z),
-            roof = v(x + lean, y + height, z);
-        let last,
-            top,
-            u = 0;
+        const cap = type === finish.timber || type === finish.plank || type === finish.soil ||
+            type === finish.mineral || type === finish.seat || type === finish.turf ? type : finish.solid;
+        const down = v(0, -1, 0), up = v(0, 1, 0);
+        const center = this.count;
+        this.point(v(x, y, z), down, color, finish.solid, 0.5, 0.5);
+        this.point(v(x + lean, y + height, z), up, color, cap, 0.5, 0.5);
+        let last, u = 0;
         for (let j = 0; j <= 4; j++) {
             const a = j % 4;
             for (let k = 0; k <= (j === 4 ? 0 : steps); k++) {
                 const angle = ((a + k / steps) * tau) / 4;
-                const px = (a === 0 || a === 3 ? dx : -dx) + r * Math.cos(angle);
-                const pz = (a < 2 ? dz : -dz) + r * Math.sin(angle);
+                const nx = Math.cos(angle), nz = Math.sin(angle);
+                const px = (a === 0 || a === 3 ? dx : -dx) + r * nx;
+                const pz = (a < 2 ? dz : -dz) + r * nz;
                 const p = v(x + px, y, z + pz);
+                const length = last ? last.distanceTo(p) : 0;
+                if (last && length < 0.0001 && r > 0) continue;
+                u += length;
                 const q = v(x + lean + px * taper, y + height, z + pz * taper);
-                if (last) {
-                    const end = u + last.distanceTo(p);
-                    if (end > u + 0.0001) {
-                        this.quad(last, p, q, top, color, type, u, 0, end, height);
-                        const cap =
-                            type === finish.timber ||
-                            type === finish.soil ||
-                            type === finish.mineral ||
-                            type === finish.seat
-                                ? type
-                                : finish.solid;
-                        this.quad(top, q, roof, top, color, cap);
-                        this.quad(last, p, center, last, color);
-                    }
-                    u = end;
+                // 侧面法线垂直于上下沿的连线，圆弧在切点平滑接入直段。盖板另留一圈硬边。
+                const rise = (1 - taper) * (px * nx + pz * nz) - lean * nx;
+                const normal = v(height * nx, rise, height * nz).normalize();
+                const i = this.count;
+                this.point(p, normal, color, type, u, 0);
+                this.point(q, normal, color, type, u, height);
+                this.point(p, down, color, finish.solid, 0.5 + px / width, 0.5 + pz / depth);
+                this.point(q, up, color, cap, 0.5 + px / width, 0.5 + pz / depth);
+                if (length > 0) {
+                    this.faces.push(i - 4, i + 1, i, i - 4, i - 3, i + 1);
+                    this.faces.push(i - 2, i + 2, center, i - 1, center + 1, i + 3);
                 }
                 last = p;
-                top = q;
             }
         }
     }

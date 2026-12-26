@@ -4,6 +4,11 @@ import {finish, v} from "./geometry.js";
 
 const {sin, cos} = Math;
 const leaves = [0x458244, 0x6d9e37, 0x94bc38, 0x23604a, 0x569944, 0xb6d74a, 0x3c7852];
+// 与作物图集逐格对应，保留紫苏、羽衣甘蓝、龙舌兰等不同的叶色。
+const basal = [
+    0x427633, 0x699639, 0x802d4c, 0x83a25b, 0x527332, 0x8db641, 0x645275, 0x51762a,
+    0x507834, 0x60805e, 0x638234, 0x4f722c, 0x547147, 0x72998b, 0x94ae3a, 0x596c30,
+];
 
 // 小片匍匐地被沿土面延伸，局部翻过盆沿。枝条比花箱窄，不会挤出石材侧壁。
 function underplant(b, x, y, z, w, length, rng, style) {
@@ -78,8 +83,9 @@ export function gardens(seed) {
         );
     }
     // 植株的两层叶冠沿弧面展开，基部贴合种植槽。交叠方向和高度由每株的生长角决定。
-    function crop(b, x, y, z, size, kind) {
-        const first = rand() * tau;
+    function crop(b, x, y, z, size, kind, side = 0) {
+        // 层架内侧背光，较高的枝叶向外侧灯带倾斜，露天花箱则向四周展开。
+        const first = side ? side * (Math.PI / 2 + (rand() - 0.5) * 1.24) : rand() * tau;
         const u = (kind % 4) * 0.25,
             t = (3 - Math.floor(kind / 4)) * 0.25;
         const tint = [0xfff6cb, 0xe1ecda, 0xf6f6fa, 0xdef4e5][Math.floor(rand() * 4)];
@@ -89,36 +95,47 @@ export function gardens(seed) {
         const breadth = size * (stalk ? 0.8 : squat ? 1.26 : 1.03);
         const height = size * (tall ? 1.19 : squat ? 0.735 : 1) * (0.89 + 0.198 * rand());
         const planes = stalk ? 3 : 2;
+        const scatter = random(first * 1e8);
         for (let n = 0; n < planes; n++) {
             const a = first + n * ((tau * 0.5) / planes) + 0.095 * rand(),
                 reach = breadth * (0.9 + rand() * 0.18);
             const dir = v(cos(a), 0, sin(a)),
                 out = v(-sin(a), 0, cos(a));
-            const q = (i, k) => {
-                const h = k * 0.5,
-                    r = (i * 0.5 - 0.5) * reach * (k === 0 ? 0.293 : 1);
-                const turn = h * h * 0.179 - 0.08 * h + (k === 0 ? 0.013 : 0.146) * (i - 1) ** 2;
-                return v(x, y + h * height - 0.048 * size, z)
-                    .addScaledVector(dir, r)
-                    .addScaledVector(out, turn * size);
-            };
             const reverse = rand() < 0.5;
-            const tx = (i) => u + 0.003 + (reverse ? 2 - i : i) * 0.122;
-            for (let i = 0; i < 2; i++)
-                for (let j = 0; j < 2; j++) {
-                    b.quad(
-                        q(i, j),
-                        q(i + 1, j),
-                        q(i + 1, j + 1),
-                        q(i, j + 1),
-                        tint,
-                        finish.crop,
-                        tx(i),
-                        t + 0.003 + j * 0.122,
-                        tx(i + 1),
-                        t + 0.003 + (j + 1) * 0.122
-                    );
+            const lift = height * (n ? 0.64 + 0.249 * scatter() : 1);
+            const bend = side && !n ? 0.066 + scatter() * 0.096 : (scatter() - 0.5) * 0.204;
+            const fold = (n % 2 ? -1 : 1) * (0.107 + 0.076 * scatter());
+            // 九个共享顶点组成有弯度的叶丛。两侧向外舒展，各层高低、朝向和卷曲方向不同。
+            for (let j = 0; j <= 2; j++) {
+                const h = j * 0.5;
+                for (let i = -1; i <= 1; i++) {
+                    const span = reach * (j === 0 ? 0.322 : j === 1 ? 0.558 : 0.5);
+                    const turn = h * (fold * i * i + bend * h) + h * (1 - h) * 0.317 * i;
+                    const p = v(x, y + h * lift * (1 + bend * i - 0.124 * i * i) - 0.047 * size, z)
+                        .addScaledVector(dir, span * i)
+                        .addScaledVector(out, turn * size);
+                    const slope = h * (2 * fold * i + (1 - h) * 0.317);
+                    const normal = out.clone().addScaledVector(dir, -slope * size / span);
+                    normal.y = -(fold * i * i + 2 * bend * h + (1 - 2 * h) * 0.317 * i) * size / lift;
+                    const k = b.count;
+                    b.point(p, normal.normalize(), tint, finish.crop,
+                        u + 0.125 + (reverse ? -i : i) * 0.122, t + 0.003 + j * 0.122);
+                    if (j && i > -1) b.faces.push(k - 4, k - 3, k, k - 4, k, k - 1);
                 }
+            }
+        }
+        // 只给步道近景补贴地的独立叶片。根部埋入基质，叶尖可越过盆沿，远景沿用同一株的叶冠。
+        if (b.detail) {
+            const root = v(x, y + 0.012, z);
+            const count = 4 + Math.floor(scatter() * 4);
+            for (let i = 0; i < count; i++) {
+                const a = first + i * 2.4 + scatter() * 0.5;
+                const length = size * (0.25 + scatter() * 0.31);
+                const width = length * (stalk ? 0.055 : squat ? 0.335 : 0.175 + scatter() * 0.112);
+                const rise = length * (0.16 + scatter() * (stalk ? 1.3 : 0.6));
+                leaflet(b.detail, root, a, length, width, rise, length * (0.16 + scatter() * 0.31),
+                    basal[kind], scatter() - 0.5);
+            }
         }
         const detail = b.detail ?? b;
         if (kind === 13 || kind === 0 || kind === 14 || kind === 3)
@@ -129,21 +146,33 @@ export function gardens(seed) {
                 const a = first + i * 2.39;
                 const top = v(x + 0.19 * size * cos(a), y + height * (0.63 + rand() * 0.401), z + 0.23 * size * sin(a));
                 detail.rod(v(x, y, z), top, 0.004, 0x577738, 0, 0.002, 3);
-                for (let j = 0; j < 5; j++) {
-                    const t = (j * tau) / 5;
-                    detail.ball(
-                        top.x + 0.019 * cos(t),
-                        top.y + 0.003 * sin(t),
-                        top.z + 0.019 * sin(t),
-                        0.017,
-                        0.009,
-                        0.017,
-                        c,
-                        0,
-                        4
-                    );
+                // 薰衣草沿茎分节开花，雏菊和万寿菊围绕倾斜的花托展开。
+                if (kind === 9) {
+                    for (let j = 0; j < 6; j++) {
+                        const t = a + j * 2.4, r = 0.013 - j * 0.0014;
+                        detail.ball(top.x + r * cos(t), top.y - 0.063 + j * 0.014, top.z + r * sin(t),
+                            r, 0.015, r, j < 3 ? 0x795796 : c, 0, 4);
+                    }
+                    continue;
                 }
-                detail.ball(top.x, top.y + 0.007, top.z, 0.011, 0.007, 0.011, 0xe6b72a, 0, 5);
+                const petals = kind === 10 ? 11 : 8;
+                const radius = size * (0.053 + 0.032 * scatter());
+                const axis = v(0.76 * cos(a), 1, 0.76 * sin(a)).normalize();
+                const side = v(-sin(a), 0, cos(a)), front = side.clone().cross(axis);
+                for (let j = 0; j < petals; j++) {
+                    const t = (j * tau) / petals;
+                    const along = front.clone().multiplyScalar(cos(t)).addScaledVector(side, sin(t));
+                    const edge = axis.clone().cross(along);
+                    const length = radius * (0.88 + scatter() * 0.2);
+                    const point = (u, w, h) => top.clone().addScaledVector(along, u * length)
+                        .addScaledVector(edge, w * length).addScaledVector(axis, h * length);
+                    const lift = (kind === 10 ? 0.04 : 0.38) + 0.24 * scatter();
+                    const left = point(0.62, -0.224, lift), right = point(0.62, 0.224, lift);
+                    detail.quad(top, left, right, top, c);
+                    detail.quad(left, point(1, -0.146, lift * 0.637), point(1, 0.146, lift * 0.637), right, c);
+                }
+                const r = radius * 0.311;
+                detail.ball(top.x, top.y, top.z, r, r * 0.82, r, 0xe6a124, 0, 5);
             }
         }
     }
@@ -273,25 +302,24 @@ export function gardens(seed) {
             }
         if (tall) tree(b, x, y + 0.59, z, (z > -14 ? 3.67 : 3.99) + (0.32 + 0.91 * rand()), true);
     }
-    function vine(b, x, y, z, length) {
+    function vine(b, x, y, z, length, root) {
         const shade = green();
         const a = rand() * tau;
+        let previous = root;
         for (let j = 0; j < length * 7; j++) {
-            const h = j / 7,
-                r = 0.16 * (1 - (0.62 * h) / length);
-            const p = v(x + 0.088 * sin(h * 3 + a), y - h, z + 0.06 * cos(4 * h));
-            if (j > 0)
-                b.rod(
-                    p,
-                    v(x + 0.088 * sin((h - 1 / 7) * 3 + a), y - h + 1 / 7, z + 0.06 * cos(4 * h)),
-                    0.018,
-                    0x396738,
-                    0,
-                    0.018,
-                    3
-                );
-            for (let k = 0; k < 3; k++)
-                spray(b, p, r * 3.9, -r * 3.1, k + rand() * 0.42, r * 1.8, 1, 0, rand() > 0.45 ? green() : shade);
+            const h = j / 7, t = h / length;
+            const r = (0.158 - 0.092 * t) * (1 + 0.173 * sin(2.31 * j + a));
+            const sway = Math.min(1, h * 2.6);
+            const p = v(x + 0.086 * sway * sin(h * 3 + a), y - h, z + 0.099 * sway * cos(4 * h + a));
+            if (previous) b.rod(previous, p, 0.007 - t * 0.003, 0x43522a, finish.stem, 0.006 - t * 0.003, 3);
+            previous = p;
+            // 沿节间螺旋错开，两侧短枝自重下垂，末端只留窄小的新梢。
+            for (let k = 0; k < 3; k++) {
+                const angle = a + j * 2.4 + k * 2.094 + rand() * 0.4;
+                const drop = r * (2.52 + 0.9 * sin(angle + h));
+                spray(b, p, r * (k ? 2.43 : 3.01), -drop, angle, r * (k ? 1.26 : 0.37),
+                    1, 0, rand() > 0.45 ? green() : shade);
+            }
         }
     }
     return {tree, rosette, planter, vine, crop};

@@ -26,7 +26,9 @@ function balcony(b, glass, from, to, side, half) {
         const x = p(a, 0).x;
         trim.box(x, 0.041, -a, 0.167, 0.072, 0.184, 0x344044, alloy);
         trim.rod(p(a, 0.074), p(a, 0.178), 0.056, steel, alloy, 0.045, 7);
-        trim.rod(p(a - 0.052, 1.072), p(a + 0.052, 1.072), 0.042, steel, alloy, 0.042, 9);
+        // 起点与横栏相交，套筒收在封闭的弯头上，避免从桥侧看见空管口。
+        if (j === 0) b.ball(x, 1.072, -a, 0.046, 0.046, 0.046, steel, alloy, 10);
+        trim.rod(p(j ? a - 0.052 : a, 1.072), p(a + 0.052, 1.072), 0.042, steel, alloy, 0.042, 10);
         for (const h of [0.284, 0.914]) {
             trim.box(x, h, -a, 0.057, 0.061, 0.173, 0x3f5158, alloy);
             trim.box(x - side * 0.033, h, -a, 0.015, 0.046, 0.158, steel, alloy);
@@ -250,17 +252,23 @@ export function farm(place) {
     }
     plants.planter(b, 1.2, 0, -74, 2.22, 3.4, true);
     for (const s of [63, 71, 79]) {
-        b.slab(5, 5.34, -s, 4.75, 0.135, 3, 1.46, ivory);
-        b.slab(5, 5.14, -s, 4.42, 0.208, 2.76, 1.36, ink);
-        b.slab(5, 5.09, -s, 4.3, 0.073, 2.65, 1.31, 0xffdfad, finish.lamp);
-        b.slab(5, 5.071, -s, 4.06, 0.026, 2.43, 1.204, 0x53575a, finish.metal);
+        b.slab(5, 5.34, -s, 4.75, 0.135, 3, 1.46, ivory, finish.metal, 1, 0, 9);
+        b.slab(5, 5.471, -s, 4.54, 0.021, 2.79, 1.38, 0x40362b, finish.soil, 1, 0, 9);
+        b.slab(5, 5.14, -s, 4.42, 0.208, 2.76, 1.36, ink, finish.metal, 1, 0, 9);
+        b.slab(5, 5.09, -s, 4.3, 0.073, 2.65, 1.31, 0xffdfad, finish.lamp, 1, 0, 9);
+        b.slab(5, 5.071, -s, 4.06, 0.026, 2.43, 1.204, 0x53575a, finish.metal, 1, 0, 9);
+        const fill = gardens(170 + s);
         for (let i = 0; i < 16; i++) {
             const a = (Math.PI * i) / 8;
-            const x = 5 + 2.3 * Math.cos(a),
-                z = -s + 1.48 * Math.sin(a);
+            const x = 5 + 2.08 * Math.cos(a),
+                z = -s + 1.227 * Math.sin(a);
             const leaves = [1, 9, 3, 11, 0, 14, 2, 10, 12, 8];
-            plants.crop(b, x, 5.43, z, 0.71 + 0.194 * Math.sin(i * 2.7 + s), leaves[(i + s) % leaves.length]);
-            if (i % 2) plants.vine(b, x, 5.49, z, 1.11 + 0.66 * Math.sin(s + i * 7.24));
+            plants.crop(b, x, 5.472, z, 0.71 + 0.194 * Math.sin(i * 2.7 + s), leaves[(i + s) % leaves.length]);
+            const offset = a + 0.21;
+            fill.crop(b, 5 + 2.12 * Math.cos(offset), 5.47, -s + 1.296 * Math.sin(offset),
+                0.446 + 0.107 * Math.cos(s + 4.521 * i), [1, 7, 14][i % 3]);
+            if (i % 2) plants.vine(b, 5 + 2.41 * Math.cos(a), 5.515, -s + 1.529 * Math.sin(a),
+                1.11 + 0.66 * Math.sin(s + i * 7.24), v(x, 5.489, z));
         }
         for (const x of [3.5, 6.5]) suspend(x, s, 5.447);
         b.light(v(5, 4.898, -s), 0xffecc9, 6.37, 0.77);

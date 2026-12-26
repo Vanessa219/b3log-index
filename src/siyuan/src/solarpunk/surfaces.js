@@ -68,6 +68,8 @@ export const vertexShader = `
         if (tint.a==44. || tint.a==56.)point.y=modelMatrix[3].y+local.y;
         norm = mat3(modelMatrix)*direction;
         #endif
+        // 车载苗舱是封闭的，室外风只作用于街区植被。
+        #ifdef STATIC_CITY
         if (tint.a==6. || tint.a==13. || tint.a==36. || tint.a==53.) {
             float tip=tint.a==53.?fract(st.y*2.):tint.a==6.?st.y:fract(st.y*4.);
             float wind=time*.91+point.z*.52-point.x*.235;
@@ -90,6 +92,7 @@ export const vertexShader = `
                 norm.xz+=vec2(.098,.084)*lift;
             }
         }
+        #endif
         #ifdef OBJECT_MOTION
         previousClip=origin*vec4(local,1.);
         #endif
@@ -615,6 +618,9 @@ export const fragmentShader = `
         #if !defined(TRANSLUCENT) && !defined(STATIC_CITY)
         if(kind==12){gl_FragColor=vec4(environment(-V),1.);return;}
         #endif
+        #ifdef TRANSLUCENT
+        if(kind==83 && dot(norm,V)<=0.)discard;
+        #endif
         if(mirrored && (point.y<.018 || kind==1 || kind==10)) discard;
         vec3 N=norm*inversesqrt(max(dot(norm,norm),1.e-12));
         if(dot(N,V)<0.) N=-N;
@@ -630,6 +636,18 @@ export const fragmentShader = `
             sprig.rgb/=max(sprig.a,.42);
         }
         #endif
+        vec3 albedo=paint.rgb;
+        vec3 key=vec3(1.,.804,.575);
+        float blur=reflectionLevel(kind);
+        vec3 skyColor=vec3(0.);
+        if(blur>0.)skyColor=reflectedSky(R,blur);
+        float spec=pow(clamp(dot(R,sun),0.,1.),37.)*smoothstep(.0,.26,dot(N,sun));
+        #ifdef TRANSLUCENT
+        // 玻璃只取高光与反射，跳过不参与透射的漫反射、体积照明和路灯。
+        if(night<1. && spec>.0001)spec*=sunshine(N,dist)*(1.-night);
+        else spec=0.;
+        vec3 color;
+        #else
         bool foliage=kind==6||kind==13||kind==36||kind==53||kind==81;
         float visibility=0.;
         if(night<1. && (foliage||dot(N,sun)>0.))visibility=sunshine(N,dist)*(1.-night);
@@ -645,7 +663,6 @@ export const fragmentShader = `
         vec3 light=mix(day,electric,night);
         if(point.y> -3. && point.y<3.6 && point.x<2. && point.x> -17.)
             light+=railLights(point,N)*mix(.104,.884,night);
-        #ifndef TRANSLUCENT
         // 天光遮挡在世界空间连续采样，镜头移动或转向时，桌下、凳脚和花池边不跳变。
         float shelter=0.;
         vec3 bounce=vec3(0.);
@@ -668,21 +685,16 @@ export const fragmentShader = `
             vec3 reflected=vec3(.124,.107,.075)*pavement+vec3(.033,.069,.038)*shelter;
             light=max(light,vec3(.064))+bounce*(1.-.171*night*min(light,vec3(1.)))+reflected*(1.-night);
         }
-        #endif
         vec3 neon=screenLight(point,N)*mix(.359,1.434,night);
         light+=neon;
-        vec3 albedo=paint.rgb;
         vec2 plane=abs(N.y)>.65?local.xz:vec2(abs(N.x)>abs(N.z)?local.z:local.x,local.y);
         vec3 color=albedo*light;
-        float spec=pow(clamp(dot(R,sun),0.,1.),37.)*visibility*smoothstep(.0,.26,dot(N,sun));
-        vec3 key=vec3(1.,.804,.575);
-        float blur=reflectionLevel(kind);
-        vec3 skyColor=vec3(0.);
-        if(blur>0.)skyColor=reflectedSky(R,blur);
+        spec*=visibility;
+        #endif
         #ifdef TRANSLUCENT
         // 透明通道只绘制玻璃、喷雾和接触阴影，避免重新编译其余不透明材质。
         if(kind==83){
-            if(dot(norm,V)<=0.)discard;
+            vec3 neon=screenLight(point,N)*mix(.359,1.434,night);
             // 建筑窗面只保留边封、镀层与掠角反射，后面的楼板、百叶和灯具独立遮挡。
             vec2 pane=st.yx;
             vec2 edge=min(pane,1.-pane)*vec2(1.35,2.79);
@@ -856,11 +868,11 @@ export const fragmentShader = `
                 base+=vec3(.125,.157,.071)*detail*(rib+.447*ray);
                 base*=1.+.278*max(0.,-dot(sun,N))*visibility;
             }
-            float root=kind==36?.68+.34*fract(st.y*4.):kind==13?(.58+.52*fract(st.y*4.)):.86+.17*st.y;
+            float root=kind==36?.46+.59*smoothstep(.0,.87,fract(st.y*4.)):kind==13?(.58+.52*fract(st.y*4.)):.63+.41*st.y;
             vec3 leavesDay=vec3(.329,.473,.49)+visibility*mix(vec3(.47,.426,.18),vec3(1.12,.856,.39),hemi);
             color=base*(mix(leavesDay,electric*.86,night)+trans*.42+bounce)*root;
             float farm=smoothstep(59.,63.,-point.z)*(1.-smoothstep(80.,84.,-point.z))*(1.-smoothstep(5.,7.,abs(point.x-5.)));
-            color+=base*vec3(.41,.391,.302)*farm*(.63+.085*night);
+            color+=base*vec3(.41,.391,.302)*farm*(.63+.085*night)*root;
             color*=1.-.53*shelter;
             color+=.046*spec;
         }else if(kind==9 || kind==44 || kind==56){
@@ -915,15 +927,16 @@ export const fragmentShader = `
                 color+=albedo*sq(1.-st.y)*halo*(.084+.476*night);
             }
         }else if(kind==28 || kind==49){
-            // 纵向长木条沿轨道方向取纹，立面木格栅的年轮沿高度延续。
-            vec2 p=kind==49?vec2(local.x+local.y,local.z):vec2(local.z+.257*local.x,local.y+.73*local.x);
-            float warp=noise(p*vec2(11.,1.52))*.009+noise(p*vec2(3.41,2.85))*.0045;
+            // 台面和座条沿长度取纹，立面沿高度取纹。年轮随木纤维缓慢偏转，细纹在远处淡出。
+            vec2 p=kind==49?vec2(local.x+local.y,local.z):vec2(local.z+.33*local.x,local.y+.73*local.x);
+            float warp=noise(p*vec2(5.2,1.73))*.031+noise(p*vec2(12.4,3.24))*.008;
             p.x+=warp;
-            float fibers=noise(p*vec2(256.,6.68));
-            float ring=noise(p*vec2(87.,2.17));
-            vec3 boards=tile(wood,p*vec2(.609,.411),vec2(1.,0.));
-            color*=.574+.286*ring+.131*fibers+boards*.784;
-            color+=key*(.087*spec+.076*fres)*(.69+.61*ring);
+            float fine=1.-smoothstep(.002,.014,fwidth(p.x));
+            float fibers=(noise(p*vec2(217.,11.3))-.5)*fine;
+            float ring=noise(p*vec2(47.,3.39));
+            vec3 boards=tile(wood,p*vec2(.947,.467),vec2(1.,0.));
+            color*=.594+.148*ring+.108*fibers+boards*.745;
+            color+=key*(.114*spec+.073*fres)*(.69+.61*ring);
         }else if(kind==94){
             // 预制石材的伸缩缝、模板孔和从压顶渗下的细水痕。
             vec2 p=vec2(st.x,point.y);
@@ -1021,10 +1034,18 @@ export const fragmentShader = `
             color*=.684+.524*luma(tile(panels,point.xz*.44,vec2(0,1)));
             color*=1.-(.51*shade*(1.-night)+.42*contact)*(1.-smoothstep(1.,5.,height));
             color+=vec3(.073,.341,.597)*contact*beam(height-1.)*night;
+        }else if(kind==95){
+            // 树池里的草皮受水分、树荫和边缘磨损影响，同一片草地内也有深浅变化。
+            float moisture=noise(point.xz*.836);
+            float blades=noise(point.xz*6.31);
+            vec2 edge=abs(st-.5);
+            float border=smoothstep(.39,.506,max(edge.x,edge.y));
+            color*=.52+.59*moisture+.454*blades-.231*border;
+            color+=light*vec3(.103,.052,.014)*smoothstep(.55,.81,moisture);
         }else if(kind==51){
             vec3 mulch=tile(wood,local.xz*1.24,vec2(1.,1.));
             float humus=noise(local.xz*12.14);
-            color*=mulch*(1.78+humus*.81)+.411*noise(plane*117.);
+            color*=mulch*(1.42+humus*.92)+.397*noise(plane*117.);
         }else if(kind==66){
             color=texture2D(boards,st,-.47).rgb*(.319+.704*light);
         }else if(kind==67||kind==68){

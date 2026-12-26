@@ -6,7 +6,7 @@ import {patisserie} from "./goods.js";
 import {shopCenters} from "./retail.js";
 import {sign} from "./signs.js";
 import {advert} from "./billboards.js";
-import {tau} from "../forest/math.js";
+import {random, tau} from "../forest/math.js";
 
 const graphite = 0x273037,
     brass = 0xc58c52,
@@ -275,10 +275,17 @@ function coffee(b, glass, z) {
     b.box(6.21, 1.59, z, 0.328, 3.65, 5.56, walnut, timber);
     b.box(5.76, 0.645, z, 0.609, 0.071, 5.54, brass, metal);
     b.box(5.78, 0.32, z, 0.552, 0.638, 5.521, walnut, timber);
-    for (let j = 0; j < 35; j++)
-        b.box(4.064, 0.54, z - 2.612 + j * 0.154, 0.073, 0.913, 0.108, j % 3 === 1 ? walnut : 0x85482d, timber);
-    b.slab(4.376, 0.06, z, 0.57, 0.867, 5.37, 0.072, 0x592d22, timber);
-    b.slab(4.261, 0.941, z, 0.933, 0.123, 5.5, 0.093, 0x774024, timber);
+    const grain = random(438);
+    const boards = [0x845038, 0x79503b, 0x85553e, 0x754630, 0x905f41];
+    for (let j = 0; j < 35; j++) {
+        const tone = boards[Math.floor(grain() * boards.length)];
+        b.slab(4.064, 0.083, z - 2.612 + j * 0.154, 0.073, 0.86, 0.133, 0.008, tone, timber, 1, 0, 2);
+    }
+    b.slab(4.376, 0.06, z, 0.57, 0.882, 5.37, 0.072, 0x452e26, timber);
+    // 台面压在阴角收口上。上下两道窄倒角分别接住灯带和天光。
+    b.slab(4.261, 0.937, z, 0.912, 0.015, 5.477, 0.089, 0x49342a, finish.plank);
+    b.slab(4.261, 0.951, z, 0.933, 0.105, 5.5, 0.093, 0x815338, finish.plank);
+    b.slab(4.261, 1.055, z, 0.933, 0.009, 5.5, 0.093, 0x926348, finish.plank, 0.995);
     b.box(3.999, 0.911, z, 0.028, 0.039, 5.26, honey, lamp);
     for (const off of [-2, -1, 0, 1, 2]) b.light(v(3.878, 0.807, z + off), 0xffb368, 1.72, 0.873, v(-0.21, -1, 0));
     b.box(3.969, 0.135, z, 0.026, 0.061, 5.26, brass, metal);

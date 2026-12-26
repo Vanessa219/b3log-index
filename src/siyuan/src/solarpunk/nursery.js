@@ -108,7 +108,8 @@ export function beds(b, glass, plants) {
                         5
                     );
                 }
-                plants.crop(b, tx, y + ((k + bay) % 3 === 0 ? 0.247 : 0.198), z, scale * (0.66 + rand() * 0.471), kind);
+                const soil = y + ((k + bay) % 3 === 0 ? 0.247 : 0.198);
+                plants.crop(b, tx, soil, z, scale * (0.66 + rand() * 0.471), kind, side);
                 plants.crop(b, x + side * 0.26, y + 0.195, z - 0.163, 0.687 + 0.133 * rand(), back);
                 if (kind === 4 || kind === 7) {
                     const t = post + side * 0.073,
@@ -140,8 +141,10 @@ export function beds(b, glass, plants) {
                 }
             }
             previous = row;
-            if (k > 0 && (bay + k) % 3 !== 0)
-                plants.vine(b, post - 0.056 * side, y + 0.197, -s - 1.33 + rand() * 2.48, 1.18 * rand());
+            if (k > 0 && (bay + k) % 3 !== 0) {
+                const z = -s - 1.33 + rand() * 2.48;
+                plants.vine(b, post - 0.143 * side, y + 0.232, z, 1.18 * rand(), v(post + 0.108 * side, y + 0.2, z));
+            }
         }
         b.slab(x, 6.043, -s, 1.773, 0.124, 3.794, 0.133, dark, metal);
         b.box(X, 6.031, -s, 0.242, 0.062, 3.514, warm, trim);

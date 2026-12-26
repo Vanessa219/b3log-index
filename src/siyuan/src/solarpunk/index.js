@@ -94,7 +94,11 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         mirror.min.y = -bounds.max.y;
         mirror.max.y = -bounds.min.y;
         const shop = args[0].opening;
-        blocks.push({mesh, lights: args[0].lights, bounds, mirror, shop, reflective: mesh.layers.isEnabled(3)});
+        // 先画近景，再画天际线。大楼和整条车道的包围盒常与镜头相交，中心深度不能代表实际遮挡顺序。
+        const near = mesh.layers.isEnabled(1);
+        if (!near && !mesh.material.transparent) mesh.renderOrder = 1;
+        const occluder = near && !shop;
+        blocks.push({mesh, lights: args[0].lights, bounds, mirror, shop, occluder, reflective: mesh.layers.isEnabled(3)});
         return mesh;
     }
     // 模型生成、贴图解码与着色器编译可以并行，第一次烘焙才需要所有贴图。
@@ -202,15 +206,15 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
             } else tree.setDrawRange(0, full);
         }
         reflections(blocks, s);
-        for (const {mesh, bounds, mirror, shop, reflective} of blocks) {
+        for (const {mesh, bounds, mirror, shop, occluder, reflective} of blocks) {
             const direct = frustum.intersectsBox(bounds) && !behindWall(shop, bounds, camera.position, frustum);
             const reflected = mirrorVisible && reflective && frustum.intersectsBox(mirror);
             mesh.visible = direct || reflected;
             if (direct) mesh.layers.enable(0);
             else mesh.layers.disable(0);
-            // 烘焙全城阴影后，第 4 层只用于深度预绘制。远景和细叶在着色时直接写深度。
-            if (direct && !mesh.material.transparent && bounds.distanceToPoint(camera.position) < 27 &&
-                mesh.geometry.drawRange.start === 0) mesh.layers.enable(4);
+            // 烘焙全城阴影后，第 4 层只预绘制近处的主要遮挡物，远景、商品与远树在着色时直接写深度。
+            if (direct && occluder && mesh.geometry.drawRange.start === 0 &&
+                bounds.distanceToPoint(camera.position) < 27) mesh.layers.enable(4);
             else mesh.layers.disable(4);
             if (reflected) mesh.layers.enable(3);
             else mesh.layers.disable(3);

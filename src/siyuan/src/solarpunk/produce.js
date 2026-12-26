@@ -40,16 +40,19 @@ function melon(b, p, r, phase, open) {
 }
 
 function pumpkin(b, p, r, phase) {
-    const h = r * 0.741;
-    b.loft(17, 48, (i, j) => {
-        const t = Math.PI * (i / 16 - 0.5), a = j * tau / 48;
-        const groove = cos(8 * a);
-        const width = i === 0 || i === 16 ? 0 : r * Math.pow(cos(t), 0.653) * (1 + groove * 0.078);
-        const y = p.y + h * (0.871 + sin(t) * (1 - 0.23 * sin(t) ** 14));
+    // 果瓣数量、果蒂偏心和成熟度各自变化，每瓣仍沿同一条沟着色。
+    const ribs = 7 + Math.floor(3 * phase / tau);
+    const h = r * (0.711 + 0.127 * sin(phase * 3));
+    const stem = v(0.027 * cos(phase), 0, 0.027 * sin(phase));
+    b.loft(15, ribs * 6, (i, j) => {
+        const t = Math.PI * (i / 14 - 0.5), a = j * tau / (ribs * 6);
+        const groove = cos(ribs * a);
+        const width = i === 0 || i === 14 ? 0 : r * Math.pow(cos(t), 0.653) * (1 + groove * 0.078);
+        const y = p.y + h * (0.845 + sin(t) * (1 - 0.23 * sin(t) ** 14));
         const u = a + phase + 0.044 * sin(6 * t + a * 3);
-        return v(p.x + width * cos(u), y, p.z + width * sin(u));
-    }, (i, j) => [dye(0xffa12e, 0xcd5216, 0.474 - 0.383 * cos((j + 0.5) * tau / 6) + 0.073 * sin(phase)), orchard]);
-    const base = p.clone().add(v(0, h * 1.56, 0));
+        return v(p.x + width * cos(u), y, p.z + width * sin(u)).addScaledVector(stem, i / 14);
+    }, (i, j) => [dye(0xffb63e, 0xbf461b, 0.49 - 0.32 * cos((j + 0.5) * tau / 6) + 0.18 * sin(phase)), orchard]);
+    const base = p.clone().add(stem).add(v(0, h * 1.52, 0));
     const tip = base.clone().add(v(0.021 * cos(phase), 0.041 + 0.009 * sin(phase), 0.02 * sin(phase)));
     b.rod(base, tip, r * 0.151, 0x726c2a, 0, r * 0.069);
 }

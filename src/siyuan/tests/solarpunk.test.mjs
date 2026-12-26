@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {Mesh} from "three";
 import {axis, railX, viewpoint} from "../src/solarpunk/route.js";
 import {airTrafficSound, corridors, flightPose, landingPose, pad} from "../src/solarpunk/airways.js";
 import {lots} from "../src/solarpunk/skyline.js";
@@ -7,10 +8,83 @@ import {streetPose, vehicleCount} from "../src/solarpunk/port.js";
 import {consist, timetable} from "../src/solarpunk/transit.js";
 import {bouquets} from "../src/solarpunk/bouquets.js";
 import {gardens} from "../src/solarpunk/gardens.js";
+import {seedCarrier} from "../src/solarpunk/robots.js";
 import {Block, finish, v} from "../src/solarpunk/geometry.js";
 import {raster} from "../src/solarpunk/ambient.js";
 import {avenueTree} from "../src/solarpunk/trees.js";
 import {Indices} from "../src/vertices.js";
+
+test("rounded slabs have continuous tapered sides and separate flat caps", () => {
+    for (const [width, depth] of [[4, 3], [2, 3], [2, 2]]) {
+        const b = new Block();
+        b.slab(0, 0, 0, width, 2, depth, 1, 0xffffff, finish.mineral, 0.81, 0.23);
+        const {attributes: {position, normal, uv}, index} = b.geometry();
+        // The caps share one centre each. The side seam repeats only for the perimeter UV.
+        assert.ok(position.count < index.count / 2);
+        const seam = [];
+        for (let i = 0; i < position.count; i++) {
+            const p = v().fromBufferAttribute(position, i);
+            const n = v().fromBufferAttribute(normal, i);
+            assert.ok(Math.abs(n.length() - 1) < 0.0001);
+            if (Math.abs(n.y) === 1) {
+                assert.equal(n.y, p.y ? 1 : -1);
+            } else if (!p.y) {
+                const slope = v(0.23 - 0.19 * p.x, 2, -0.19 * p.z);
+                assert.ok(Math.abs(n.dot(slope)) < 0.0001);
+                assert.ok(n.dot(p) > 0);
+                seam.push({p, n, u: uv.getX(i)});
+            }
+        }
+        assert.ok(seam.length > 4);
+        assert.ok(seam[0].p.distanceTo(seam.at(-1).p) < 0.0001);
+        assert.deepEqual(seam[0].n, seam.at(-1).n);
+        for (let j = 1; j < seam.length; j++) assert.ok(seam[j].u > seam[j - 1].u);
+        for (let j = 0; j < index.count; j += 3) {
+            const point = (k) => v().fromBufferAttribute(position, index.getX(j + k));
+            const face = point(1).sub(point(0)).cross(point(2).sub(point(0)));
+            assert.ok(face.dot(v().fromBufferAttribute(normal, index.getX(j))) > 0);
+        }
+    }
+});
+
+test("nearby crop leaves share the same canopy and atlas cells as distant plants", () => {
+    const near = new Block(), far = new Block();
+    near.detail = new Block();
+    const a = gardens(317), b = gardens(317);
+    for (let kind = 0; kind < 16; kind++) {
+        const first = near.count;
+        for (const [plants, block] of [[a, near], [b, far]]) plants.crop(block, kind, 0, 0, 0.75, kind);
+        assert.ok(near.count - first <= 27);
+        for (let i = first; i < near.count; i++) {
+            assert.equal(Math.floor(near.uv[i * 2] * 4), kind % 4);
+            assert.equal(3 - Math.floor(near.uv[i * 2 + 1] * 4), Math.floor(kind / 4));
+        }
+    }
+    const canopy = (block) => {
+        const {position, tint} = block.geometry().attributes;
+        const points = [];
+        for (let i = 0; i < position.count; i++)
+            if (tint.getW(i) === finish.crop) points.push(v().fromBufferAttribute(position, i));
+        return points;
+    };
+    assert.ok(near.detail.faces.length > 0);
+    assert.deepEqual(canopy(near), canopy(far));
+});
+
+test("all three seed carriers keep their foliage inside the glass and below the lid", () => {
+    for (let seed = 0; seed < 3; seed++) {
+        const {root} = seedCarrier((block) => new Mesh(block.geometry()), seed);
+        const {position, tint} = root.geometry.attributes;
+        let leaves = 0;
+        for (let i = 0; i < position.count; i++) {
+            if (![finish.leaf, finish.crop].includes(tint.getW(i))) continue;
+            assert.ok(Math.hypot(position.getX(i), position.getZ(i)) < 0.206);
+            assert.ok(position.getY(i) < 0.981);
+            leaves++;
+        }
+        assert.ok(leaves > 0);
+    }
+});
 
 test("distant avenue trees keep every leaf tip and share the original vertices", () => {
     const tree = avenueTree(1, 0, -14, 4.5, 0, 43);
