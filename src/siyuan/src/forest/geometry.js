@@ -1,3 +1,4 @@
+import {grow, Indices, Vertices} from "../vertices.js";
 import {BufferGeometry, Float32BufferAttribute, Mesh, Vector3, CatmullRomCurve3} from "three";
 import {fracture} from "./fracture.js";
 import {random, tau} from "./math.js";
@@ -27,26 +28,31 @@ export const Surface = {
 };
 
 // 将同一片林地的实体和透光的枝叶分别合批。相邻面共享顶点，细分轮廓时避免重复上传属性。
-class Batch {
+class Batch extends Vertices {
     constructor(reach) {
+        super();
         this.reach = reach;
         this.nearest = -Infinity;
         this.farthest = Infinity;
-        this.xyz = [];
-        this.normals = [];
-        this.uv = [];
-        this.colors = [];
-        this.effects = [];
-        this.indices = [];
+        this.colors = new Float32Array();
+        this.effects = new Float32Array();
+        this.indices = new Indices();
+    }
+    reserve(size) {
+        super.reserve(size);
+        this.colors = grow(this.colors, size * 3);
+        this.effects = grow(this.effects, size * 4);
     }
     vertex(p, n, u, w, color, shade, green, wind, kind) {
-        const i = this.xyz.length / 3;
-        this.xyz.push(p.x, p.y, p.z);
-        this.normals.push(n.x, n.y, n.z);
-        this.uv.push(u, w);
+        const i = this.append(p, n, u, w);
         const k = shade / 255;
-        this.colors.push(((color >> 16) & 255) * k, ((color >> 8) & 255) * k, (color & 255) * k);
-        this.effects.push(green, wind, kind, this.reach);
+        this.colors[3 * i] = ((color >> 16) & 255) * k;
+        this.colors[3 * i + 1] = ((color >> 8) & 255) * k;
+        this.colors[3 * i + 2] = (color & 255) * k;
+        this.effects[4 * i] = green;
+        this.effects[4 * i + 1] = wind;
+        this.effects[4 * i + 2] = kind;
+        this.effects[4 * i + 3] = this.reach;
         this.nearest = Math.max(this.nearest, p.z);
         this.farthest = Math.min(this.farthest, p.z);
         return i;
@@ -56,23 +62,23 @@ class Batch {
     }
     // 从根到梢逐渐增加弯曲量。花盘保持完整，茎上的叶片还可在自身的连接点上摆动。
     bendStem(begin, ground, height = 1, tip = 0.042) {
-        for (let i = begin; i < this.xyz.length / 3; i++) {
-            const h = Math.max(0, Math.min(1, (this.xyz[i * 3 + 1] - ground) / height));
+        for (let i = begin; i < this.count; i++) {
+            const h = Math.max(0, Math.min(1, (this.positions[i * 3 + 1] - ground) / height));
             this.effects[i * 4 + 1] += tip * h * h;
         }
     }
     geometry() {
         const geom = new BufferGeometry();
         for (const [key, array, size] of [
-            ["position", this.xyz, 3],
+            ["position", this.positions, 3],
             ["normal", this.normals, 3],
-            ["uv", this.uv, 2],
+            ["uv", this.coordinates, 2],
             ["pigment", this.colors, 3],
             ["effect", this.effects, 4],
         ]) {
-            geom.setAttribute(key, new Float32BufferAttribute(array, size));
+            geom.setAttribute(key, new Float32BufferAttribute(array.subarray(0, this.count * size), size));
         }
-        geom.setIndex(this.indices);
+        geom.setIndex(this.indices.attribute(this.count));
         return geom;
     }
     mesh(mat) {
@@ -110,18 +116,20 @@ export class Patch {
         const near = Math.max(this.solid.nearest, this.sprays.nearest) + 0.25;
         const back = Math.min(this.solid.farthest, this.sprays.farthest) - 4;
         const limit = near + this.solid.reach;
+        // 远处的小物件直接随颜色写深度。进入渐隐区后，预绘制本来也会丢弃这些片元。
+        const depthLimit = near + Math.min(13, this.solid.reach * 0.63);
         const shadowLimit = shadowReach(this.solid, this.sprays);
         return (z) => {
             const visible = z < limit;
             const casts = z < shadowLimit;
+            const depth = z < depthLimit;
             mesh.visible = z > back && (visible || casts);
-            if (!mesh.visible || (mesh.layers.isEnabled(0) === visible && mesh.layers.isEnabled(1) === casts)) return;
+            if (!mesh.visible || (mesh.layers.isEnabled(0) === visible && mesh.layers.isEnabled(1) === casts &&
+                mesh.layers.isEnabled(2) === depth)) return;
             mesh.traverse((part) => {
                 part.layers.disableAll();
-                if (visible) {
-                    part.layers.enable(0);
-                    part.layers.enable(2);
-                }
+                if (visible) part.layers.enable(0);
+                if (depth) part.layers.enable(2);
                 if (casts) part.layers.enable(1);
             });
         };

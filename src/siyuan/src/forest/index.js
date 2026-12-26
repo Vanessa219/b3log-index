@@ -1,7 +1,5 @@
-import {frameBudget} from "./performance.js";
-import {lens} from "./lens.js";
+import {cityDensity, frameBudget} from "./performance.js";
 import {yieldToPage} from "./math.js";
-import {daylight} from "./sun.js";
 import {
     LinearSRGBColorSpace,
     Scene,
@@ -14,7 +12,6 @@ import {
     MathUtils,
 } from "three";
 import {textures} from "./textures.js";
-import {lake} from "./lake.js";
 import {walk, stops, approachZ, boulder, bridge, clearing} from "./route.js";
 
 const approach = document.querySelector(".forest-approach");
@@ -113,7 +110,7 @@ async function run(renderer, signal, stop, city, paused) {
         py = 0,
         path = -1.12,
         goal = -1.12;
-    let width, height;
+    let width, height, ratio, density;
     function measure() {
         if (probing) return;
         const y = window.scrollY;
@@ -153,6 +150,13 @@ async function run(renderer, signal, stop, city, paused) {
         if (!active) path = goal;
         request();
     }
+    function resizeBuffer(force) {
+        const next = city ? cityDensity(ratio, budget.scale, active) : ratio;
+        if (!force && next === density) return;
+        density = next;
+        renderer.setDrawingBufferSize(width, height, density);
+        view.resize();
+    }
     function resize() {
         width = Math.max(1, innerWidth);
         height = Math.max(1, innerHeight);
@@ -161,7 +165,7 @@ async function run(renderer, signal, stop, city, paused) {
         camera.updateProjectionMatrix();
         // 都市在桌面超采样，触屏优先保留原生分辨率。上限只受画布大小和显卡限制影响。
         const touch = city && matchMedia("(pointer: coarse)").matches;
-        const ratio = city
+        ratio = city
             ? Math.min(
                 Math.max(touch ? 1 : 1.35, devicePixelRatio),
                 touch ? 2.5 : 2,
@@ -169,8 +173,7 @@ async function run(renderer, signal, stop, city, paused) {
                 renderer.capabilities.maxTextureSize / Math.max(width, height)
             )
             : Math.min(Math.max(1, devicePixelRatio), 1.85, Math.sqrt(1810000 / (width * height)));
-        renderer.setDrawingBufferSize(width, height, ratio);
-        view.resize();
+        resizeBuffer(true);
         resetTiming();
         measure();
     }
@@ -222,8 +225,7 @@ async function run(renderer, signal, stop, city, paused) {
             stop();
         }
     }
-    // 都市一旦有可显示的完整画面就淡入，帧率建议继续按真实绘制耗时判断。
-    // 保留至多两帧未完成的工作，避免高分辨率下输入排在一长串旧画面后面。
+    // 首帧完成就淡入。试绘时只提交一帧，随后最多保留两帧，避免滚动排在旧画面后面。
     const gl = renderer.getContext();
     const probes = [];
     function releaseProbes() {
@@ -240,10 +242,9 @@ async function run(renderer, signal, stop, city, paused) {
     function render(now) {
         if (probes.length && (probing || probes.length === 2)) {
             const done = gl.clientWaitSync(probes[0], 0, 0);
-            if (done !== gl.TIMEOUT_EXPIRED) {
-                gl.deleteSync(probes.shift());
-                if (probing) reveal();
-            } else if (probes.length === 2) return request();
+            if (done === gl.TIMEOUT_EXPIRED) return request();
+            gl.deleteSync(probes.shift());
+            if (probing) reveal();
         }
         if ((active || probing) && lastTime) {
             const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
@@ -265,7 +266,7 @@ async function run(renderer, signal, stop, city, paused) {
         if (active) {
             // 低帧率下车次、广告和机械臂仍按秒运行。视角阻尼单独限步，切回页面时不追赶后台时间。
             clock += city ? Math.min(0.25, elapsed) : dt;
-            // 都市仍测速和提示切换静态，动态画面的清晰度不随帧率变化。
+            // 森林只平滑改变视口。都市的历史帧需要固定尺寸，只在档位变化时更新缓冲。
             if (!city) resolution = lerp(resolution, budget.scale, 1 - Math.exp(-dt * 6));
             // 临界阻尼让连续滚轮事件共享速度，快速反向时也保留减速过程。
             const frequency = exploring ? 8.6 : goal < 0 ? 17 : 23;
@@ -282,21 +283,20 @@ async function run(renderer, signal, stop, city, paused) {
             px = lerp(px, pointerX, follow);
             py = lerp(py, pointerY, follow);
         }
+        if (city) resizeBuffer(false);
         const sound = view.render({
             path, clock, px, py, active, now, probing,
             exploring,
             economical: budget.economical, resolution: active ? resolution : 1,
             night: dark.matches,
         });
-        if (city) {
-            if (!probing) traffic = sound;
-            if (active || probing || view.refining) {
-                const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-                if (fence) probes.push(fence);
-                if (probing) gl.flush();
-            } else releaseProbes();
-        }
-        if (active || probing || view.refining) request();
+        if (city && !probing) traffic = sound;
+        if (active || probing || view.refining) {
+            const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+            if (fence) probes.push(fence);
+            if (probing) gl.flush();
+            request();
+        } else releaseProbes();
     }
     const layout = new ResizeObserver(measure);
     signal.addEventListener("abort", () => {
@@ -406,17 +406,19 @@ async function createForest(scene, renderer, camera, signal) {
         if (!water.visible) lastMirror = -1;
         const distance = z < -36 ? Math.max(0, z + 65) : Math.max(0, z + 17);
         // 低帧率滚动时，利用上一次倒影的投影矩阵重用相邻视点。停下或转头仍及时更新。
-        const reuse = economical;
         const shifted =
-            Math.abs(z - reflected.position.z) > (reuse ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
+            Math.abs(z - reflected.position.z) > (economical ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
             Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x) > 0.013 + 0.0018 * distance;
-        const interval = (shadowUpdated ? 132 : 81) + (reuse ? 40 : 0);
-        if (water.visible && (lastMirror < 0 || !active || shifted || now - lastMirror > interval)) {
+        const age = now - lastMirror;
+        // 较慢的设备尽量将树影与倒影错开一帧，大幅跳转后立即重绘。
+        const defer = economical && shadowUpdated && age < 98 && Math.abs(z - reflected.position.z) < 2.4;
+        const interval = (shadowUpdated ? 132 : 81) + (economical ? 40 : 0);
+        if (water.visible && (lastMirror < 0 || !active || (!defer && shifted) || age > interval)) {
             water.visible = false;
             reflected.position.set(x, -y, z);
             reflected.rotation.set(-pitch, yaw, 0, "YXZ");
             sky.position.copy(reflected.position);
-            shrubs(z, reflected);
+            shrubs(z, reflected, active ? 10 : Infinity);
             renderer.setRenderTarget(reflection);
             renderer.render(scene, reflected);
             renderer.setRenderTarget(null);
@@ -425,7 +427,7 @@ async function createForest(scene, renderer, camera, signal) {
             water.visible = true;
             lastMirror = now;
         }
-        shrubs(z, camera);
+        shrubs(z, camera, active && economical ? 16 : Infinity);
         photograph(scene, arrival, resolution);
         if (!probing) {
             viewerZ = z;
@@ -437,7 +439,10 @@ async function createForest(scene, renderer, camera, signal) {
 }
 
 async function buildWorld(scene, renderer, camera, uniforms, signal) {
-    const [{wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField}, {compileForest}, {materials}] = await Promise.all([
+    const [
+        {wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField},
+        {compileForest}, {materials}, {lens}, {daylight}, {lake},
+    ] = await Promise.all([
         import(/* webpackChunkName: "forest-life" */ "./life.js"),
         import(/* webpackChunkName: "forest-world" */ "./trail.js"),
         import(/* webpackChunkName: "forest-world" */ "./terrain.js"),
@@ -446,6 +451,9 @@ async function buildWorld(scene, renderer, camera, uniforms, signal) {
         import(/* webpackChunkName: "forest-woodland" */ "./stars.js"),
         import(/* webpackChunkName: "forest-world" */ "./precompile.js"),
         import(/* webpackChunkName: "forest-world" */ "./materials.js"),
+        import(/* webpackChunkName: "forest-world" */ "./lens.js"),
+        import(/* webpackChunkName: "forest-world" */ "./sun.js"),
+        import(/* webpackChunkName: "forest-world" */ "./lake.js"),
     ]);
     await yieldToPage();
     if (signal.aborted) return;
@@ -453,17 +461,19 @@ async function buildWorld(scene, renderer, camera, uniforms, signal) {
     const {shadows, silhouette} = daylight(scene, renderer, uniforms);
     const {water, sky} = lake(scene, uniforms, waterSurface());
     const stars = starField(sky, uniforms);
+    // 先提交植被和水面的着色器，让编译与地形、动物建模并行。
+    compileForest(renderer, scene, camera, mat, silhouette);
+    const photograph = lens(renderer, uniforms, camera, mat.depth);
     const {trees, finish, lilyPads} = botany(scene, mat);
     await yieldToPage();
     if (signal.aborted) return;
     const vista = mountains(scene, uniforms, trees);
-    const photograph = lens(renderer, uniforms, camera, mat.depth);
     await yieldToPage();
     if (signal.aborted) return;
     const life = await wildlife(scene, mat, uniforms, lilyPads);
     await yieldToPage();
     if (signal.aborted) return;
-    compileForest(renderer, scene, camera, mat, silhouette);
+    renderer.compile(scene, camera);
     const pathside = await trail(scene, mat, trees);
     if (signal.aborted) return;
     const land = await terrain(scene, mat, trees);

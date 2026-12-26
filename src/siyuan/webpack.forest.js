@@ -3,20 +3,21 @@ const fs = require("node:fs");
 const webpack = require("webpack");
 
 module.exports = {
-    entry: "./src/forest/index.js",
+    entry: {main: {import: "./src/forest/index.js", library: {name: "SiYuanForest", type: "window"}}},
     output: {
         path: path.resolve(__dirname, "static"),
         filename: "forest.js",
         chunkFilename: "[name].js?[contenthash:8]",
         uniqueName: "siyuan",
-        library: {name: "SiYuanForest", type: "window"},
     },
     module: {rules: [{test: /\.(webp|bin)$/, type: "asset/inline"}]},
     optimization: {
         splitChunks: {
+            // 让后台建模脚本独立运行，不在工作线程中再加载网页的 Three.js 和场景分包。
+            chunks: (chunk) => chunk.name?.startsWith("forest-"),
             cacheGroups: {
                 recordings: {name: "forest-voices", test: /[\\/](croaks|meow|monkey|hill-monkey)\.bin$/, chunks: "async", enforce: true},
-                shared: {name: "forest-shared", chunks: "async", minChunks: 2, minSize: 0, priority: 10},
+                shared: {name: "forest-shared", minChunks: 2, minSize: 0, priority: 10},
             },
         },
     },

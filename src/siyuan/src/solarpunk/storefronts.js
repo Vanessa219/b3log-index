@@ -194,15 +194,15 @@ function occluders(b, sun) {
     g.translate(canvas.width / 2, canvas.height / 2);
     g.scale(canvas.width / b.width, -canvas.height / b.height);
     g.globalCompositeOperation = "lighter";
-    const u = [], y = [];
+    const u = [], y = [], {xyz} = b;
     for (const lit of [false, true]) {
         g.beginPath();
         for (let i = b.firstLetter; i < b.faces.length; i += 3) {
             for (let j = 0; j < 3; j++) {
-                const k = b.faces[i + j] * 3;
-                const d = lit ? (b.x - b.xyz[k]) / sun.x : 0;
-                u[j] = b.xyz[k + 2] - b.z + sun.z * d;
-                y[j] = b.xyz[k + 1] - b.y + sun.y * d;
+                const k = b.faces.array[i + j] * 3;
+                const d = lit ? (b.x - xyz[k]) / sun.x : 0;
+                u[j] = xyz[k + 2] - b.z + sun.z * d;
+                y[j] = xyz[k + 1] - b.y + sun.y * d;
             }
             if ((u[1] - u[0]) * (y[2] - y[0]) <= (y[1] - y[0]) * (u[2] - u[0])) continue;
             g.moveTo(u[0], y[0]);

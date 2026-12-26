@@ -90,16 +90,17 @@ export function furnish(b, left, right, h, power, plan, rand) {
         box(-x, 0.493, 1.465, 0.482, 0.107, 0.442, 0x43606b);
         box(-x, 0.784, 1.651, 0.462, 0.603, 0.082, 0x38444a);
     }
-    for (let i = start; i < b.xyz.length; i += 3) {
-        const x = b.xyz[i], z = b.xyz[i + 2], nx = b.normals[i], nz = b.normals[i + 2];
-        const value = 0.891 + 0.069 * b.xyz[i + 1] - 0.124 * z;
-        b.xyz[i] = mid.x + x * c - z * s;
-        b.xyz[i + 1] += mid.y;
-        b.xyz[i + 2] = mid.z + x * s + z * c;
+    const {xyz, uv} = b;
+    for (let i = start; i < xyz.length; i += 3) {
+        const x = xyz[i], z = xyz[i + 2], nx = b.normals[i], nz = b.normals[i + 2];
+        const value = 0.891 + 0.069 * xyz[i + 1] - 0.124 * z;
+        xyz[i] = mid.x + x * c - z * s;
+        xyz[i + 1] += mid.y;
+        xyz[i + 2] = mid.z + x * s + z * c;
         b.normals[i] = nx * c - nz * s;
         b.normals[i + 2] = nx * s + nz * c;
-        b.uv[i / 3 * 2] = value;
-        b.uv[i / 3 * 2 + 1] = power;
+        uv[i / 3 * 2] = value;
+        uv[i / 3 * 2 + 1] = power;
     }
 }
 

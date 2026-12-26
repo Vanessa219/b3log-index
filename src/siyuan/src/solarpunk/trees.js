@@ -2,6 +2,7 @@ import {CatmullRomCurve3} from "three";
 import {tau, random} from "../forest/math.js";
 import {railX} from "./route.js";
 import {Block, finish, v} from "./geometry.js";
+import {Indices} from "../vertices.js";
 
 const {sin, cos} = Math;
 const trunks = [0xb5a596, 0xc2b7a2, 0xb4a69e, 0x948372];
@@ -16,7 +17,7 @@ const tones = [
 export function leaflet(b, p, angle, length, width, rise, arch, shade, twist = 0) {
     const front = v(cos(angle), 0, sin(angle));
     const across = v(-sin(angle), 0, cos(angle));
-    const first = b.xyz.length / 3;
+    const first = b.count;
     for (let j = 0; j <= 4; j++) {
         const t = j * 0.25;
         const along = 4 * t * (1 - t);
@@ -73,7 +74,8 @@ function limb(b, curve, radius, sides, pieces, color, seed) {
         () => [color, finish.bark],
         (i) => seed + (i * length) / pieces
     );
-    for (let i = start; i < b.uv.length; i += 2) b.uv[i] += seed;
+    const {uv} = b;
+    for (let i = start; i < uv.length; i += 2) uv[i] += seed;
 }
 
 // 每束叶子根部对准枝尖。叶面沿枝条方向拱起，横向两侧下垂，不同方向能看到层层穿插的空隙。
@@ -141,7 +143,7 @@ export function frond(b, root, tip, size, kind, rand, count = 9, colors = palett
         const lateral = v(-sin(a) * width * len, (rand() - 0.5) * 0.27 * len, cos(a) * width * len);
         const hue = colors[Math.min(4, Math.floor(2.05 * t + rand() * 2.667))];
         const normal = v(-cos(a) * slope, 1, -sin(a) * slope).normalize();
-        const k = b.xyz.length / 3;
+        const k = b.count;
         b.point(p, normal, hue, finish.canopyLeaf, 0.5, 0);
         for (const t of [0.308, 0.687]) {
             const fold = p.clone().lerp(tipLeaf, t);
@@ -321,7 +323,7 @@ function leaf(b, p, a, size, slope, kind, color, rand) {
     const skew = (rand() - 0.483) * 0.186;
     const rise = arch * (0.7 + rand() * 0.689);
     const cup = 0.19 + rand() * 0.327;
-    const first = b.xyz.length / 3;
+    const first = b.count;
     const across = v(-sin(a), 0, cos(a));
     const along = v(), edge = v(), normal = v(), q = v(), n = v();
     for (let j = 0; j < rim.length; j++) {
@@ -343,6 +345,12 @@ function leaf(b, p, a, size, slope, kind, color, rand) {
             }
         }
     }
+    // 远处仍保留每一片叶子，用叶根、两道叶缘和叶尖的原始顶点，风摆和颜色保持一致。
+    const a0 = first + 3, a1 = first + 6;
+    const b0 = b.count - 9, b1 = b.count - 6;
+    b.crown.push(first + 1, a0, a0 + 2, a0, a1, a0 + 2, a0 + 2, a1, a1 + 2);
+    if (a1 !== b0) b.crown.push(a1, b0, a1 + 2, a1 + 2, b0, b0 + 2);
+    b.crown.push(b0, b1, b0 + 2, b0 + 2, b1, b1 + 2, b1, b.count - 2, b1 + 2);
 }
 
 // 一根枝轴上分出几根互相错开的细梢。先指定整枝的年龄，再让新叶朝外、老叶朝下。
@@ -394,8 +402,9 @@ function sprayOfLeaves(b, origin, direction, length, kind, vigor, rand) {
     }
 }
 
-export function avenueTree(b, x, y, z, height, kind, seed) {
-    const first = b.xyz.length;
+export function avenueTree(x, y, z, height, kind, seed) {
+    const b = new Block();
+    b.crown = new Indices();
     const tips = random(seed + 571), buds = random(seed + 912);
     const rand = random(seed),
         around = rand() * tau,
@@ -407,7 +416,9 @@ export function avenueTree(b, x, y, z, height, kind, seed) {
     const wood = trunks[kind];
     const tube = (points, width, sides, pieces) => {
         const line = new CatmullRomCurve3(points);
+        const first = b.faces.length;
         limb(b, line, width, sides, pieces, wood, rand() * 10);
+        b.crown.append(b.faces, first);
         return line;
     };
     const turn = (p, a, l, dy) => p.clone().add(v(cos(a) * l, dy, sin(a) * l));
@@ -485,17 +496,24 @@ export function avenueTree(b, x, y, z, height, kind, seed) {
     }
     // 靠车道和屋面的树冠偏向通道生长，给行车限界和玻璃顶留出余量。
     const limit = (a, max, soft) => (a < max - soft ? a : max - soft * Math.exp(-(a - max + soft) / soft));
-    for (let i = first; i < b.xyz.length; i += 3) {
+    const {xyz} = b;
+    for (let i = 0; i < xyz.length; i += 3) {
         if (z > -14) {
-            const px = (b.xyz[i] = limit(b.xyz[i], 4.14, 0.63));
+            const px = (xyz[i] = limit(xyz[i], 4.14, 0.63));
             const ceiling = 3.3 + 2.52 * Math.sqrt(Math.max(0, 1 - ((px + 1.6) / 6.4) ** 2));
-            b.xyz[i + 1] = limit(b.xyz[i + 1], ceiling - 0.268, 0.69);
-        } else if (z === -74 && x < 2 && b.xyz[i + 1] < 4.165) {
-            const height = b.xyz[i + 1];
-            b.xyz[i] = limit(b.xyz[i], 2.212 + Math.max(0, height - 3.44) * 0.96, 0.417);
+            xyz[i + 1] = limit(xyz[i + 1], ceiling - 0.268, 0.69);
+        } else if (z === -74 && x < 2 && xyz[i + 1] < 4.165) {
+            const height = xyz[i + 1];
+            xyz[i] = limit(xyz[i], 2.212 + Math.max(0, height - 3.44) * 0.96, 0.417);
         } else if (x < 0 && z > -31) {
-            const boundary = railX(-b.xyz[i + 2]) + 1.89;
-            b.xyz[i] = -limit(-b.xyz[i], -boundary, 0.411);
+            const boundary = railX(-xyz[i + 2]) + 1.89;
+            xyz[i] = -limit(-xyz[i], -boundary, 0.411);
         }
     }
+    // 两档共用顶点与材质。整棵树只上传一次，切换时只选取不同的索引范围。
+    const full = b.faces.length;
+    b.faces.append(b.crown);
+    const geometry = b.geometry();
+    geometry.setDrawRange(0, full);
+    return geometry;
 }

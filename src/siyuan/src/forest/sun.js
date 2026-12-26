@@ -16,7 +16,8 @@ export const windGLSL = `
     uniform float clock;
     mat4 placement(){
         #ifdef USE_INSTANCING
-            return modelMatrix*instanceMatrix;
+            // 林木和鸥群直接写入世界变换，实例组本身不再变换。
+            return instanceMatrix;
         #else
             return modelMatrix;
         #endif
@@ -126,7 +127,7 @@ export function daylight(scene, renderer, uniforms) {
     let last = Infinity,
         stamp = -1;
     function shadows(z, force, shrubs, economical) {
-        const near = Math.abs(last - z) < (economical ? 1.25 : 0.86);
+        const near = Math.abs(last - z) < (economical ? 2.15 : 0.86);
         if (!force && near && uniforms.clock.value - stamp < (economical ? 0.18 : 0.092)) return false;
         stamp = uniforms.clock.value;
         last = z;

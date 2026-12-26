@@ -1,7 +1,8 @@
+import {decodeBytes} from "./bytes.js";
 import data from "./maps/fungi.bin";
 import {Surface, v} from "./geometry.js";
 
-const bytes = Uint8Array.from(atob(data.split(",")[1]), (c) => c.charCodeAt(0));
+const bytes = decodeBytes(data);
 const raw = new Uint16Array(bytes.buffer);
 const signed = new Int16Array(bytes.buffer);
 const second = 2 + raw[0] * 8 + raw[1];

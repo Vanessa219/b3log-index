@@ -6,7 +6,55 @@ import {lots} from "../src/solarpunk/skyline.js";
 import {streetPose, vehicleCount} from "../src/solarpunk/port.js";
 import {consist, timetable} from "../src/solarpunk/transit.js";
 import {bouquets} from "../src/solarpunk/bouquets.js";
-import {Block, finish} from "../src/solarpunk/geometry.js";
+import {Block, finish, v} from "../src/solarpunk/geometry.js";
+import {raster} from "../src/solarpunk/ambient.js";
+import {avenueTree} from "../src/solarpunk/trees.js";
+import {Indices} from "../src/vertices.js";
+
+test("distant avenue trees keep every leaf tip and share the original vertices", () => {
+    const tree = avenueTree(1, 0, -14, 4.5, 0, 43);
+    const {tint, uv, position} = tree.attributes;
+    const {start, count} = tree.drawRange;
+    assert.equal(start, 0);
+    const far = tree.index.array.subarray(count);
+    assert.ok(far.length > 0 && far.length < count / 2);
+    assert.equal(far.length % 3, 0);
+    const used = new Set(far);
+    for (const i of used) assert.ok(i < position.count);
+    let leaves = 0;
+    for (let i = 0; i < position.count; i++) {
+        if (tint.getW(i) !== finish.canopyLeaf || uv.getX(i) !== 0.5 || uv.getY(i) !== 1) continue;
+        assert.ok(used.has(i));
+        leaves++;
+    }
+    assert.ok(leaves > 100);
+});
+
+test("ambient occlusion only samples the selected index range", () => {
+    const b = new Block();
+    for (const x of [1, 5]) b.quad(v(x, 1, -1), v(x, 2, -1), v(x, 2, -2), v(x, 1, -2), 0xffffff);
+    const geometry = b.geometry();
+    for (const first of [0, 6]) {
+        geometry.setDrawRange(first, 6);
+        const volume = new Uint8Array(8 * 4 * 4);
+        raster(geometry, volume, 8, 4, 4, 1, [0, 0, 0]);
+        assert.ok(volume.some(Boolean));
+        assert.ok(volume.every((value, i) => !value || i % 8 === (first ? 5 : 1)));
+    }
+});
+
+test("mesh indices grow without truncating large vertex numbers", () => {
+    const indices = new Indices();
+    for (let i = 0; i < 400; i++) indices.push(i, i + 1, i + 2);
+    const small = indices.attribute(65535).array;
+    assert.ok(small instanceof Uint16Array);
+    assert.equal(small[1199], 401);
+    indices.push(65534, 65535, 65536);
+    const large = indices.attribute(65537).array;
+    assert.ok(large instanceof Uint32Array);
+    assert.deepEqual([...large.slice(-3)], [65534, 65535, 65536]);
+    assert.deepEqual([...large.subarray(0, small.length)], [...small]);
+});
 
 test("the four flower stands have a single exposed wooden top above each cabinet", () => {
     const cabinets = new Map();

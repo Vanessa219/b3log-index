@@ -361,9 +361,11 @@ export async function skyline(place, signal) {
     const rand = random(8825),
         plants = gardens(771);
     for (const [index, lot] of lots.entries()) {
-        // 高层建筑分栋构建，切换主题时可从楼与楼之间立即退出。
-        await yieldToPage();
-        if (signal?.aborted) return;
+        // 主线程回退时逐栋让出页面，独立的建模线程可直接终止。
+        if (signal) {
+            await yieldToPage();
+            if (signal.aborted) return;
+        }
         const b = new Block();
         if ([1, 5, 7, 8, 13, 15, 20, 22].includes(index)) curvedTower(b, lot, index, plants);
         else if ([3, 9, 10, 16, 17, 21].includes(index)) atrium(b, lot, index, plants);

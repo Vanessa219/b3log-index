@@ -1,3 +1,4 @@
+import {decodeBytes} from "./bytes.js";
 import {AdditiveBlending, BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial, Vector4} from "three";
 import {skyAtmosphereGLSL} from "./lake.js";
 import catalogue from "./maps/stars.bin";
@@ -39,7 +40,7 @@ const fragmentShader = `
 `;
 
 export function starField(sky, uniforms) {
-    const bytes = Uint8Array.from(atob(catalogue.split(",")[1]), (c) => c.charCodeAt(0));
+    const bytes = decodeBytes(catalogue);
     const data = new DataView(bytes.buffer);
     const positions = [], photometry = [];
     for (let i = 0; i < data.byteLength; i += 6) {

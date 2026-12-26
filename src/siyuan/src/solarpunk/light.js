@@ -244,27 +244,28 @@ export function lighting(scene, renderer, mapNames) {
         capture(blocks, upper, avenue, [uniforms.avenueDay, uniforms.avenueNight], 7);
         if (s <= 28) capture(blocks, probe, platform, [uniforms.platformDay, uniforms.platformNight], 5);
     }
+    const solid = new ShaderMaterial({
+        side: DoubleSide,
+        colorWrite: false,
+        defines: {STATIC_CITY: 1},
+        vertexShader,
+        uniforms: {...uniforms, cutoff: {value: v(0.37, 0.37, 0.71)}},
+        fragmentShader: `
+            uniform vec3 cutoff;
+            varying vec2 st;
+            varying vec4 paint;
+            uniform sampler2D leaves,crops,branches;
+            void main(){
+                if(paint.a==13. && texture2D(leaves,st).a<cutoff.x) discard;
+                if(paint.a==36. && texture2D(crops,st).a<cutoff.y) discard;
+                if(paint.a==53. && texture2D(branches,st).a<cutoff.z) discard;
+                gl_FragColor=vec4(1.);
+            }
+        `,
+    });
     function bake() {
         // 夜景首帧跳过动态日影，但着色器仍要求这个采样器绑定可比较的深度纹理。
         renderer.initRenderTarget(moving);
-        const solid = new ShaderMaterial({
-            side: DoubleSide,
-            colorWrite: false,
-            vertexShader,
-            uniforms: {...uniforms, cutoff: {value: v(0.37, 0.37, 0.71)}},
-            fragmentShader: `
-                uniform vec3 cutoff;
-                varying vec2 st;
-                varying vec4 paint;
-                uniform sampler2D leaves,crops,branches;
-                void main(){
-                    if(paint.a==13. && texture2D(leaves,st).a<cutoff.x) discard;
-                    if(paint.a==36. && texture2D(crops,st).a<cutoff.y) discard;
-                    if(paint.a==53. && texture2D(branches,st).a<cutoff.z) discard;
-                    gl_FragColor=vec4(1.);
-                }
-            `,
-        });
         scene.overrideMaterial = solid;
         renderer.setRenderTarget(target);
         renderer.render(scene, light);
@@ -274,7 +275,6 @@ export function lighting(scene, renderer, mapNames) {
         scene.overrideMaterial = null;
         // 预写视图深度时只覆盖确定不透明的叶片内部，透明边缘留给正式着色判断。
         solid.uniforms.cutoff.value.set(0.51, 0.66, 0.79);
-        return solid;
     }
-    return {place, placeFixed, bake, uniforms, silhouettes, reflections, updateBoard: board.update};
+    return {place, placeFixed, bake, depth: solid, uniforms, silhouettes, reflections, updateBoard: board.update};
 }

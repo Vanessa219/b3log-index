@@ -20,7 +20,6 @@ export const vertexShader = `
         paint = vec4(tint.rgb / 255., tint.a);
         st = uv;
         vec3 direction = normal;
-        // 吊环由扶手处悬挂。加速时后摆，制动时沿相反方向摆动。
         if(tint.a==93.){
             float speed=1.21+.58*fract(.312*st.x+.751*st.y);
             float angle=time*speed+st.x;
@@ -28,6 +27,13 @@ export const vertexShader = `
             local.yz=st+spin*(local.yz-st);
             direction.yz=spin*direction.yz;
         }
+        #ifdef STATIC_CITY
+        // 固定楼体、树木和站台的坐标已在世界空间，跳过车轮、吊环与旋翼变换。
+        point = local;
+        norm = direction;
+        stability = 1.;
+        #else
+        // 吊环由扶手处悬挂。加速时后摆，制动时沿相反方向摆动。
         if(tint.a==35.){
             float force=modelMatrix[3].y< -3.?0.:4.*service.w*(1.-service.w)*sign(service.x-5.4);
             float sway=(.148+.019*sin(7.*time+local.z))*force+.014*sin(time*4.18+local.z*2.4);
@@ -50,7 +56,6 @@ export const vertexShader = `
             float t=fract(time*3.127+st.x)*.314;
             local+=vec3(t*(1.85+.53*cos(st.y))*sign(local.x),-.251*t-4.905*t*t,t*sin(st.y)*.87);
         }
-        mat4 transform = modelMatrix;
         // 顶点在各自动画物体的局部坐标中。车厢停稳后才允许累积它的历史颜色。
         vec3 offset=modelMatrix[3].xyz;
         stability=1.;
@@ -59,9 +64,10 @@ export const vertexShader = `
             bool sliding=offset.x> -4.04 && service.y>0. && service.y<1.;
             stability=train && !sliding && service.w<.0001?1.:.064;
         }
-        point = (transform*vec4(local,1.)).xyz;
+        point = (modelMatrix*vec4(local,1.)).xyz;
         if (tint.a==44. || tint.a==56.)point.y=modelMatrix[3].y+local.y;
-        norm = mat3(transform)*direction;
+        norm = mat3(modelMatrix)*direction;
+        #endif
         if (tint.a==6. || tint.a==13. || tint.a==36. || tint.a==53.) {
             float tip=tint.a==53.?fract(st.y*2.):tint.a==6.?st.y:fract(st.y*4.);
             float wind=time*.91+point.z*.52-point.x*.235;

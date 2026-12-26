@@ -1,3 +1,4 @@
+import {decodeBytes} from "./bytes.js";
 import {BufferAttribute, BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial} from "three";
 import relief from "./maps/range.bin";
 import {Patch, v} from "./geometry.js";
@@ -186,7 +187,7 @@ function channel(row) {
 
 // 高程点由近到远铺成扇形网格，近岸采样更密。反射相机使用同一组顶点、法线和山谷阴影。
 export function mountains(scene, uniforms, trees) {
-    const bytes = Uint8Array.from(atob(relief.split(",")[1]), (c) => c.charCodeAt(0));
+    const bytes = decodeBytes(relief);
     const [width, height, start, end, angle] = new Uint16Array(bytes.buffer, 0, 6);
     const count = width * height;
     const heights = new Uint16Array(bytes.buffer, 12, count);

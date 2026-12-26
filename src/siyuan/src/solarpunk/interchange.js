@@ -1,4 +1,4 @@
-import {Block, finish, gold, ice, ink, ivory, steel, v} from "./geometry.js";
+import {Block, finish, ice, ink, ivory, steel, v} from "./geometry.js";
 import {sign} from "./signs.js";
 
 const {metal, timber, trim, lamp} = finish;

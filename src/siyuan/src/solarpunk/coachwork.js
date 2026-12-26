@@ -1,4 +1,4 @@
-import {finish, v, steel, ivory, ink, ice} from "./geometry.js";
+import {finish, v, steel, ink, ice} from "./geometry.js";
 
 const seal = 0x19222a;
 const {enamel, metal, trim, lamp} = finish;

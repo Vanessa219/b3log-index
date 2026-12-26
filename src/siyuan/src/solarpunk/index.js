@@ -1,11 +1,12 @@
-import {Box3, Frustum, MathUtils, Matrix4, Texture} from "three";
+import {Box3, Frustum, MathUtils, Matrix4} from "three";
+import {uploadTexture} from "../forest/textures.js";
 import {yieldToPage} from "../forest/math.js";
 import {ambientVolume} from "./ambient.js";
 import {railX, viewpoint} from "./route.js";
 import {lighting} from "./light.js";
 import {observer} from "./observer.js";
 import {optics} from "./lens.js";
-import {skyline} from "./skyline.js";
+import {prepareSkyline} from "./district.js";
 import {lifts} from "./lifts.js";
 import {workshop} from "./fixtures.js";
 import {market} from "./market.js";
@@ -18,18 +19,8 @@ import {vertiport} from "./port.js";
 import {platformGate, timetable, transit} from "./transit.js";
 import {aviation} from "./aircraft.js";
 import {streetRobots} from "./service.js";
-import {Block, v} from "./geometry.js";
+import {v} from "./geometry.js";
 import {avenueTree} from "./trees.js";
-
-async function photograph(asset, alpha = false) {
-    const image = new Image();
-    image.src = (await asset).default;
-    await image.decode();
-    const map = new Texture(image);
-    map.premultiplyAlpha = alpha;
-    map.needsUpdate = true;
-    return map;
-}
 
 export async function createCity(scene, renderer, camera, signal, redraw) {
     if (signal.aborted) return;
@@ -38,31 +29,33 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         throw new Error(gl.getShaderInfoLog(fragment) || gl.getShaderInfoLog(vertex) || gl.getProgramInfoLog(program));
     };
     const images = {
-        leaves: photograph(import(/* webpackChunkName: "forest-plants" */ "../forest/maps/plants.webp"), true),
-        walls: photograph(import(/* webpackChunkName: "city-cladding" */ "./maps/cladding.webp")),
-        retail: photograph(import(/* webpackChunkName: "city-shops" */ "./maps/shops.webp")),
-        panels: photograph(import(/* webpackChunkName: "city-works" */ "./maps/works.webp")),
-        daySky: photograph(import(/* webpackChunkName: "city-meridian" */ "./maps/meridian.webp")),
-        nightSky: photograph(import(/* webpackChunkName: "city-afterglow" */ "./maps/afterglow.webp")),
-        posters: photograph(import(/* webpackChunkName: "city-posters" */ "./maps/posters.webp")),
-        crops: photograph(import(/* webpackChunkName: "city-planting" */ "./maps/plants.webp"), true),
-        dayAds: photograph(import(/* webpackChunkName: "city-day-screens" */ "./maps/dayAds.webp")),
-        nightAds: photograph(import(/* webpackChunkName: "city-night-screens" */ "./maps/nightAds.webp")),
-        wood: photograph(import(/* webpackChunkName: "forest-wood" */ "../forest/maps/wood.webp")),
-        branches: photograph(import(/* webpackChunkName: "city-canopies" */ "./maps/branches.webp"), true),
+        leaves: import(/* webpackChunkName: "forest-plants", webpackPreload: true */ "../forest/maps/plants.webp"),
+        walls: import(/* webpackChunkName: "city-cladding", webpackPreload: true */ "./maps/cladding.webp"),
+        retail: import(/* webpackChunkName: "city-shops", webpackPreload: true */ "./maps/shops.webp"),
+        panels: import(/* webpackChunkName: "city-works", webpackPreload: true */ "./maps/works.webp"),
+        daySky: import(/* webpackChunkName: "city-meridian", webpackPreload: true */ "./maps/meridian.webp"),
+        nightSky: import(/* webpackChunkName: "city-afterglow", webpackPreload: true */ "./maps/afterglow.webp"),
+        posters: import(/* webpackChunkName: "city-posters", webpackPreload: true */ "./maps/posters.webp"),
+        crops: import(/* webpackChunkName: "city-planting", webpackPreload: true */ "./maps/plants.webp"),
+        dayAds: import(/* webpackChunkName: "city-day-screens", webpackPreload: true */ "./maps/dayAds.webp"),
+        nightAds: import(/* webpackChunkName: "city-night-screens", webpackPreload: true */ "./maps/nightAds.webp"),
+        wood: import(/* webpackChunkName: "forest-wood", webpackPreload: true */ "../forest/maps/wood.webp"),
+        branches: import(/* webpackChunkName: "city-canopies", webpackPreload: true */ "./maps/branches.webp"),
     };
-    const {place, placeFixed, bake, uniforms, silhouettes, reflections, updateBoard} = lighting(
+    const skyline = prepareSkyline(signal);
+    const {place, placeFixed, bake, depth, uniforms, silhouettes, reflections, updateBoard} = lighting(
         scene,
         renderer,
         Object.keys(images)
     );
-    const loading = Object.entries(images).map(async ([name, request]) => {
-        const map = await request;
-        map.anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy() || 1);
-        uniforms[name].value = map;
-    });
+    const lens = optics(renderer, camera, uniforms, depth);
+    const anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy() || 1);
+    const loading = Object.entries(images).map(([name, source]) => uploadTexture(renderer, signal, uniforms[name], source, {
+        anisotropy, alpha: name === "leaves" || name === "crops" || name === "branches",
+    }));
     // 站台和种植舱长度远大于宽度。用包围盒分别检查视锥和镜像视锥，避免背后整段重绘。
     const plantings = [],
+        trees = [],
         blocks = [],
         nearby = [],
         wetBounds = new Box3(),
@@ -80,7 +73,6 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         if (args[0].plantings) plantings.push(...args[0].plantings);
         if (args[0].groves) {
             for (const part of args[0].groves.values()) fixed(part, args[1], false, args[3]);
-            args[0].groves.clear();
         }
         const mesh = placeFixed(...args);
         // 幕墙在站台与护栏玻璃之前合成，不写入室内的深度、日照和接触阴影。
@@ -96,7 +88,7 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
             object.geometry.computeBoundingBox();
             nearby.push({object, range, bounds: object.geometry.boundingBox.clone().expandByScalar(0.08)});
         }
-        mesh.geometry.computeBoundingBox();
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
         const bounds = mesh.geometry.boundingBox.clone().expandByScalar(0.12);
         const mirror = bounds.clone();
         mirror.min.y = -bounds.max.y;
@@ -107,22 +99,21 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
     }
     // 模型生成、贴图解码与着色器编译可以并行，第一次烘焙才需要所有贴图。
     async function buildDistrict() {
-        for (const build of [station, avenue, storefronts, market, roastery, crossing, farm, terrace, skyline, vertiport]) {
+        for (const build of [station, avenue, storefronts, market, roastery, crossing, farm, terrace, vertiport]) {
             await yieldToPage();
             if (signal.aborted) return;
             await build(fixed, signal);
+            if (signal.aborted) return;
+            if (build === station || build === market) renderer.compile(scene, camera);
             // 树冠按株建立紧致网格，便于独立裁剪；分帧生成以便切换主题时立即中止。
             for (const args of plantings.splice(0)) {
                 await yieldToPage();
                 if (signal.aborted) return;
-                const tree = new Block();
-                avenueTree(tree, ...args);
+                const tree = avenueTree(...args);
                 fixed(tree);
+                trees.push({tree, full: tree.drawRange.count});
             }
-            // 先把共用材质交给显卡编译，其余楼体和车辆继续在主线程分批构建。
-            if (build === station) renderer.compile(scene, camera);
         }
-        if (!signal.aborted) uniforms.irradiance.value = await ambientVolume(blocks, renderer, signal);
     }
     await Promise.all([buildDistrict(), ...loading]);
     if (signal.aborted) return;
@@ -135,11 +126,13 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
     const trains = await transit(place, updateBoard, signal);
     if (signal.aborted) return;
     const robots = streetRobots(place, camera.position);
-    await yieldToPage();
+    await skyline(fixed);
     if (signal.aborted) return;
-    const depth = bake();
-    const lens = optics(renderer, camera, uniforms, depth);
+    // 日照深度只依赖几何和叶片贴图。显卡烘焙时，CPU 同步生成局部光照体积。
     renderer.compile(scene, camera);
+    bake();
+    uniforms.irradiance.value = await ambientVolume(blocks, renderer, signal);
+    if (signal.aborted) return;
 
     const gaze = observer(camera, signal, redraw);
     let phase, lastClock;
@@ -200,6 +193,14 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         assemble(clock);
         robots(clock, s, uniforms.night.value, schedule);
         silhouettes(x, s);
+        // 叶片约小于 7 像素时只保留外轮廓和主枝。放大镜改变投影，暂停时始终使用完整网格。
+        const reach = 0.009 * uniforms.viewport.value.y * camera.projectionMatrix.elements[5];
+        for (const {tree, full} of trees) {
+            const distance = tree.boundingBox.distanceToPoint(camera.position);
+            if (active && distance > reach + (tree.drawRange.start ? 0 : 1)) {
+                tree.setDrawRange(full, tree.index.count - full);
+            } else tree.setDrawRange(0, full);
+        }
         reflections(blocks, s);
         for (const {mesh, bounds, mirror, shop, reflective} of blocks) {
             const direct = frustum.intersectsBox(bounds) && !behindWall(shop, bounds, camera.position, frustum);
@@ -207,6 +208,10 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
             mesh.visible = direct || reflected;
             if (direct) mesh.layers.enable(0);
             else mesh.layers.disable(0);
+            // 烘焙全城阴影后，第 4 层只用于深度预绘制。远景和细叶在着色时直接写深度。
+            if (direct && !mesh.material.transparent && bounds.distanceToPoint(camera.position) < 27 &&
+                mesh.geometry.drawRange.start === 0) mesh.layers.enable(4);
+            else mesh.layers.disable(4);
             if (reflected) mesh.layers.enable(3);
             else mesh.layers.disable(3);
         }

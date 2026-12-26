@@ -31,7 +31,9 @@ export function raster(geometry, volume, width, length, height, scale, origin = 
     };
     const span = (a, b) =>
         Math.max(Math.abs(p[a] - p[b]), Math.abs(p[a + 1] - p[b + 1]), Math.abs(p[a + 2] - p[b + 2]));
-    for (let j = 0; j < index.length; j += 3) {
+    const {start: first, count: size} = geometry.drawRange;
+    const end = Math.min(index.length, first + size);
+    for (let j = first; j < end; j += 3) {
         let a = index[j] * 3,
             b = index[j + 1] * 3,
             c = index[j + 2] * 3;

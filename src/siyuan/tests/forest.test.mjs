@@ -21,7 +21,7 @@ const hooks = registerHooks({
     },
 });
 const {Surface} = await import("../src/forest/geometry.js");
-const {frameBudget} = await import("../src/forest/performance.js");
+const {cityDensity, frameBudget} = await import("../src/forest/performance.js");
 const {compileForest} = await import("../src/forest/precompile.js");
 const {materials} = await import("../src/forest/materials.js");
 const {lakeBirds} = await import("../src/forest/gulls.js");
@@ -100,11 +100,26 @@ test("precompilation covers tinted trees, shadows and depth without adding meshe
     };
     compileForest(renderer, scene, null, {...mat, depth}, shadow);
     assert.equal(scene.children.length, 0);
-    for (const material of [mat.solid, mat.foliage, shadow]) assert.ok(passes.get(material).has("tinted"));
-    for (const material of [depth, shadow]) {
-        assert.ok(passes.get(material).has("plain"));
-        assert.ok(passes.get(material).has("instanced"));
+    for (const material of [mat.solid, mat.foliage, shadow]) {
+        assert.deepEqual(passes.get(material), new Set(["plain", "tinted"]));
     }
+    assert.deepEqual(passes.get(depth), new Set(["plain", "instanced"]));
+});
+
+test("a slow city view sheds extra samples and restores full detail on pause or recovery", () => {
+    const budget = frameBudget();
+    const density = (ratio, active = true) => cityDensity(ratio, budget.scale, active);
+    assert.equal(density(1.35), 1.35);
+    for (let i = 0; i < 30; i++) budget.sample(25);
+    const intermediate = density(1.35);
+    assert.ok(intermediate > 1 && intermediate < 1.35);
+    for (let i = 0; i < 25; i++) budget.sample(50);
+    assert.ok(density(1.35) >= 1 && density(1.35) < intermediate);
+    assert.equal(density(1.1), 1);
+    assert.equal(density(0.8), 0.8);
+    assert.equal(density(2, false), 2);
+    for (let i = 0; i < 330; i++) budget.sample(1000 / 60);
+    assert.equal(density(1.35), 1.35);
 });
 
 test("intentional frame caps preserve full resolution on smooth displays", () => {

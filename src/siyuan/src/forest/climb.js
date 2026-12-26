@@ -26,9 +26,9 @@ function climbingSurface(site) {
     }
     const faces = [];
     for (let i = 0; i < bark.indices.length; i += 3) {
-        const a = vertices[bark.indices[i]],
-            b = vertices[bark.indices[i + 1]],
-            c = vertices[bark.indices[i + 2]];
+        const a = vertices[bark.indices.array[i]],
+            b = vertices[bark.indices.array[i + 1]],
+            c = vertices[bark.indices.array[i + 2]];
         const lo = Math.min(a.y, b.y, c.y),
             hi = Math.max(a.y, b.y, c.y);
         if (lo <= 3.6 && hi >= 0.28) faces.push({a, b, c, lo, hi});

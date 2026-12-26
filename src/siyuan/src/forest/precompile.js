@@ -1,6 +1,6 @@
 import {BufferGeometry, Color, Group, InstancedMesh, Mesh} from "three";
 
-// 地形尚未生成，带独立颜色的林木实例和只在绘制时替换的材质还不在场景里。
+// 地形尚未生成，林木实例、普通地块和只在绘制时替换的材质还不在场景里。
 // 用空几何体声明这些着色器组合，只参与编译，不进入渲染队列。
 export function compileForest(renderer, scene, camera, mat, silhouette) {
     const variants = new Group();
@@ -8,11 +8,10 @@ export function compileForest(renderer, scene, camera, mat, silhouette) {
     for (const material of [mat.solid, mat.foliage, silhouette]) {
         const mesh = new InstancedMesh(geometry, material, 1);
         mesh.setColorAt(0, new Color());
-        variants.add(mesh);
+        variants.add(mesh, new Mesh(geometry, material));
     }
-    for (const material of [mat.depth, silhouette]) {
-        variants.add(new Mesh(geometry, material), new InstancedMesh(geometry, material, 1));
-    }
+    // 鸥群的实例只参与深度预绘制，无需投影。
+    variants.add(new Mesh(geometry, mat.depth), new InstancedMesh(geometry, mat.depth, 1));
     renderer.compile(scene, camera);
     renderer.compile(variants, camera, scene);
 }

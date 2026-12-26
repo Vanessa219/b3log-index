@@ -1,3 +1,4 @@
+import {grow, Indices, Vertices} from "../vertices.js";
 import {BufferGeometry, Float32BufferAttribute, Int16BufferAttribute, Uint8BufferAttribute, Vector3} from "three";
 import {tau} from "../forest/math.js";
 
@@ -104,27 +105,29 @@ export const ivory = 0xf5f5eb,
     ice = 0x86fff0;
 
 // 同一街区的构件共用一份顶点缓冲区。材质编号跟随顶点，不为每扇窗单独提交绘制。
-export class Block {
-    xyz = [];
-    normals = [];
-    colors = [];
-    uv = [];
-    faces = [];
+export class Block extends Vertices {
+    colors = new Uint8Array();
+    faces = new Indices();
     lights = [];
 
     light(point, color, reach, power, aim = v(0, -1, 0)) {
         this.lights.push({point, color, reach, power, aim: aim.normalize()});
     }
 
+    reserve(size) {
+        super.reserve(size);
+        this.colors = grow(this.colors, size * 4);
+    }
     point(p, n, color, type, u, w) {
-        this.xyz.push(p.x, p.y, p.z);
-        this.normals.push(n.x, n.y, n.z);
-        this.colors.push(color >> 16, (color >> 8) & 255, color & 255, type);
-        this.uv.push(u, w);
+        const k = 4 * this.append(p, n, u, w);
+        this.colors[k] = color >> 16;
+        this.colors[k + 1] = color >> 8;
+        this.colors[k + 2] = color;
+        this.colors[k + 3] = type;
     }
     quad(a, b, c, d, color, type = 0, u = 0, w = 0, endU = 1, endW = 1) {
         const n = b.clone().sub(a).cross(c.clone().sub(a));
-        const i = this.xyz.length / 3;
+        const i = this.count;
         // 车头和车尾在中轴线上收为一个点。首个三角形退化时，从另一半取法线和对应的 UV。
         if (n.lengthSq() === 0) {
             n.subVectors(c, a).cross(d.clone().sub(a));
@@ -189,7 +192,7 @@ export class Block {
                         p[u] = center[u] + (i < 2 ? -1 : 1) * (half[u] - r);
                         p[w] = center[w] + (j < 2 ? -1 : 1) * (half[w] - r);
                         const vertex = v(...p).addScaledVector(normal, r);
-                        const a = this.xyz.length / 3;
+                        const a = this.count;
                         this.point(
                             vertex,
                             normal,
@@ -252,7 +255,7 @@ export class Block {
         const w = dir.clone().cross(u);
         // 细叶柄和裸金属不读取环向 UV，合并圆周首尾两点，保留实际截面与光滑法线。
         const wrap = type === finish.stem || type === finish.metal;
-        const first = this.xyz.length / 3;
+        const first = this.count;
         for (let h = 0, i = first; h <= steps - Number(wrap); h++, i += 2) {
             const t = (tau * h) / steps;
             const n = u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w, Math.sin(t));
@@ -266,7 +269,7 @@ export class Block {
     }
     ball(x, y, z, rx, ry, rz, color, type = 0, steps = 8) {
         const rows = Math.ceil(steps * 0.55);
-        let i = this.xyz.length / 3;
+        let i = this.count;
         for (let row = 0; row <= rows; row++) {
             const t = Math.PI * (row / rows - 0.5);
             for (let j = 0; j <= steps; j++, i++) {
@@ -330,7 +333,7 @@ export class Block {
             const key = (type << 24) | color;
             if (cache[slot] >= 0 && finishes[slot] === key) return cache[slot];
             finishes[slot] = key;
-            cache[slot] = this.xyz.length / 3;
+            cache[slot] = this.count;
             this.point(rows[i][j % sides], normal[i][j % sides], color, type, j / sides, length(i));
             return cache[slot];
         };
@@ -350,13 +353,13 @@ export class Block {
         const g = new BufferGeometry();
         g.setAttribute("position", new Float32BufferAttribute(this.xyz, 3));
         // 位置和展开坐标保留浮点精度。单位法线压成有符号定点，读取时由显卡归一化。
-        const normal = new Int16BufferAttribute(this.normals.length, 3, true);
-        for (let i = 0; i < this.normals.length; i++) normal.array[i] = Math.round(this.normals[i] * 32767);
+        const normal = new Int16BufferAttribute(this.count * 3, 3, true);
+        for (let i = 0; i < normal.array.length; i++) normal.array[i] = Math.round(this.normals[i] * 32767);
         g.setAttribute("normal", normal);
         // 三通道原色和材质编号均为字节。保留编号的整数值，只在顶点着色器里换算颜色。
-        g.setAttribute("tint", new Uint8BufferAttribute(this.colors, 4));
+        g.setAttribute("tint", new Uint8BufferAttribute(this.colors.subarray(0, this.count * 4), 4));
         g.setAttribute("uv", new Float32BufferAttribute(this.uv, 2));
-        g.setIndex(this.faces);
+        g.setIndex(this.faces.attribute(this.count));
         return g;
     }
 }

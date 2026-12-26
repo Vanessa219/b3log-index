@@ -2,7 +2,7 @@ import {Texture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrap
 import {random, yieldToPage} from "./math.js";
 
 // 在本地生成可平铺的多尺度噪声。四个通道分别用于斑驳的阴影、细纹、波纹和颗粒。
-export function grainTexture() {
+function grainTexture() {
     const n = 256,
         rand = random(811);
     const texels = new Uint8Array(n * n * 4);
@@ -46,14 +46,22 @@ export function grainTexture() {
 // 每个材质包在取得 WebGL 上下文后才加载。内嵌在独立分包中，本地文件预览也能安全地上传纹理。
 export const Sprig = {leaf: 0, needles: 3, grass: 5, fern: 6, flowers: 7};
 
-async function scan(source) {
+// 贴图解码后逐张上传。场景切换时不再向已释放的上下文提交命令。
+export async function uploadTexture(renderer, signal, slot, source, {anisotropy, alpha, flipY = true}) {
+    const url = (await source).default;
+    if (signal.aborted) return;
     const image = new Image();
-    image.src = (await source).default;
+    image.src = url;
     await image.decode();
+    await yieldToPage();
+    if (signal.aborted) return;
     const map = new Texture(image);
-    map.anisotropy = 2;
+    map.anisotropy = anisotropy;
+    map.premultiplyAlpha = alpha;
+    map.flipY = flipY;
     map.needsUpdate = true;
-    return map;
+    slot.value = map;
+    renderer.initTexture(map);
 }
 
 export async function textures(uniforms, renderer, signal) {
@@ -70,27 +78,15 @@ export async function textures(uniforms, renderer, signal) {
         woodland: import(/* webpackChunkName: "forest-woodland", webpackFetchPriority: "low" */ "./maps/woodland.webp"),
     };
     uniforms.grain = {value: grainTexture()};
-    await Promise.all(
-        Object.entries(maps).map(async ([id, source]) => {
-            // 阴影材质会在图片解码前引用这些槽位，保持引用稳定。
-            uniforms[id] = {value: null};
-            uniforms[id].value = await scan(source);
-        })
-    );
-    uniforms.coat.value.flipY = false;
-    uniforms.hare.value.flipY = false;
-    uniforms.fungi.value.flipY = false;
-    uniforms.flora.value.flipY = false;
-    uniforms.soil.value.anisotropy = uniforms.soilRelief.value.anisotropy = 4;
-    uniforms.flora.value.anisotropy = 1;
-    uniforms.flora.value.premultiplyAlpha = true;
-    uniforms.leaves.value.anisotropy = 1;
-    uniforms.leaves.value.premultiplyAlpha = true;
-
-    // 在地形生成期间逐张上传，避免首次绘制一次性上传全部纹理。
-    for (const id of ["grain", ...Object.keys(maps)]) {
-        await yieldToPage();
-        if (signal.aborted) return;
-        renderer.initTexture(uniforms[id].value);
-    }
+    renderer.initTexture(uniforms.grain.value);
+    await Promise.all(Object.entries(maps).map(([id, source]) => {
+        // 阴影材质会在图片解码前引用这些槽位，保持引用稳定。
+        uniforms[id] = {value: null};
+        const alpha = id === "flora" || id === "leaves";
+        return uploadTexture(renderer, signal, uniforms[id], source, {
+            alpha,
+            anisotropy: alpha ? 1 : id === "soil" || id === "soilRelief" ? 4 : 2,
+            flipY: !["coat", "hare", "fungi", "flora"].includes(id),
+        });
+    }));
 }

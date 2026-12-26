@@ -1,3 +1,4 @@
+import {decodeBytes} from "./bytes.js";
 import {BufferAttribute, BufferGeometry, Mesh, MathUtils} from "three";
 import sikaData from "./maps/sika.bin";
 import hareData from "./maps/hare.bin";
@@ -30,8 +31,7 @@ function deerNormals(geometry, rest) {
 
 // 梅花鹿和白兔共用骨骼动画采样器，格式见 maps/SOURCES.md。
 function rig(mat, data, kind, fps) {
-    const raw = atob(data.split(",")[1]);
-    const buffer = Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer;
+    const buffer = decodeBytes(data).buffer;
     const [count, indices, bones, frames] = new Uint32Array(buffer, 0, 4);
     let offset = 16;
     function read(Type, size) {

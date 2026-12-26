@@ -1,3 +1,10 @@
+// 都市有多帧抗锯齿。慢帧时优先收回超采样，保留至少一个像素对应一个 CSS 像素，
+// 超大窗口仍服从原画布上限。暂停后用完整分辨率累积所有子像素。
+export function cityDensity(ratio, scale, active) {
+    if (!active || scale === 1 || ratio <= 1) return ratio;
+    return Math.max(1, ratio * (scale < 0.8 ? 0.75 : 0.9));
+}
+
 // ms 始终从上一帧实际绘制开始计算。跳过的刷新不单独计帧。
 export function frameBudget() {
     let suggested = false;
