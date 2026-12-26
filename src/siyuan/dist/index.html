@@ -214,7 +214,7 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
             };
         }
         if (window.SiYuanForest && !reloadScripts) return start();
-        const src = new URL("forest.js?v=50", style.href);
+        const src = new URL("forest.js?v=51", style.href);
         if (reloadScripts) {
             // 仅在用户重试加载失败的场景时清空旧分包，避免新入口再次执行旧模块。
             window.SiYuanForest = undefined;

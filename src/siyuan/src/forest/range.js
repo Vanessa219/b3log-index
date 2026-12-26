@@ -3,6 +3,7 @@ import {BufferAttribute, BufferGeometry, Float32BufferAttribute, Mesh, ShaderMat
 import relief from "./maps/range.bin";
 import {Patch, v} from "./geometry.js";
 import {fir} from "./wood.js";
+import {shoreZ} from "./route.js";
 import {skyGLSL} from "./lake.js";
 
 const vertexShader = `
@@ -218,7 +219,7 @@ export function mountains(scene, uniforms, trees) {
             const k = i * width + j;
             const a = ((j / (width - 1) - 0.5) * angle * Math.PI) / 90;
             const x = Math.sin(a) * radius,
-                z = -64.66 - Math.cos(a) * radius;
+                z = shoreZ - Math.cos(a) * radius;
             const base = (heights[k] / 25 - 2) * 0.039;
             const y =
                 base < 0

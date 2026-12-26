@@ -26,12 +26,20 @@ const common = `
     uniform highp sampler2D depths;
     uniform vec2 pixels,clipRange,extent,shift;
     uniform float night;
-    float depthAt(vec2 q){
-        return clipRange.x*clipRange.y/mix(clipRange.y,clipRange.x,textureLod(depths,q,0.).r);
-    }
+    float linearDepth(float z){return clipRange.x*clipRange.y/mix(clipRange.y,clipRange.x,z);}
+    float depthAt(vec2 q){return linearDepth(textureLod(depths,q,0.).r);}
     float luma(vec3 c){return dot(c,vec3(.26,.63,.11));}
     float dither(vec2 p){
         return fract(52.9821*fract(dot(p,vec2(.06711056,.00583715))));
+    }
+`;
+
+// 从归一化设备坐标重投影得到的 w 只有前后两帧的深度比。
+// 乘回本帧的观察深度，才能与历史帧及移动物体记录的米制深度比较。
+const reprojection = `
+    uniform mat4 toPrevious;
+    vec4 previousClip(float z,float depth){
+        return (toPrevious*vec4(st*2.-1.,z*2.-1.,1.))*depth;
     }
 `;
 
@@ -84,7 +92,8 @@ const scattering =
     common +
     `
     ${intervals}
-    uniform mat4 cameraWorld, toPrevious;
+    ${reprojection}
+    uniform mat4 cameraWorld;
     uniform sampler2D previousField, beams;
     uniform float keep, phase;
     uniform vec3 sun;
@@ -127,7 +136,8 @@ const scattering =
         return min(.622,.236*sum)*(1.-smoothstep(13.,38.,depth));
     }
     void main(){
-        float dist=depthAt(st);
+        float z=textureLod(depths,st,0.).r;
+        float dist=linearDepth(z);
         // 相邻四个像素使用互补的地平线方向，双边重建时合并。
         vec2 cell=floor(gl_FragCoord.xy);
         float tier=.25*mod(cell.x,2.)+.5*mod(cell.x+cell.y,2.);
@@ -144,8 +154,7 @@ const scattering =
         vec3 field=vec3(1.-ao,scatter,toward);
         // 重投影只在深度连续处补足上一个分层样本，遮挡变化和快速转身采用当前光照。
         if(keep>0.){
-            float z=textureLod(depths,st,0.).r;
-            vec4 prev=toPrevious*vec4(st*2.-1.,z*2.-1.,1.);
+            vec4 prev=previousClip(z,dist);
             vec2 uv=prev.xy/max(prev.w,.01)*.5+.5;
             vec4 old=textureLod(previousField,uv,0.);
             float delta=abs(old.a-prev.w/(max(prev.w,.01)+5.));
@@ -195,12 +204,12 @@ const accumulate =
     `
     uniform sampler2D history, vectors;
     uniform float shutter;
-    uniform mat4 toPrevious;
+    ${reprojection}
     uniform float retention;
     uniform bool still;
     void main() {
         float z=texture2D(depths,st).r;
-        float d=clipRange.x*clipRange.y/mix(clipRange.y,clipRange.x,z);
+        float d=linearDepth(z);
         vec4 present=texture2D(film,st);
         vec3 c=present.rgb;
         if(still || retention==0.){
@@ -209,7 +218,7 @@ const accumulate =
             gl_FragColor=vec4(c,d/(d+5.));
             return;
         }
-        vec4 prev=toPrevious*vec4(st*2.-1.,z*2.-1.,1.);
+        vec4 prev=previousClip(z,d);
         vec2 uv=prev.xy/max(prev.w,.01)*.5+.5;
         vec4 flow=texture2D(vectors,st);
         // 相机滚动和物体本身的位移分开计算。只在移动部件之内沿行驶方向做短曝光，
@@ -260,7 +269,8 @@ const accumulate =
         float mismatch=(.11+.89*motion)*smoothstep(.006,.064,delta);
         float stability=flow.z>0.?.951:present.a;
         float trust=retention*stability*(1.-smoothstep(.04,.25,moved))*(1.-mismatch);
-        trust*=1.-.16*smoothstep(2.,24.,speed);
+        // 运动中反复做双线性重采样会抹掉店招和栏杆。跨过一个像素后以本帧细节为主。
+        trust*=1.-.46*smoothstep(.05,1.6,speed)-.12*smoothstep(3.,18.,speed);
         if(prev.w<=0. || any(greaterThan(abs(uv-.5),vec2(.5))))trust=0.;
         // 浮点缓冲区里的异常值即使乘以零也不会消失，禁止它们随重投影继续扩散。
         vec3 resolved=mix(c,bounded,trust);
@@ -503,8 +513,16 @@ export function optics(renderer, camera, uniforms, depth) {
         reproject.copy(previous).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
         if (active ? ready : frozen) {
             const [x, y] = offsets[active ? sample++ % offsets.length : (stillSamples - 2) % offsets.length];
-            e[8] += x / (8 * size.x);
-            e[9] += y / (8 * size.y);
+            // 估算焦平面中心与两侧的像素位移。镜头平移、转向或变焦时，缩小额外的采样偏移。
+            const m = reproject.elements;
+            const z = e[14] / settings.focus.value - e[10];
+            const w = m[11] * z + m[15];
+            const dx = Math.abs(m[8] * z + m[12]) + Math.abs(m[0] - w);
+            const dy = Math.abs(m[9] * z + m[13]) + Math.abs(m[5] - w);
+            const motion = Math.max(dx * size.x, dy * size.y) / Math.max(0.02, 2 * w);
+            const spread = active ? 0.108 - 0.073 * MathUtils.smoothstep(motion, 0.1, 1.5) : 0.125;
+            e[8] += x * spread / size.x;
+            e[9] += y * spread / size.y;
         }
         renderer.setRenderTarget(frame);
         // 先写入不透明建筑和种植架的深度，跳过被它们遮住的光照和材质计算。

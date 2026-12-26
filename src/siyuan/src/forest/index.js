@@ -11,9 +11,9 @@ import {
     MathUtils,
 } from "three";
 import {textures} from "./textures.js";
-import {walk, stops, approachZ, boulder, bridge, clearing} from "./route.js";
+import {walk, stops, boulder, bridge, clearing} from "./route.js";
+import {cameraTrack, dolly, lookAlong} from "./travel.js";
 
-const approach = document.querySelector(".forest-approach");
 const chapters = [...document.querySelectorAll(".forest-chapter")];
 const motion = document.querySelector(".forest-motion");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -98,56 +98,32 @@ async function run(renderer, signal, stop, city, paused) {
     pending = 0;
     const budget = frameBudget();
     let probing = true, active = true;
-    let anchors = [],
-        entry = 0,
+    let pathAt,
         clock = city ? 1.35 : 0,
         lastTime = 0,
         pointerX = 0,
         pointerY = 0;
     let resolution = 1;
-    let velocity = 0;
+    const move = dolly(view.stops[0]);
     let px = 0,
         py = 0,
-        path = -1.12,
-        goal = -1.12;
+        goal = move.position;
     let width, height, ratio, density;
     function measure() {
         if (probing) return;
         const y = window.scrollY;
-        const frame = approach.getBoundingClientRect();
-        // 在演示窗口和标语仍可见时就推进镜头，缩短纯背景段落也能保持平缓。
-        entry = Math.max(1, y + frame.top - innerHeight * 0.92);
-        anchors = [
-            Math.max(entry + 1, y + frame.bottom - innerHeight * 0.26),
-            ...chapters.map((section) => {
-                const rect = section.getBoundingClientRect();
-                return Math.min(
-                    document.documentElement.scrollHeight - innerHeight,
-                    y + rect.top + (rect.height - innerHeight) / 2
-                );
-            }),
-        ];
+        const end = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        const anchors = [0, ...chapters.map((section) => {
+            const rect = section.getBoundingClientRect();
+            return clamp(y + rect.top + (rect.height - innerHeight) / 2, 0, end);
+        })];
+        pathAt = cameraTrack(anchors, view.stops);
         scroll();
-    }
-    function pathAt(y) {
-        const to = anchors.findIndex((n) => n > y);
-        if (to === 0) {
-            return y < entry ? -1 - 0.12 * (1 - y / entry) : (y - anchors[0]) / (anchors[0] - entry);
-        }
-        if (to === -1) return stops.length - 1;
-        // 只在过桥时提前移动镜头。最后一章按滚动距离匀速走向湖边。
-        const span = anchors[to] - anchors[to - 1];
-        const t = (y - anchors[to - 1]) / span;
-        const visible = Math.min(1, (0.89 * height) / span);
-        return to - 1 + (to === 3 ? lerp(t, smoothstep(t, 0, visible), 0.7) : t);
     }
     function scroll() {
         if (probing) return;
-        const y = Math.max(0, scrollY);
-        goal = pathAt(y);
-        // 系统要求减少动态效果时，每一章保留一个静止视角。用户仍可显式开启动画。
-        if (!active && reduced.matches) goal = goal < 0.5 ? (y < entry * 0.53 ? -1.12 : -0.64) : Math.round(goal);
-        if (!active) path = goal;
+        goal = pathAt(Math.max(0, scrollY), !active && reduced.matches);
+        if (!active) move.jump(goal);
         request();
     }
     function resizeBuffer(force) {
@@ -206,14 +182,13 @@ async function run(renderer, signal, stop, city, paused) {
         motion.title = active ? motion.dataset.pause : motion.dataset.play;
         motion.setAttribute("aria-label", motion.title);
         if (!active) {
-            if (!city) px = py = 0;
+            // 暂停保留眼前的构图。继续滚动仍能查看静止画面，恢复时再追上当前位置。
             pointerX = px;
             pointerY = py;
-            velocity = 0;
-            path = goal;
+            move.velocity = 0;
         }
         resetTiming();
-        if (anchors.length) scroll();
+        if (pathAt && (active || reduced.matches)) scroll();
     }
     function draw(now) {
         pending = 0;
@@ -236,7 +211,7 @@ async function run(renderer, signal, stop, city, paused) {
         probing = false;
         showScene(true);
         measure();
-        path = goal;
+        move.jump(goal);
         lastTime = 0;
     }
     function render(now) {
@@ -248,18 +223,16 @@ async function run(renderer, signal, stop, city, paused) {
         }
         if ((active || probing) && lastTime) {
             const turning = Math.abs(px - pointerX) + Math.abs(py - pointerY) > 0.001;
-            const moving = view.moving || turning || Math.abs(path - goal) > 0.00014;
-            // 试绘不限帧，移动时约 60 帧，停留时约 30 帧。
-            const result = budget.sample(now - lastTime, probing ? 0 : moving ? 14.5 : 29);
+            const moving = view.moving || turning || Math.abs(move.position - goal) > 0.002 ||
+                Math.abs(move.velocity) > 0.05;
+            // 为 75 Hz 的单次刷新和 144 Hz 的两次刷新留出取整余量。停留时仍降到约 30 帧。
+            const result = budget.sample(now - lastTime, probing ? 0 : moving ? 13 : 29);
             if (result === "skip") return request();
             if (result === "suggest") hint.hidden = false;
             if (probing && result) reveal();
         }
         const exploring = city && document.body.classList.contains("scenery-only");
-        if (city && view.directed) {
-            pointerX = pointerY = 0;
-            if (!active) px = py = 0;
-        }
+        if (city && view.directed) pointerX = pointerY = 0;
         const elapsed = lastTime ? (now - lastTime) / 1000 : 0;
         const dt = Math.min(0.12, elapsed);
         lastTime = now;
@@ -268,24 +241,14 @@ async function run(renderer, signal, stop, city, paused) {
             clock += city ? Math.min(0.25, elapsed) : dt;
             // 森林只平滑改变视口。都市的历史帧需要固定尺寸，只在档位变化时更新缓冲。
             if (!city) resolution = lerp(resolution, budget.scale, 1 - Math.exp(-dt * 6));
-            // 临界阻尼让连续滚轮事件共享速度，快速反向时也保留减速过程。
-            const frequency = exploring ? 8.6 : goal < 0 ? 17 : 23;
-            const offset = path - goal;
-            const speed = velocity + offset * frequency;
-            const decay = Math.exp(-frequency * dt);
-            path = goal + (offset + speed * dt) * decay;
-            velocity = (velocity - frequency * speed * dt) * decay;
-            if (Math.abs(path - goal) < 0.0001 && Math.abs(velocity) < 0.001) {
-                path = goal;
-                velocity = 0;
-            }
+            move.follow(goal, dt);
             const follow = 1 - Math.exp(-dt * 5.5);
             px = lerp(px, pointerX, follow);
             py = lerp(py, pointerY, follow);
         }
         if (city) resizeBuffer(false);
         const sound = view.render({
-            path, clock, px, py, active, now, probing,
+            path: move.position, gait: move.gait, radius: move.radius, clock, px, py, active, now, probing,
             exploring,
             economical: budget.economical, resolution: active ? resolution : 1,
             night: dark.matches,
@@ -367,7 +330,7 @@ async function createForest(scene, renderer, camera, signal) {
     ]);
     if (signal.aborted) return;
     const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs, frameReflection} = world;
-    let shadowDirty = true, swinging = false, lastMirror = -1;
+    let shadowDirty = true, swinging = false, lastMirror = -1, dusk, lastClock;
     function resize() {
         // 给倒影留出波纹与转头时需要的边缘，采样使用上一次真正拍摄时的矩阵。
         reflected.copy(camera);
@@ -380,17 +343,20 @@ async function createForest(scene, renderer, camera, signal) {
         lastMirror = -1;
         shadowDirty = true;
     }
-    function render({path, clock, px, py, active, now, probing, economical, resolution, night}) {
-        const segment = clamp(Math.floor(path), 0, stops.length - 2);
-        const z = path < 0 ? approachZ(-path) : lerp(stops[segment], stops[segment + 1], path - segment);
-        const arrival = smoothstep(path, 5.2, 5.93);
+    function render({path, gait, radius, clock, px, py, active, now, probing, economical, resolution, night}) {
+        const z = -path;
+        const arrival = smoothstep(path, 55, 63.81);
         uniforms.clock.value = clock;
         uniforms.viewerZ.value = z;
         uniforms.night.value = night ? 1 : 0;
         stars.visible = night;
         if (night) uniforms.haze.value.set(0.127, 0.211, 0.31);
         else uniforms.haze.value.set(0.76, 0.825, 0.824);
-        const route = walk(z, camera.aspect, active, night);
+        // 昼夜切换时以原来的视线为起点，避免在两侧树枝之间跳转。
+        dusk = !active || lastClock === undefined || clock < lastClock ? Number(night) :
+            clamp(dusk + (night ? 1 : -1) * (clock - lastClock) / 0.86, 0, 1);
+        lastClock = clock;
+        const route = lookAlong(walk, z, radius, camera.aspect, gait, smoothstep(dusk, 0, 1));
         // 随视线轻微侧身，近处的树干和远处的山因距离不同产生视差。正文不随镜头移动。
         const x = route.x + 0.26 * px;
         const y = route.y + 0.023 * Math.sin(clock * 0.48) + py * 0.095;
@@ -407,20 +373,21 @@ async function createForest(scene, renderer, camera, signal) {
         shadowDirty = false;
         // 接近桥头前、走出桥尾后河岸遮住溪水。超宽视角能看到更远的两侧，多留转头余量。
         const wide = camera.aspect > 2.4;
-        water.visible = (z < bridge + (wide ? 19 : 17.6) && z > bridge - (wide ? 7 : 4.5)) || z < -36;
+        const lake = z < -36;
+        water.visible = lake || (z < bridge + (wide ? 19 : 17.6) && z > bridge - (wide ? 7 : 4.5));
         if (!water.visible) lastMirror = -1;
-        const distance = z < -36 ? Math.max(0, z + 65) : Math.max(0, z + 17);
-        // 低帧率滚动时，利用上一次倒影的投影矩阵重用相邻视点。停下或转头仍及时更新。
+        const distance = lake ? z + 65 : Math.max(0, z + 17);
+        // 水面一直按上次拍摄的矩阵投影。转头主要消耗镜像视野的边缘余量，前进才改变倒影的视差。
         const travel = Math.abs(z - reflected.position.z);
         const turn = Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x);
-        const shifted = travel > (economical ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
-            turn > 0.013 + 0.0018 * distance;
         const age = now - lastMirror;
-        // 在上一次倒影的边缘余量内，将树影与倒影错开一帧。大幅转头或跳转仍立即更新。
-        const defer = shadowUpdated && age < 98 && turn < 0.048 &&
-            travel < (economical ? 2.4 : 0.48 + 0.056 * distance);
-        const interval = (shadowUpdated ? 132 : 81) + (economical ? 40 : 0);
-        if (water.visible && (lastMirror < 0 || !active || (!defer && shifted) || age > interval)) {
+        const edge = 0.078 / Math.max(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]);
+        const stride = lake ? 0.1 + 0.052 * distance : 0.19 + 0.065 * distance;
+        const moved = travel > stride * (economical ? 1.55 : 1);
+        // 水纹每帧更新，水下机位尽量与树影错帧。转出留白、大幅跳转或暂停时立即补拍。
+        const urgent = turn > edge || travel > stride * 2.6;
+        const refresh = !shadowUpdated && (moved || age > (economical ? 125 : 86));
+        if (water.visible && (lastMirror < 0 || !active || urgent || refresh || age > (economical ? 184 : 141))) {
             water.visible = false;
             reflected.position.set(x, -y, z);
             reflected.rotation.set(-pitch, yaw, 0, "YXZ");
@@ -440,14 +407,14 @@ async function createForest(scene, renderer, camera, signal) {
         // 叶柄直径约一厘米，投影不足半像素时只保留叶片。暂停仍提交完整模型。
         const pixels = 0.5 * uniforms.frameSize.value.y * resolution * camera.projectionMatrix.elements[5];
         shrubs(z, camera, active ? Math.max(10, 0.028 * pixels) : Infinity);
-        photograph(scene, arrival, resolution);
+        photograph(scene, arrival, resolution, route.focus);
         if (!probing) {
             viewerZ = z;
             monkeySwinging = swinging;
             voices = life.voices;
         }
     }
-    return {render, resize, get moving() { return swinging || life.climbing; }};
+    return {stops, render, resize, get moving() { return swinging || life.climbing; }};
 }
 
 // 按资源包并行加载。山体和植被模型随场景请求，绘制代码共用一个入口。

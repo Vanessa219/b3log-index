@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {registerHooks} from "node:module";
 import {test} from "node:test";
 import {
-    Color, DoubleSide, DynamicDrawUsage, Group, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera,
+    Box3, Color, DoubleSide, DynamicDrawUsage, Group, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera,
     Quaternion, Raycaster, Vector2, Vector3, Vector4,
 } from "three";
 
@@ -40,7 +40,9 @@ const {lens} = await import("../src/forest/lens.js");
 const {school} = await import("../src/forest/koi.js");
 const {waterSurface} = await import("../src/forest/terrain.js");
 const {footbridge} = await import("../src/forest/footbridge.js");
-const {beach, bridge, streamWidth, streamZ} = await import("../src/forest/route.js");
+const {beach, bend, bridge, level, stops, streamWidth, streamZ, walk} = await import("../src/forest/route.js");
+const {cameraTrack, dolly, lookAlong} = await import("../src/forest/travel.js");
+const {nocturnal} = await import("../src/forest/nocturnal.js");
 const {monkeys} = await import("../src/forest/monkeys.js");
 const {visitors} = await import("../src/forest/visitors.js");
 const {botany} = await import("../src/forest/botany.js");
@@ -423,6 +425,104 @@ test("precompilation covers tinted trees, shadows and depth without adding meshe
     assert.deepEqual(passes.get(depth), new Set(["plain", "instanced"]));
 });
 
+test("uneven chapter heights share a continuous, forward-only camera track", () => {
+    for (const pixels of [
+        [0, 975, 3141, 4910, 6162, 8674, 11115],
+        [0, 794, 3869, 6760, 8018, 11443, 15060],
+    ]) {
+        const at = cameraTrack(pixels, stops);
+        assert.equal(at(-1), stops[0]);
+        assert.equal(at(pixels.at(-1) + 100), stops.at(-1));
+        for (const [i, y] of pixels.entries()) {
+            assert.equal(at(y), stops[i]);
+            if (!i) continue;
+            const mid = (y + pixels[i - 1]) / 2;
+            assert.equal(at(mid - 1, true), stops[i - 1]);
+            assert.equal(at(mid + 1, true), stops[i]);
+            const left = at(y) - at(y - 0.01), right = at(y + 0.01) - at(y);
+            assert.ok(Math.abs(left - right) < 1e-7);
+        }
+        for (let y = 1; y <= pixels.at(-1); y++) {
+            const step = at(y) - at(y - 1);
+            assert.ok(step >= 0 && step < 0.03);
+        }
+    }
+});
+
+test("a uniform scroll produces the same ride across uneven frames, then brakes before reversing", () => {
+    function run(rate, frames) {
+        const move = dolly(0);
+        let time = 0;
+        for (const dt of frames) {
+            time += dt;
+            move.follow(time * rate, dt);
+        }
+        return move;
+    }
+    const reference = run(1, Array(60).fill(1 / 60));
+    assert.ok(reference.gait > 0.9);
+    for (const frames of [Array(30).fill(1 / 30), Array(144).fill(1 / 144), Array(20).fill([0.01, 0.04]).flat()]) {
+        const move = run(1, frames);
+        assert.ok(Math.abs(move.position - reference.position) < 1e-9);
+        assert.ok(Math.abs(move.velocity - reference.velocity) < 1e-9);
+    }
+    const fast = run(10, Array(60).fill(1 / 60));
+    assert.ok(fast.gait < 0.02 && fast.radius > 2);
+    // 过桥后掉头最快的一段，平滑视线不应改变脚下位置。
+    const turn = (radius) => {
+        const a = lookAlong(walk, -31, radius, 0.46, 0);
+        const b = lookAlong(walk, -32, radius, 0.46, 0);
+        assert.equal(a.x, walk(-31, 0.46, 0).x);
+        return Math.abs(a.yaw - b.yaw);
+    };
+    assert.ok(turn(fast.radius) < turn(0));
+    fast.follow(9.9, 0.01);
+    assert.ok(fast.velocity > 0 && fast.velocity < 10);
+    for (let i = 0; i < 90; i++) {
+        fast.follow(2, 1 / 60);
+        assert.ok(fast.position >= 2 && fast.position < 10);
+    }
+    assert.equal(fast.position, 2);
+    assert.deepEqual(lookAlong(walk, -32, fast.radius, 0.46, 0), walk(-32, 0.46, 0));
+    fast.jump(11);
+    fast.follow(11, 0);
+    assert.deepEqual([fast.position, fast.velocity, fast.gait, fast.radius], [11, 0, 0, 0]);
+});
+
+test("the eye stays on the trail through the turns, bridge ramps and animal encounters", () => {
+    for (const aspect of [0.46, 16 / 9]) {
+        let prev = walk(33.86, aspect, 0);
+        for (let i = 3385; i >= -6466; i--) {
+            const z = i / 100, p = walk(z, aspect, 0);
+            assert.ok(Math.abs(p.x - bend(z)) < 0.21);
+            assert.ok(Math.abs(p.y - level(z) - 1.61) < 0.06);
+            assert.ok(Math.abs(p.yaw - prev.yaw) < 0.0025);
+            assert.ok(Math.abs(p.pitch - prev.pitch) < 0.0007);
+            prev = p;
+        }
+    }
+});
+
+test("night walks frame the owl and the hedgehog on either side of the trail", () => {
+    const night = new Group();
+    const show = nocturnal(new Group(), mat, night);
+    const [owl, hedgehog] = night.children;
+    for (const aspect of [0.46, 16 / 9, 2.66]) {
+        const fov = Math.max(40, Math.min(78, (360 / Math.PI) * Math.atan(0.9 / aspect)));
+        const camera = new PerspectiveCamera(fov, aspect, 0.07, 1100);
+        for (const [animal, z] of [[owl, 9], [hedgehog, -28.5]]) {
+            show(4, z);
+            assert.ok(animal.visible);
+            const pose = walk(z, aspect, 0, 1);
+            camera.position.set(pose.x, pose.y, z);
+            camera.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
+            camera.updateMatrixWorld();
+            const target = new Box3().setFromObject(animal).getCenter(new Vector3()).project(camera);
+            assert.ok(Math.abs(target.x) < 0.6 && Math.abs(target.y) < 0.6 && Math.abs(target.z) < 1);
+        }
+    }
+});
+
 test("a slow city view sheds extra samples and restores full detail on pause or recovery", () => {
     const budget = frameBudget();
     const density = (ratio, active = true) => cityDensity(ratio, budget.scale, active);
@@ -442,7 +542,7 @@ test("a slow city view sheds extra samples and restores full detail on pause or 
 test("intentional frame caps preserve full resolution on smooth displays", () => {
     for (const hz of [60, 75, 90, 120, 144]) {
         const budget = frameBudget();
-        for (const limit of [29, 14.5, 29]) {
+        for (const limit of [29, 13, 29]) {
             let ms = 0;
             for (let i = 0; i < 2 * hz; i++) {
                 ms += 1000 / hz;
@@ -456,7 +556,7 @@ test("intentional frame caps preserve full resolution on smooth displays", () =>
 });
 
 test("an early refresh cannot hide slow draws or promote a busy GPU", () => {
-    for (const limit of [14.5, 29]) {
+    for (const limit of [13, 29]) {
         const budget = frameBudget();
         let suggestions = 0;
         for (let i = 0; i < 48; i++) {

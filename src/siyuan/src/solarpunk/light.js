@@ -34,9 +34,9 @@ function sunlightMap(width, height) {
     return new WebGLRenderTarget(width, height, {format: RedFormat, depthTexture: depth});
 }
 
-// 将同一套实时广告渲染到小图集。缩小层级相当于对整片屏幕测光，避免按单个明亮像素闪烁。
+// 独立的小图集只用于测光。每块屏幕用 32×64 像素，在第 4 级缩小为 2×4 个发光区。
 function displayLighting(renderer, material, uniforms) {
-    const target = new WebGLRenderTarget(192, 384, {
+    const target = new WebGLRenderTarget(96, 192, {
         minFilter: LinearMipmapLinearFilter,
         generateMipmaps: true,
         depthBuffer: false,

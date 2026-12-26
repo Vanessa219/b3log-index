@@ -108,6 +108,28 @@ export const ivory = 0xf5f5eb,
     gold = 0xff9327,
     ice = 0x86fff0;
 
+// 沿步道将长排小构件的三角面按半米分段。只重排一次索引，不拆网格也不复制顶点。
+export function detailBands(geometry) {
+    const {min, max} = geometry.boundingBox;
+    const base = min.z;
+    const cuts = new Uint32Array(Math.floor(2 * (max.z - base)) + 2);
+    const p = geometry.attributes.position.array;
+    const indices = geometry.index.array;
+    const band = (i) => Math.floor(2 * ((p[indices[i] * 3 + 2] + p[indices[i + 1] * 3 + 2] +
+        p[indices[i + 2] * 3 + 2]) / 3 - base));
+    for (let i = 0; i < indices.length; i += 3) cuts[band(i)] += 3;
+    for (let i = 1; i < cuts.length; i++) cuts[i] += cuts[i - 1];
+    const sorted = new indices.constructor(indices.length);
+    for (let i = indices.length - 3; i >= 0; i -= 3) {
+        const j = cuts[band(i)] -= 3;
+        sorted[j] = indices[i];
+        sorted[j + 1] = indices[i + 1];
+        sorted[j + 2] = indices[i + 2];
+    }
+    indices.set(sorted);
+    return cuts;
+}
+
 // 同一街区的构件共用一份顶点缓冲区。材质编号跟随顶点，不为每扇窗单独提交绘制。
 export class Block extends Vertices {
     colors = new Uint8Array();

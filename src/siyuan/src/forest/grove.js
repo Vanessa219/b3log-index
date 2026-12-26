@@ -1,7 +1,7 @@
 import {Color, Matrix4} from "three";
 import {Patch, Surface, v} from "./geometry.js";
 import {blade, twig} from "./broadleaf.js";
-import {bend, boughClearance, boughs, level, stops} from "./route.js";
+import {bend, boughClearance, boughs, level, shoreZ} from "./route.js";
 import {Sprig} from "./textures.js";
 
 const {cos, sin} = Math;
@@ -157,7 +157,7 @@ export function grove() {
             const near = Math.abs(origin.x - bend(origin.z)) < 10.9;
             // 湖边的小松树近看也能分辨出针叶，只有从终点看仍很小的远树才用轮廓模型。
             const plant = distant
-                ? Math.hypot(origin.x, origin.z - stops.at(-1)) > height * 42
+                ? Math.hypot(origin.x, origin.z - shoreZ) > height * 42
                     ? ridge
                     : bank
                 : space < width * 0.72 + 0.68

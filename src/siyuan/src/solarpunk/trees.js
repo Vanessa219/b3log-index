@@ -1,4 +1,4 @@
-import {CatmullRomCurve3} from "three";
+import {CatmullRomCurve3, MathUtils} from "three";
 import {tau, random} from "../forest/math.js";
 import {railX} from "./route.js";
 import {Block, finish, v} from "./geometry.js";
@@ -425,11 +425,13 @@ function sprayOfLeaves(b, origin, direction, length, kind, vigor, rand) {
         shoot(b, p, theta, size, climb, kind, vigor, rand);
         prev = p;
     }
+    b.cuts.push(b.faces.length, b.crown.length);
 }
 
 export function avenueTree(x, y, z, height, kind, seed) {
     const b = new Block();
     b.crown = new Indices();
+    b.cuts = [0, 0];
     const tips = random(seed + 571), buds = random(seed + 912);
     const rand = random(seed),
         around = rand() * tau,
@@ -535,10 +537,20 @@ export function avenueTree(x, y, z, height, kind, seed) {
             xyz[i] = -limit(-xyz[i], -boundary, 0.411);
         }
     }
-    // 两档共用顶点与材质。整棵树只上传一次，切换时只选取不同的索引范围。
+    // 两套索引按相同的枝簇顺序首尾相接，记录每簇在两边的结束位置。
     const full = b.faces.length;
     b.faces.append(b.crown);
     const geometry = b.geometry();
+    geometry.userData.cuts = new Uint32Array(b.cuts);
     geometry.setDrawRange(0, full);
     return geometry;
+}
+
+// 把近景索引的后半段与远景索引的前半段接起来。逐簇换细节，始终只画一次，每片叶子恰好出现一次。
+export function treeDetail(tree, distance, reach) {
+    const cuts = tree.userData.cuts;
+    const last = cuts.length - 2;
+    const progress = MathUtils.clamp((distance / reach - 0.8) * 2, 0, 1);
+    const i = 2 * Math.round(progress * last / 2);
+    tree.setDrawRange(cuts[i], cuts[last] - cuts[i] + cuts[i + 1]);
 }

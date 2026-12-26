@@ -176,7 +176,11 @@ const waterShader =
             }
         }
 
-        vec4 projected=mirrorSpace*vec4(point,1.);
+        // 重用倒影时，桥柱和溪岸离水面近，山与天则主要随观察方向变化。
+        // 在同一齐次坐标中插值，避免前进时山影黏住水面，补拍的一帧又突然挪动。
+        float distant=creek?.36:clamp(1.-distanceToEye/257.,.22,.98);
+        vec3 reflected=direction*vec3(1.,-1.,1.);
+        vec4 projected=mirrorSpace*vec4(mix(point,reflected,distant),1.-distant);
         vec2 p=projected.xy/projected.w*.5+.5;
         vec2 delta=slope*vec2(.083,.19)*clamp(8./distanceToEye,.235,1.);
         float farBank=smoothstep(23.,79.,distanceToEye);

@@ -7,7 +7,9 @@ const {sin, cos, abs} = Math;
 export const clearing = 31.15;
 export const bridge = -20.6;
 export const span = 4.5;
-export const stops = [8.6, -1, -13, -27.83, -40, -52.58, -64.66];
+export const shoreZ = -64.66;
+// 沿 -Z 的镜头位置，依次对应首页、五个标题和湖畔留白。
+export const stops = [-33.856, -19.12, 10.8, 27.83, 40, 52.58, -shoreZ];
 
 // 林道两侧的长枝，林间的其他树干和枝叶沿相同的路径留出空间。
 export const boughs = [
@@ -104,52 +106,60 @@ export function level(z) {
     );
 }
 
-export function approachZ(t) {
-    const q = Math.max(0, Math.min(1, t));
-    return lerp(stops[0], clearing, t - 0.58 * q * (1 - q) * (1.07 - 1.23 * q));
+// 横屏时路边景物在两侧，竖屏视野更窄，经过时多看向路肩，随即转回前方。
+function glance(z, center, width = 5.7) {
+    return 1 - smoothstep(Math.abs(z - center), 0, width);
 }
 
-// 横屏时路边景物在两侧，竖屏视野更窄，经过时多看向路肩，随即转回前方。
-function glance(z, center) {
-    return 1 - smoothstep(Math.abs(z - center), 0, 4.65);
-}
+// 视点走弯道内侧，前后取样平滑路面细碎的起伏，地形和动物的落脚点保持不变。
+const track = (z) => 0.5 * bend(z) + 0.25 * (bend(z - 1.37) + bend(z + 1.37));
+const elevation = (z) => 0.25 * (level(z - 0.99) + level(z - 0.33) + level(z + 0.33) + level(z + 0.99));
 
 // 视线稍微领先脚步，在拐角和上坡时自然转向。轻微的重心移动只由行进距离驱动。
-export function walk(z, aspect, animated, night = false) {
-    const axis = bend(z),
+export function walk(z, aspect, gait, night = 0) {
+    const axis = track(z),
         stride = (clearing - z) * 4.05;
-    const weight = animated ? smoothstep(z, -64.3, -60) * (1 - smoothstep(z, 29, 33)) : 0;
+    const weight = gait * smoothstep(z, -64.3, -60) * (1 - smoothstep(z, 29, 33));
     const tight = 1 - smoothstep(aspect, 0.5, 1.45);
     const shade = smoothstep(z, 8, 13) * (1 - smoothstep(z, 15.3, 20));
-    const x = axis + weight * 0.023 * sin(stride);
-    const y = level(z) + 1.61 + weight * 0.013 * sin(stride * 2);
-    const hare = glance(z, 19.12),
-        cat = glance(z, stops[3]),
-        log = glance(z, stops[4]),
-        squirrel = glance(z, stops[5]);
-    // 竖屏时视线稍晚于猴子起摆才转回小路，给第一次换手留出空间。夜间仍看向倒木。
-    const boughTurn =
-        night || aspect >= 1
-            ? 0
-            : (1 - smoothstep(aspect, 0.45, 1)) * (0.33 * glance(z, 11.1) + 0.5 * glance(z, -40.65));
+    const x = axis + weight * 0.014 * sin(stride);
+    // 眼睛随前后两步的平均高度起落，在桥头提前适应拱面的坡度。
+    const floor = elevation(z);
+    const y = floor + 1.61 + weight * 0.008 * sin(stride * 2);
+    const day = 1 - night;
+    const hare = day * glance(z, -stops[1]),
+        cat = day * glance(z, -stops[3], 7.2),
+        log = glance(z, -stops[4]),
+        squirrel = day * glance(z, -stops[5]);
+    // 夜间沿另一侧树枝寻找猫头鹰，过桥后看向路肩的刺猬。
+    const owl = night * glance(z, 8.7, 6.3);
+    const hedgehog = night * glance(z, -29.2);
+    const boughTurn = day * (1 - smoothstep(aspect, 0.45, 1)) *
+        (0.33 * glance(z, 11.1) + 0.5 * glance(z, -40.65));
+    // 转头时减轻下一个弯道对视线的牵引，避免两次转向叠加。
+    const ahead = Math.atan2(axis - track(z - 4.65), 4.65) * (0.77 + 0.17 * tight);
+    const direction = lerp(ahead, -0.72, cat * (0.27 + 0.61 * tight));
     const yaw =
-        Math.atan2(axis - bend(z - 4.65), 4.65) * (0.77 + 0.17 * tight) +
+        lerp(direction, -0.24, owl * (0.47 + 0.53 * tight)) +
         0.291 * tight * hare -
-        (0.148 + 0.299 * tight) * cat -
         (0.045 + 0.238 * tight) * log +
         (0.067 + 0.302 * tight) * squirrel +
-        boughTurn;
+        0.061 * hedgehog + boughTurn;
     const vista = smoothstep(z, 20, 27) * (1 - 0.51 * smoothstep(z, 29, 33.8));
-    const slope = Math.atan2(level(z - 4.1) - level(z), 4.1);
+    const slope = Math.atan2(elevation(z - 4.1) - floor, 4.1);
     const pitch =
         -0.093 -
         0.071 * hare -
         0.055 * cat -
-        0.061 * log +
+        0.061 * log -
+        0.205 * hedgehog +
+        0.218 * owl +
         0.113 * shade +
         0.234 * vista +
         0.58 * slope -
         0.085 * (1 - smoothstep(abs(z - bridge - 3), 0, 8)) +
         0.077 * (1 - smoothstep(z, -64, -59));
-    return {x, y, pitch, yaw};
+    // 抵近动物时略微收近焦平面，回头时仍经过相同的位置。
+    const close = Math.max(hare, cat, squirrel, hedgehog);
+    return {x, y, pitch, yaw, focus: 0.73 * close * close};
 }

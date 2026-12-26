@@ -1,9 +1,10 @@
 import {Box3, Frustum, MathUtils, Matrix4} from "three";
 import {releaseStaticBuffers} from "../vertices.js";
 import {uploadTexture} from "../forest/textures.js";
+import {lookAlong} from "../forest/travel.js";
 import {yieldToPage} from "../forest/math.js";
 import {ambientVolume} from "./ambient.js";
-import {railX, viewpoint} from "./route.js";
+import {railX, stops, viewpoint} from "./route.js";
 import {lighting} from "./light.js";
 import {observer} from "./observer.js";
 import {optics} from "./lens.js";
@@ -20,8 +21,8 @@ import {vertiport} from "./port.js";
 import {platformGate, timetable, transit} from "./transit.js";
 import {aviation} from "./aircraft.js";
 import {streetRobots} from "./service.js";
-import {v} from "./geometry.js";
-import {avenueTree} from "./trees.js";
+import {detailBands, v} from "./geometry.js";
+import {avenueTree, treeDetail} from "./trees.js";
 
 export async function createCity(scene, renderer, camera, signal, redraw) {
     if (signal.aborted) return;
@@ -82,13 +83,15 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         if (!mesh.material.transparent) mesh.layers.enable(4);
         // 一条街区很长，价签、果实和连接件按各自的位置裁剪，不随整个街区常驻。
         for (const [part, range] of [
-            [args[0].detail, 19],
+            [args[0].detail, 23],
             [args[0].close, 13],
         ]) {
             if (!part?.faces.length) continue;
             const object = placeFixed(part, false, false, false);
             object.geometry.computeBoundingBox();
-            nearby.push({object, range, bounds: object.geometry.boundingBox.clone().expandByScalar(0.08)});
+            const bounds = object.geometry.boundingBox.clone().expandByScalar(0.08);
+            const cuts = bounds.max.z - bounds.min.z > 5 ? detailBands(object.geometry) : null;
+            nearby.push({object, range, bounds, cuts});
         }
         if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
         const bounds = mesh.geometry.boundingBox.clone().expandByScalar(0.12);
@@ -130,7 +133,7 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
                 if (signal.aborted) return;
                 const tree = avenueTree(...args);
                 fixed(tree);
-                trees.push({tree, full: tree.drawRange.count});
+                trees.push(tree);
             }
         }
         const flights = aviation(place),
@@ -157,14 +160,14 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
 
     const gaze = observer(camera, signal, redraw);
     let phase, lastClock;
-    function render({path, clock, px, py, night, active, exploring}) {
-        const {x, s, yaw, pitch} = viewpoint(path, camera.aspect);
+    function render({path, gait, radius, clock, px, py, night, active, exploring}) {
+        const {x, s, yaw, pitch} = lookAlong(viewpoint, path, radius, camera.aspect);
         const dt = MathUtils.clamp(clock - (lastClock ?? clock), 0, 0.12);
         const freedom = gaze.update(exploring, active, dt);
         // 脚步只由沿路行程驱动。停下、暂停时不再摆动，视线也不自动巡游。
         const stride = s * 2.1;
-        const shift = Math.sin(stride) * 0.016 * freedom;
-        const step = Math.sin(stride * 2) * 0.011;
+        const shift = Math.sin(stride) * 0.013 * freedom * gait;
+        const step = Math.sin(stride * 2) * 0.007 * gait;
         // 阅读时保持小幅响应。靠近屏幕边缘可抬头看到高层花园，或俯瞰桥下街道。
         const glance = 0.548 + 0.647 * px * px * (1 - Math.abs(yaw) * 0.81);
         const tilt = py < 0 ? 0.464 + 0.461 * py * py : 0.319 + 0.357 * py * py;
@@ -195,8 +198,16 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
             wetBounds.union(projected);
         }
         const mirrorVisible = !wetBounds.isEmpty();
-        for (const {object, range, bounds} of nearby) {
-            object.visible = bounds.distanceToPoint(camera.position) < range && frustum.intersectsBox(bounds);
+        // 长按时放大镜的视距也随之延伸。沿步道逐段带入栏杆接头、花池和种植架细节。
+        const magnification = camera.view?.enabled ? camera.view.fullWidth / camera.view.width : 1;
+        for (const {object, range, bounds, cuts} of nearby) {
+            const limit = range * magnification;
+            object.visible = bounds.distanceToPoint(camera.position) < limit && frustum.intersectsBox(bounds);
+            if (!object.visible || !cuts) continue;
+            const z = camera.position.z - object.geometry.boundingBox.min.z;
+            const start = cuts[Math.max(0, Math.floor(2 * (z - limit)))];
+            const end = cuts[Math.min(cuts.length - 1, Math.floor(2 * (z + limit)) + 1)];
+            object.geometry.setDrawRange(start, end - start);
         }
         // 只随场景时钟推移。暂停、首次显示和静态预览直接采用所选光照，连续切换可中途反向。
         if (!active || lastClock === undefined || clock < lastClock) phase = Number(night);
@@ -214,14 +225,9 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         assemble(clock);
         robots(clock, s, uniforms.night.value, schedule);
         silhouettes(x, s);
-        // 叶片约小于 7 像素时只保留外轮廓和主枝。放大镜改变投影，暂停时始终使用完整网格。
-        const reach = 0.009 * uniforms.viewport.value.y * camera.projectionMatrix.elements[5];
-        for (const {tree, full} of trees) {
-            const distance = tree.boundingBox.distanceToPoint(camera.position);
-            if (active && distance > reach + (tree.drawRange.start ? 0 : 1)) {
-                tree.setDrawRange(full, tree.index.count - full);
-            } else tree.setDrawRange(0, full);
-        }
+        // 在叶片投影约 7 像素的前后逐步换网格。放大时按新视角计算，暂停始终保留全部细节。
+        const reach = active ? 0.009 * uniforms.viewport.value.y * camera.projectionMatrix.elements[5] : Infinity;
+        for (const tree of trees) treeDetail(tree, tree.boundingBox.distanceToPoint(camera.position), reach);
         reflections(blocks, s);
         for (const {mesh, bounds, mirror, shop, occluder, reflective} of blocks) {
             const direct = frustum.intersectsBox(bounds) && !hiddenByDeck(bounds, camera.position) &&
@@ -263,7 +269,7 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         };
     }
     return {
-        render, resize: lens.resize,
+        stops, render, resize: lens.resize,
         get directed() {
             return gaze.directed;
         },

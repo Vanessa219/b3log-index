@@ -208,7 +208,7 @@ export function lens(renderer, uniforms, camera, depth) {
     }
     const diffuse = pass(diffusion),
         finish = pass(develop);
-    return (scene, arrival, scale) => {
+    return (scene, arrival, scale, focus = 0) => {
         const size = settings.frameSize.value;
         if (film.width !== size.x || film.height !== size.y) {
             film.setSize(size.x, size.y);
@@ -224,7 +224,7 @@ export function lens(renderer, uniforms, camera, depth) {
         settings.scatterScale.value.set(sw / scatter.width, sh / scatter.height);
         // 俯身看路边时，焦平面随俯角靠近菌伞和小动物，平视湖面时重新落到远处。
         const lookDown = Math.min(1, Math.max(0, (-camera.rotation.x - 0.08) / 0.21));
-        const near = lookDown * lookDown * (3 - 2 * lookDown);
+        const near = Math.max(focus, lookDown * lookDown * (3 - 2 * lookDown));
         settings.focus.value = (5.67 + arrival * 9) * (1 - near) + (2.37 + arrival * 2.6) * near;
         settings.extent.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]);
         renderer.setRenderTarget(film);

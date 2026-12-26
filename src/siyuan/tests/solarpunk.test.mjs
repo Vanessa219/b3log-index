@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {Box3, Mesh, Triangle} from "three";
-import {axis, railX, viewpoint} from "../src/solarpunk/route.js";
+import {axis, railX, stops, viewpoint} from "../src/solarpunk/route.js";
 import {hiddenByDeck} from "../src/solarpunk/walkway.js";
 import {behindWall, shopCenters, Store} from "../src/solarpunk/retail.js";
 import {airTrafficSound, corridors, flightPose, landingPose, pad} from "../src/solarpunk/airways.js";
@@ -17,9 +17,9 @@ import {consist, timetable} from "../src/solarpunk/transit.js";
 import {bouquets} from "../src/solarpunk/bouquets.js";
 import {gardens} from "../src/solarpunk/gardens.js";
 import {seedCarrier} from "../src/solarpunk/robots.js";
-import {Block, finish, v} from "../src/solarpunk/geometry.js";
+import {Block, detailBands, finish, v} from "../src/solarpunk/geometry.js";
 import {ambientVolume, raster} from "../src/solarpunk/ambient.js";
-import {avenueTree} from "../src/solarpunk/trees.js";
+import {avenueTree, treeDetail} from "../src/solarpunk/trees.js";
 import {Indices} from "../src/vertices.js";
 
 test("the skyline depth pass reuses only large faces without reordering the color pass", () => {
@@ -186,6 +186,47 @@ test("distant avenue trees keep every leaf tip and share the original vertices",
     }
     assert.equal(leaves, roots);
     assert.ok(leaves > 100);
+
+    let last = count;
+    for (const distance of [8.5, 10, 11.5, 13]) {
+        treeDetail(tree, distance, 10);
+        const slice = tree.drawRange;
+        assert.ok(slice.count < last && slice.count >= far.length);
+        assert.equal(slice.count % 3, 0);
+        const visible = new Set(tree.index.array.subarray(slice.start, slice.start + slice.count));
+        for (const i of used) {
+            if (tint.getW(i) === finish.canopyLeaf && uv.getY(i) === 1) assert.ok(visible.has(i));
+        }
+        last = slice.count;
+    }
+    assert.equal(last, far.length);
+    treeDetail(tree, 13, Infinity);
+    assert.deepEqual(tree.drawRange, {start: 0, count});
+});
+
+test("detail bands keep whole triangles in their original winding and leave no gaps", () => {
+    const block = new Block();
+    for (const z of [-12, -26, -17, -8]) block.box(0, 1, z, 0.2, 0.1, 0.3, 0xababab, finish.metal);
+    const geometry = block.geometry();
+    geometry.computeBoundingBox();
+    const faces = geometry.index.array;
+    const triangles = () => {
+        const result = [];
+        for (let i = 0; i < faces.length; i += 3) result.push(faces.subarray(i, i + 3).join(","));
+        return result.sort();
+    };
+    const before = triangles();
+    const cuts = detailBands(geometry);
+    assert.equal(cuts[0], 0);
+    assert.equal(cuts.at(-1), faces.length);
+    assert.deepEqual(triangles(), before);
+    for (let i = 1; i < cuts.length; i++) {
+        assert.ok(cuts[i] >= cuts[i - 1] && cuts[i] % 3 === 0);
+        for (let j = cuts[i - 1]; j < cuts[i]; j++) {
+            const z = geometry.attributes.position.getZ(faces[j]) - geometry.boundingBox.min.z;
+            assert.equal(Math.floor(2 * z), i - 1);
+        }
+    }
 });
 
 test("tower planters retain layered branches and individual leaves out to the skyline", () => {
@@ -333,14 +374,15 @@ test("the four flower stands have a single exposed wooden top above each cabinet
 
 test("the station walk keeps the eye on the deck and the maglev outside it", () => {
     for (const aspect of [0.46, 1, 16 / 9, 2.35]) {
-        let previous = viewpoint(-1.12, aspect);
+        let previous = viewpoint(-1, aspect);
         assert.equal(previous.s, 0);
-        for (let i = -1119; i <= 6000; i++) {
-            const p = viewpoint(i / 1000, aspect);
-            assert.ok(p.s >= previous.s && p.s - previous.s < 0.024);
+        for (const stop of stops) assert.equal(viewpoint(stop, aspect).s, stop);
+        for (let i = 1; i <= 9300; i++) {
+            const p = viewpoint(i / 100, aspect);
+            assert.equal(p.s, i / 100);
             assert.ok(Math.abs(p.x - axis(p.s)) < 0.81);
-            assert.ok(Math.abs(p.yaw - previous.yaw) < 0.004);
-            assert.ok(Math.abs(p.pitch - previous.pitch) < 0.003);
+            assert.ok(Math.abs(p.yaw - previous.yaw) < 0.0011);
+            assert.ok(Math.abs(p.pitch - previous.pitch) < 0.0006);
             assert.ok(p.x - railX(p.s) > 4.9);
             previous = p;
         }

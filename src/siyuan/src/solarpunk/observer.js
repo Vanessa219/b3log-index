@@ -30,9 +30,10 @@ export function observer(camera, signal, redraw = () => {}) {
     }
     function home() {
         release();
-        if (direction) {
+        if (direction || returning) {
             direction = undefined;
-            returning = true;
+            const {x, y} = camera.rotation;
+            returning = {pitch: x, yaw: y, end: y, elapsed: 0};
         }
         redraw();
     }
@@ -94,16 +95,16 @@ export function observer(camera, signal, redraw = () => {}) {
         },
         get moving() {
             const r = camera.rotation;
-            return returning || zoom !== Number(held) ||
+            return !!returning || zoom !== Number(held) || Math.abs(open - Number(looking())) > 0.001 ||
                 (!!direction && Math.abs(r.y - direction.yaw) + Math.abs(r.x - direction.pitch) > 0.0001);
         },
         update(exploring, active, dt) {
             if (!exploring && (direction || gesture)) home();
             const target = Number(held);
-            zoom = active ? MathUtils.damp(zoom, target, 10, dt) : target;
-            if (Math.abs(zoom - target) < 0.001) zoom = target;
+            const step = dt / 0.36;
+            zoom = active ? MathUtils.clamp(target, zoom - step, zoom + step) : target;
             if (zoom > 0) {
-                const span = 1 / MathUtils.lerp(1, detailZoom, zoom);
+                const span = 1 / MathUtils.lerp(1, detailZoom, MathUtils.smoothstep(zoom, 0, 1));
                 const width = camera.aspect;
                 camera.setViewOffset(width, 1, width * u * (1 - span), v * (1 - span), width * span, span);
             } else if (camera.view?.enabled) camera.clearViewOffset();
@@ -113,15 +114,25 @@ export function observer(camera, signal, redraw = () => {}) {
         orient(pitch, yaw, active, dt) {
             const r = camera.rotation;
             if (direction) ({pitch, yaw} = direction);
-            if (active && (direction || returning)) {
-                // 回正只走较短的弧，跨过正后方时不会绕着原地转一圈。
-                const delta = yaw - r.y;
-                const turn = returning ? Math.atan2(Math.sin(delta), Math.cos(delta)) : delta;
-                if (Math.abs(turn) + Math.abs(pitch - r.x) > 0.0002) {
-                    const follow = 1 - Math.exp(-(returning ? 8.5 : 23) * dt);
-                    r.set(MathUtils.lerp(r.x, pitch, follow), r.y + turn * follow, 0, "YXZ");
+            // 暂停冻结回正进度，静止时主动点按回正仍直接对准目标。
+            if (!active && returning?.elapsed) return;
+            if (active && returning) {
+                // 从松手处缓起缓停。沿最短弧展开目标角，回正期间滚动也不会在正后方突然反向。
+                const turn = yaw - returning.end;
+                returning.end += Math.atan2(Math.sin(turn), Math.cos(turn));
+                returning.duration ??= 0.22 + 0.225 * Math.hypot(returning.end - returning.yaw, pitch - returning.pitch);
+                returning.elapsed += dt;
+                if (returning.elapsed < returning.duration) {
+                    const t = MathUtils.smoothstep(returning.elapsed, 0, returning.duration);
+                    r.set(MathUtils.lerp(returning.pitch, pitch, t),
+                        MathUtils.lerp(returning.yaw, returning.end, t), 0, "YXZ");
                     return;
                 }
+            }
+            if (active && direction && Math.abs(yaw - r.y) + Math.abs(pitch - r.x) > 0.0002) {
+                const follow = 1 - Math.exp(-23 * dt);
+                r.set(MathUtils.lerp(r.x, pitch, follow), MathUtils.lerp(r.y, yaw, follow), 0, "YXZ");
+                return;
             }
             returning = false;
             r.set(pitch, yaw, 0, "YXZ");
