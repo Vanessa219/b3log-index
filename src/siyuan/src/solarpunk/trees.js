@@ -6,11 +6,12 @@ import {Indices} from "../vertices.js";
 
 const {sin, cos} = Math;
 const trunks = [0xb5a596, 0xc2b7a2, 0xb4a69e, 0x948372];
-const tones = [
-    [0xb6df98, 0xd1e9ab, 0xb0d19f, 0x94b785],
-    [0xb8cca6, 0xdde6c0, 0x9bb49a, 0xb5d8c9],
-    [0xb9d193, 0xcde3a8, 0xbdd49c, 0xe8eabb],
-    [0xffdd86, 0xe9c377, 0xe2e79c, 0xb7cd91],
+const foliage = [0x536d70, 0x708a81, 0x91a591];
+const shoots = [
+    [0x374f2d, 0x496433, 0x537438, 0x72903e, 0x8f9d4c],
+    [0x294d3f, 0x3c6252, 0x52734a, 0x6c844e, 0x91a863],
+    [0x2e4a2c, 0x375936, 0x456834, 0x58823e, 0x7d9a4b],
+    [0x334824, 0x42602f, 0x647936, 0x758f42, 0x92a44d],
 ];
 
 // 对生小叶从叶柄展开。两条半叶带共用中脉，叶尖可以越过盆沿向下卷。
@@ -78,46 +79,27 @@ function limb(b, curve, radius, sides, pieces, color, seed) {
     for (let i = start; i < uv.length; i += 2) uv[i] += seed;
 }
 
-// 每束叶子根部对准枝尖。叶面沿枝条方向拱起，横向两侧下垂，不同方向能看到层层穿插的空隙。
-function spray(b, base, dir, size, spin, kind, tint, rand, distant = false) {
+// 对准图集里各树种的枝柄。沿主枝错开小片枝叶，给树冠内部和花箱底部补上暗部。
+function spray(b, base, dir, size, spin, kind, tint, rand) {
     const shape = [0.428, 0.494, 0.476, 0.495][kind];
     const side = v(dir.z, 0, -dir.x).normalize().applyAxisAngle(dir, spin);
     const normal = dir.clone().cross(side);
     const width = size * (0.82 + 0.51 * rand());
     const lean = (rand() - 0.5) * 0.45;
     const bend = kind === 1 ? 0.32 : 0.149;
-    const at = (i, j) => {
-        const x = i * 0.5 - shape,
-            t = j * 0.5;
+    const at = (i, t) => {
+        const x = i - shape;
         const p = base
             .clone()
             .addScaledVector(side, x * width)
             .addScaledVector(dir, t * size)
-            .addScaledVector(normal, size * (0.32 * x * x + lean * t * t + 0.12 * t * (1 - t)));
-        p.y -= size * bend * (t * t + 0.78 * x * x);
+            .addScaledVector(normal, size * (0.32 * x * x + lean * t));
+        p.y -= size * bend * (t + 0.78 * x * x);
         return p;
     };
     const u = (kind % 2) * 0.5 + 0.003,
         w = (kind < 2 ? 0.5 : 0) + 0.003;
-    if (distant) {
-        b.quad(at(0, 0), at(2, 0), at(2, 2), at(0, 2), tint, finish.bough, u, w, u + 0.494, w + 0.494);
-        return;
-    }
-    for (let j = 0; j < 2; j++)
-        for (let i = 0; i < 2; i++) {
-            b.quad(
-                at(i, j),
-                at(i + 1, j),
-                at(i + 1, j + 1),
-                at(i, j + 1),
-                tint,
-                finish.bough,
-                u + 0.247 * i,
-                w + 0.247 * j,
-                u + 0.247 * (i + 1),
-                w + 0.247 * (j + 1)
-            );
-        }
+    b.quad(at(0, 0), at(1, 0), at(1, 1), at(0, 1), tint, finish.bough, u, w, u + 0.494, w + 0.494);
 }
 
 // 同侧相邻楼层的绿化单独合批。主楼可见时，背后的楼顶或镜头下方的花箱仍能独立裁剪。
@@ -129,10 +111,10 @@ export function grove(b, p) {
 }
 
 // 中距离的窗台和露台也用逐片的叶子。每片叶沿中脉折起，两侧法线不同，逆光时保留叶间缝隙。
-export function frond(b, root, tip, size, kind, rand, count = 9, colors = palette[kind]) {
+export function frond(b, root, tip, size, kind, rand, count = 9, colors = palette[kind], simple = false) {
     const spin = tau * rand();
     const width = [0.398, 0.174, 0.319, 0.463][kind];
-    b.rod(root, tip, size * 0.058, 0x64552f, finish.stem, size * 0.019, 4);
+    b.rod(root, tip, size * 0.058, 0x64552f, finish.stem, size * 0.019, simple ? 3 : 4);
     for (let i = 0; i < count; i++) {
         const t = (1 + i) / count;
         const a = spin + i * 2.39996 + 0.449 * rand();
@@ -145,6 +127,16 @@ export function frond(b, root, tip, size, kind, rand, count = 9, colors = palett
         const normal = v(-cos(a) * slope, 1, -sin(a) * slope).normalize();
         const k = b.count;
         b.point(p, normal, hue, finish.canopyLeaf, 0.5, 0);
+        // 远处保留每片叶的尖端和拱度，叶缘只取最宽的两个点。
+        if (simple) {
+            const mid = p.clone().lerp(tipLeaf, 0.44);
+            mid.y += len * 0.137;
+            b.point(mid.clone().sub(lateral), normal, hue, finish.canopyLeaf, 0, 0.44);
+            b.point(mid.add(lateral), normal, hue, finish.canopyLeaf, 1, 0.44);
+            b.point(tipLeaf, normal, hue, finish.canopyLeaf, 0.5, 1);
+            b.faces.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+            continue;
+        }
         for (const t of [0.308, 0.687]) {
             const fold = p.clone().lerp(tipLeaf, t);
             fold.y += len * (t < 0.4 ? 0.159 : 0.126);
@@ -166,9 +158,9 @@ export function frond(b, root, tip, size, kind, rand, count = 9, colors = palett
     }
 }
 
-function balconyTree(b, root, fork, h, kind, rand, close) {
+function balconyTree(b, root, fork, h, kind, rand) {
     const phase = tau * rand();
-    const count = close ? 13 : 9;
+    const count = 13;
     const wing = [0.236, 0.245, 0.288, 0.201][kind] * h;
     const axis = new CatmullRomCurve3([
         root, root.clone().add(v(0.031 * h * cos(phase), 0.21 * h, 0.034 * h * sin(phase))),
@@ -189,43 +181,76 @@ function balconyTree(b, root, fork, h, kind, rand, close) {
         bend.x += 0.035 * h * sin(a);
         const curve = new CatmullRomCurve3([origin, bend, end]);
         limb(b, curve, (t) => h * (0.012 - 0.0098 * t) * (1 - 0.394 * f), 5, 4, bark, a);
-        const fans = close ? 7 : 4;
-        for (let k = 0; k < fans; k++) {
+        for (let k = 0; k < 7; k++) {
             const rotation = a + 2.46 * k;
             const length = h * (0.069 + 0.108 * rand());
             const base = curve.getPointAt(0.561 + 0.439 * rand());
             const rise = (kind === 1 ? -0.077 : -0.009) + 0.197 * rand();
             const tip = base.clone().add(v(length * cos(rotation), h * rise, length * sin(rotation)));
-            frond(b, base, tip, h * (close ? 0.052 : 0.073), kind, rand, close ? 14 : 11);
+            frond(b, base, tip, h * 0.052, kind, rand, 14);
         }
     }
 }
 
-// 露台近景的分枝沿主干错落生长。更远的屋顶和路边保留树形，枝梢只分一层。
-export function terraceTree(b, root, fork, height, kind, seed) {
-    const rand = random(seed),
-        colors = tones[kind],
-        phase = rand() * tau;
-    const distance = Math.hypot(fork.x - 2.5, fork.y - 1.6, Math.max(0, fork.z, -fork.z - 93));
-    if (distance < 35) return balconyTree(grove(b, fork), root, fork, height, kind, rand, distance < 19);
-    b.rod(root, fork, 0.034 * height, 0x705036, finish.timber, 0.019 * height, 6);
-    const distant = Math.abs(fork.x) > 41 || fork.y > 23 || fork.y < -19 || fork.z < -117;
-    const count = distant ? 6 : kind === 1 ? 7 : 9;
-    const spread = height * (kind === 2 ? 0.296 : kind === 0 ? 0.241 : 0.18);
-    for (let i = 0; i < count; i++) {
-        const a = phase + 2.4 * i,
-            t = i / (count - 1),
-            d = spread * (0.7 + rand() * 0.53) * (1 - 0.8 * t * t);
-        const tip = fork.clone().add(v(d * cos(a), height * (0.034 + t * 0.415), d * sin(a)));
-        b.rod(fork, tip, 0.015 * height, 0x68513d, finish.timber, 0.003 * height, 4);
-        const dir = v(0.68 * cos(a), 0.61 + rand() * 0.87, 0.68 * sin(a)).normalize();
-        const size = height * (0.433 + rand() * 0.141 - 0.169 * t);
-        spray(b, tip, dir, size, (rand() - 0.5) * 2.58, kind, colors[i % 4], rand, distant);
-        if (i % 2 === 0) {
-            dir.applyAxisAngle(v(0, 1, 0), 1.45);
-            spray(b, tip, dir, size * 0.941, rand() * 2.613, kind, colors[(i + 1) % 4], rand, distant);
+// 露台与车库屋顶共用偏冠树形。主枝沿弯曲的树干分层生长，内层叶簇衬出透光的细梢。
+function gardenTree(b, root, h, width, kind, rand, {branches, tips, leaves, folded = false}) {
+    const sides = folded ? 4 : 3;
+    const clusterSize = h * (folded ? 1 : 0.64);
+    const leafSize = h * (folded ? 1 : 1.27);
+    const phase = tau * rand();
+    const offset = (p, angle, span, rise) => p.clone().add(v(cos(angle) * span * h, rise * h, sin(angle) * span * h));
+    const trunk = new CatmullRomCurve3([
+        root, offset(root, phase, 0.034, 0.24), offset(root, phase + 0.67, 0.079, 0.49),
+        offset(root, phase - 0.22, 0.117, 0.81),
+    ]);
+    limb(b, trunk, t => h * (0.026 - 0.022 * t), 6, 7, trunks[kind], phase);
+    for (let j = 0; j < branches; j++) {
+        const t = j / (branches - 1);
+        const a = phase + j * 2.4 + 0.64 * rand();
+        const base = trunk.getPointAt(0.24 + 0.68 * t);
+        const span = width * (0.43 + rand() * 0.37) * (1 - 0.81 * t * t);
+        const rise = (0.245 + 0.128 * rand()) * (1 - 0.65 * t);
+        const elbow = offset(base, a - 0.31, span * 0.46, rise * 0.58);
+        const end = offset(base, a, span, rise);
+        b.rod(base, elbow, h * 0.011, 0x605343, finish.stem, h * 0.007, sides);
+        b.rod(elbow, end, h * 0.007, 0x605343, finish.stem, h * 0.002, sides);
+        // 枝心用小片枝叶压暗，伸向天空的梢头逐片展开，避免剪影出现整块贴图的边缘。
+        for (let k = 0; k < 4 + tips; k++) {
+            const angle = a + k * 2.4 + rand();
+            const p = elbow.clone().lerp(end, k / (3 + tips));
+            if (k < 4) {
+                const dir = v(cos(angle), 0.19 + rand(), sin(angle)).normalize();
+                spray(b, p, dir, clusterSize * (0.153 + rand() * 0.091), angle, kind, foliage[k % 3], rand);
+            } else {
+                const tip = offset(p, angle, 0.071 + rand() * 0.119, rand() * 0.184 - (kind === 1 ? 0.092 : 0.051));
+                frond(b, p, tip, leafSize * (0.039 + rand() * 0.024), kind, rand, leaves, shoots[kind], !folded);
+            }
         }
     }
+}
+
+// 按离步道最近的距离建模。远楼也保留分枝和单叶，行走时不会切换树形。
+export function terraceTree(b, root, h, seed) {
+    const rand = random(seed);
+    const kind = Math.floor(rand() * 4);
+    const fork = root.clone().add(v(h * (rand() - 0.5) * 0.089, h * 0.43, 0));
+    const distance = Math.hypot(fork.x - 2.5, fork.y - 1.6, Math.max(0, fork.z, -fork.z - 93));
+    const block = distance < 35 ? grove(b, fork) : b;
+    // 花箱边沿留一圈错落的低矮地被，遮住土面与根颈的交界。
+    const cover = random(seed + 173);
+    for (let j = 0; j < 9; j++) {
+        const a = j * 2.4 + cover();
+        const p = root.clone().add(v(0.198 * cos(a), 0.044, 0.198 * sin(a)));
+        const dir = v(cos(a), 0.54 + cover(), sin(a)).normalize();
+        spray(block, p, dir, 0.315 + 0.274 * cover(), a, j % 3, foliage[j % 3], cover);
+    }
+    if (distance < 19) return balconyTree(block, root, fork, h, kind, rand);
+    const width = [0.44, 0.39, 0.48, 0.47][kind] + 0.123 * rand();
+    // 仰视和俯视会缩短树冠的投影。限制大树的细节预算，避免桥下整条街都生成密集的叶梢。
+    const range = Math.hypot(distance, 1.8 * (fork.y - 1.6)) / Math.min(h, 3.2);
+    const crown = range < 19.5 ? {branches: 13, tips: 4, leaves: 7} :
+        range < 32 ? {branches: 9, tips: 3, leaves: 6} : {branches: 7, tips: 1, leaves: 5};
+    gardenTree(block, root, h, width, kind, rand, crown);
 }
 
 // 车库上盖从远处逆光观看。沿花池前后错开树丛，低灌木衔接树根和屋檐。
@@ -234,59 +259,24 @@ export function roofGarden(b, x, y, z) {
     const bed = y + 0.19;
     b.slab(x, y - 0.02, z, 12.08, 0.24, 4.49, 0.52, 0x556462, finish.metal);
     b.slab(x, bed, z, 11.84, 0.053, 4.25, 0.43, 0x413e32, finish.soil);
-    const foliage = [0x536d70, 0x708a81, 0x91a591];
-    const shoots = [
-        [0x374f2d, 0x496433, 0x537438, 0x72903e, 0x8f9d4c],
-        [0x294d3f, 0x3c6252, 0x52734a, 0x6c844e, 0x91a863],
-        [0x2e4a2c, 0x375936, 0x456834, 0x58823e, 0x7d9a4b],
-    ];
     for (let i = 0; i < 48; i++) {
         const u = (rand() - 0.5) * 11.34;
         const p = v(x + u, bed, z + 1.17 + 0.74 * rand());
         const size = 0.46 + 0.34 * rand() + 0.21 * sin(u * 2.2);
         for (let k = 0; k < 5; k++) {
             const a = k * 2.4 + rand();
-            spray(b, p, v(cos(a), 0.58 + rand(), sin(a)).normalize(), size, a, i % 3, foliage[k % 3], rand, true);
+            spray(b, p, v(cos(a), 0.58 + rand(), sin(a)).normalize(), size, a, i % 3, foliage[k % 3], rand);
         }
     }
-    // 偏冠小乔木与高树分成三组。主枝从树干不同高度抽出，冠缘透光，内层枝叶偏暗。
+    // 偏冠小乔木与高树分成三组，逆光的冠缘保留叶片的折面。
+    const crown = {branches: 13, tips: 4, leaves: 9, folded: true};
     for (const [dx, dz, h, width, kind] of [
         [-5.14, 0.31, 2.22, 0.47, 2], [-4.16, -1.18, 3.49, 0.42, 0],
         [-2.57, 0.91, 1.75, 0.59, 1], [-1.08, -0.51, 2.45, 0.57, 2],
         [0.38, -1.41, 3.82, 0.35, 1], [1.98, 0.64, 2.84, 0.57, 2],
         [4.14, -0.93, 2.92, 0.44, 0], [5.13, 0.88, 1.67, 0.49, 2],
     ]) {
-        const root = v(x + dx, bed, z + dz);
-        const phase = tau * rand();
-        const offset = (p, angle, span, rise) => p.clone().add(v(cos(angle) * span * h, rise * h, sin(angle) * span * h));
-        const trunk = new CatmullRomCurve3([
-            root, offset(root, phase, 0.034, 0.24), offset(root, phase + 0.67, 0.079, 0.49),
-            offset(root, phase - 0.22, 0.117, 0.81),
-        ]);
-        limb(b, trunk, t => h * (0.026 - 0.022 * t), 6, 7, trunks[kind], phase);
-        for (let j = 0; j < 13; j++) {
-            const t = j / 12;
-            const a = phase + j * 2.4 + 0.64 * rand();
-            const base = trunk.getPointAt(0.24 + 0.68 * t);
-            const span = width * (0.43 + rand() * 0.37) * (1 - 0.81 * t * t);
-            const rise = (0.245 + 0.128 * rand()) * (1 - 0.65 * t);
-            const elbow = offset(base, a - 0.31, span * 0.46, rise * 0.58);
-            const end = offset(base, a, span, rise);
-            b.rod(base, elbow, h * 0.011, 0x605343, finish.stem, h * 0.007, 4);
-            b.rod(elbow, end, h * 0.007, 0x605343, finish.stem, h * 0.002, 4);
-            // 枝心用小片枝叶压暗，伸向天空的梢头逐片展开，避免剪影出现整块贴图的边缘。
-            for (let k = 0; k < 8; k++) {
-                const angle = a + k * 2.4 + rand();
-                const p = elbow.clone().lerp(end, k / 7);
-                if (k < 4) {
-                    const dir = v(cos(angle), 0.19 + rand(), sin(angle)).normalize();
-                    spray(b, p, dir, h * (0.153 + rand() * 0.091), angle, kind, foliage[k % 3], rand, true);
-                } else {
-                    const tip = offset(p, angle, 0.071 + rand() * 0.119, rand() * 0.184 - (kind === 1 ? 0.092 : 0.051));
-                    frond(b, p, tip, h * (0.039 + rand() * 0.024), kind, rand, 9, shoots[kind]);
-                }
-            }
-        }
+        gardenTree(b, v(x + dx, bed, z + dz), h, width, kind, rand, crown);
     }
 }
 

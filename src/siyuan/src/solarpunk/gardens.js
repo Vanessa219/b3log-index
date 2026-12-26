@@ -214,19 +214,8 @@ export function gardens(seed) {
             b.plantings.push([x, y, z, h, type, seed + Math.round(2323 * x - 1325 * z)]);
             return;
         }
-        const root = v(x, y, z),
-            fork = v(x + h * (rand() - 0.5) * 0.089, y + h * 0.43, z);
-        const offset = rand() * tau,
-            width = (0.63 + rand() * 0.55) * h;
-        if (Math.hypot(x - 2.5, y - 1.6, Math.max(0, z, -z - 93)) < 35 ||
-            (offset > 1.44 && y < 43 && Math.abs(x) < 66 && z > -168)) {
-            const type = Math.floor(rand() * 4);
-            terraceTree(b, root, fork, h, type, Math.round(offset * 10235));
-            return;
-        }
-        b.rod(root, fork, 0.034 * h, 0x705036, finish.timber, 0.019 * h, 6);
-        for (let k = 0; k < 3; k++)
-            spray(b, root, width, h * (1 + rand() * 0.213), offset + k * 1.047, 0.073, 0, 1, green());
+        // 每株树单独取种，增加枝叶不会改变相邻花箱的植株。
+        terraceTree(b, v(x, y, z), h, seed + Math.round(2323 * x + 1741 * y - 1325 * z));
     }
     function planter(b, x, y, z, w, length, tall = false) {
         b.slab(x, y, z, w - 0.12, 0.112, length - 0.1, 0.38, 0x283334, finish.metal);

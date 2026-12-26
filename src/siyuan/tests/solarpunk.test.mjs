@@ -6,6 +6,7 @@ import {lots} from "../src/solarpunk/skyline.js";
 import {streetPose, vehicleCount} from "../src/solarpunk/port.js";
 import {consist, timetable} from "../src/solarpunk/transit.js";
 import {bouquets} from "../src/solarpunk/bouquets.js";
+import {gardens} from "../src/solarpunk/gardens.js";
 import {Block, finish, v} from "../src/solarpunk/geometry.js";
 import {raster} from "../src/solarpunk/ambient.js";
 import {avenueTree} from "../src/solarpunk/trees.js";
@@ -28,6 +29,33 @@ test("distant avenue trees keep every leaf tip and share the original vertices",
         leaves++;
     }
     assert.ok(leaves > 100);
+});
+
+test("tower planters retain layered branches and individual leaves out to the skyline", () => {
+    const plants = gardens(771);
+    let previous = Infinity;
+    for (const [x, y, z, height] of [
+        [26.38, 15.44, -134.82, 3.07],
+        [33.44, -2.56, -131.68, 1.86],
+        [77, 54, -184, 2.2],
+    ]) {
+        const b = new Block();
+        plants.tree(b, x, y, z, height);
+        const tree = b.geometry();
+        const {position, tint, uv} = tree.attributes;
+        const tips = [];
+        let trunk = 0;
+        for (const i of new Set(tree.index.array)) {
+            const level = (position.getY(i) - y) / height;
+            if (tint.getW(i) === finish.bark) trunk = Math.max(trunk, level);
+            if (tint.getW(i) === finish.canopyLeaf && uv.getY(i) === 1) tips.push(level);
+        }
+        assert.ok(trunk > 0.6);
+        assert.ok(tips.length > 20);
+        assert.ok(Math.max(...tips) - Math.min(...tips) > 0.3);
+        assert.ok(position.count < previous);
+        previous = position.count;
+    }
 });
 
 test("ambient occlusion only samples the selected index range", () => {
