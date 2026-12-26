@@ -35,18 +35,59 @@ const common = `
     }
 `;
 
-// 在缩小的缓冲区里沿视线穿过日照深度图，止于首个实物。
-// 第一个通道存接触阴影，第二个通道存空气中的日照，第四个通道给轮廓处的双边滤波。
+// 空气中的光束比栏杆和枝叶宽得多。先在小图上沿视线累积四段空气的日照比例，
+// 不采场景深度，避免前景轮廓把光束截断后又被双线性插值带到远处。
+const intervals = "const vec4 lengths=vec4(2.,4.,7.,11.);";
+const sunlight =
+    common +
+    `
+    ${intervals}
+    uniform mat4 cameraWorld, lightSpace, shadowPlane;
+    uniform float phase;
+    uniform highp sampler2DShadow shadow, moving;
+    void main(){
+        vec3 sight=mat3(cameraWorld)*vec3((st*2.-1.+shift)*extent,-1.);
+        vec3 origin=(lightSpace*cameraWorld[3]).xyz*.5+.5;
+        vec3 start=(shadowPlane*cameraWorld[3]).xyz*.5+.5;
+        vec3 ray=mat3(lightSpace)*sight*.5;
+        vec3 track=mat3(shadowPlane)*sight*.5;
+        float jitter=fract(dither(gl_FragCoord.xy)+phase);
+        vec4 samples=vec4(0.);
+        float nearEdge=0.;
+        const int steps=5;
+        for(int layer=0;layer<4;layer++){
+            float stride=lengths[layer]/float(steps);
+            float sum=0.;
+            for(int i=0;i<steps;i++){
+                float d=nearEdge+stride*(float(i)+jitter);
+                vec3 p=origin+ray*d;
+                vec2 edge=abs(p.xy-.5);
+                float inside=1.-smoothstep(.416,.498,max(edge.x,edge.y));
+                vec3 q=start+track*d;
+                vec3 border=abs(q-.5);
+                float visibility=1.;
+                if(all(lessThan(border,vec3(.494)))) {
+                    visibility=mix(textureLod(moving,q,0.),1.,smoothstep(.418,.494,max(border.x,border.y)));
+                }
+                sum+=textureLod(shadow,p,0.)*inside*visibility;
+            }
+            samples[layer]=sum/float(steps);
+            nearEdge+=lengths[layer];
+            jitter=fract(jitter+.382);
+        }
+        gl_FragColor=samples;
+    }
+`;
+
+// 接触阴影保留较高分辨率。用本像素的真实深度截取光程，近处两段更短，保留站台顶棚的明暗交界。
 const scattering =
     common +
     `
-    uniform mat4 cameraWorld, lightSpace, toPrevious;
-    uniform sampler2D previousField;
+    ${intervals}
+    uniform mat4 cameraWorld, toPrevious;
+    uniform sampler2D previousField, beams;
     uniform float keep, phase;
-    uniform highp sampler2DShadow shadow;
     uniform vec3 sun;
-    uniform mat4 shadowPlane;
-    uniform highp sampler2DShadow moving;
     // 由深度恢复相机空间位置。选用相邻深度较接近的一侧求切向，避免跨过栏杆取到远处楼体。
     vec3 eyeAt(vec2 uv) {
         return vec3((uv*2.-1.+shift)*extent,-1.)*depthAt(uv);
@@ -87,7 +128,7 @@ const scattering =
     }
     void main(){
         float dist=depthAt(st);
-        // 相邻四个像素使用互补的地平线方向和穿过空气的深度层，双边重建时合并。
+        // 相邻四个像素使用互补的地平线方向，双边重建时合并。
         vec2 cell=floor(gl_FragCoord.xy);
         float tier=.25*mod(cell.x,2.)+.5*mod(cell.x+cell.y,2.);
         float rnd=fract(tier+.25*fract(dither(floor(cell*.5))+phase));
@@ -96,26 +137,8 @@ const scattering =
         float toward=0.;
         if(night<1.) {
             vec3 sight=mat3(cameraWorld)*vec3((st*2.-1.+shift)*extent,-1.);
-            const int steps=14;
-            float reach=min(dist,24.);
-            vec3 stride=(lightSpace*vec4(sight,0.)).xyz*(.5*reach/float(steps));
-            vec3 dynamicStride=(shadowPlane*vec4(sight,0.)).xyz*(.5*reach/float(steps));
-            float jitter=fract(rnd+phase);
-            vec3 p=(lightSpace*cameraWorld[3]).xyz*.5+.5+stride*jitter;
-            vec3 q=(shadowPlane*cameraWorld[3]).xyz*.5+.5+dynamicStride*jitter;
-            for(int i=0;i<steps;i++){
-                vec2 edge=abs(p.xy-.5);
-                float inside=1.-smoothstep(.416,.498,max(edge.x,edge.y));
-                vec3 border=abs(q-.5);
-                float movingShadow=1.;
-                if(all(lessThan(border,vec3(.494)))) {
-                    movingShadow=mix(textureLod(moving,q,0.),1.,smoothstep(.418,.494,max(border.x,border.y)));
-                }
-                scatter+=textureLod(shadow,p,0.)*inside*movingShadow;
-                p+=stride;
-                q+=dynamicStride;
-            }
-            scatter*=reach*(1.-night)/(float(steps)*24.);
+            vec4 path=clamp(dist-vec4(0.,2.,6.,13.),vec4(0.),lengths);
+            scatter=dot(textureLod(beams,st,0.),path)*(1.-night)/24.;
             toward=pow(max(0.,dot(normalize(sight),sun)),3.);
         }
         vec3 field=vec3(1.-ao,scatter,toward);
@@ -366,6 +389,7 @@ export function optics(renderer, camera, uniforms, depth) {
     const frame = new WebGLRenderTarget(1, 1, {type});
     frame.depthTexture = new DepthTexture(1, 1);
     const target = (type = UnsignedByteType) => new WebGLRenderTarget(1, 1, {depthBuffer: false, type});
+    const rays = target();
     let mist = target(type), lastField = target(type);
     let meter = target(type), prior = target(type);
     const core = target(),
@@ -380,6 +404,7 @@ export function optics(renderer, camera, uniforms, depth) {
     const settings = {
         toPrevious: {value: reproject},
         previousField: {value: null},
+        beams: {value: rays.texture},
         phase: {value: 0},
         keep: {value: 0},
         film: {value: frame.texture},
@@ -423,7 +448,8 @@ export function optics(renderer, camera, uniforms, depth) {
         subject: {value: subject}, keepFocus, prior: settings.metered,
         depths: settings.depths, pixels: settings.pixels, clipRange: settings.clipRange,
     });
-    const diffusion = pass(scattering),
+    const illuminate = pass(sunlight),
+        diffusion = pass(scattering),
         bright = pass(highlights),
         develop = pass(finish);
     const dx = new Vector2(),
@@ -594,6 +620,10 @@ export function optics(renderer, camera, uniforms, depth) {
             const dt = Math.max(0, uniforms.time.value - (past ?? 0));
             capture(scene, active);
             focusOnSubject(active, dt);
+            if (uniforms.night.value < 1) {
+                rays.setSize(w, h);
+                illuminate(rays);
+            }
             settings.previousField.value = lastField.texture;
             diffusion(mist);
             settings.mist.value = mist.texture;

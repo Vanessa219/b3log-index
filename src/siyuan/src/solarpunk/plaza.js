@@ -1,4 +1,5 @@
 import {Block, finish, ice, ink, ivory, steel, v} from "./geometry.js";
+import {crossings, footingLip, piers, roadCenter} from "./street.js";
 
 const {metal, trim, timber, lamp, solar} = finish;
 const ground = -30;
@@ -38,12 +39,14 @@ function shelter(b, x, s, span, side, accent) {
     }
 }
 
-function island(b, plants, x, s, w, d, h, seed) {
-    const shade = seed % 2 ? 0x9da9a1 : 0xb6b4a3;
-    b.slab(x, ground, -s, w, 0.484, d, w * 0.48, shade, 0, 1, 0, 6);
+function island(b, plants, shade, x, s, w, d, h, seed) {
+    const rim = seed % 2 ? 0x9da9a1 : 0xb6b4a3;
+    b.slab(x, ground, -s, w, 0.484, d, w * 0.48, rim, 0, 1, 0, 6);
     b.slab(x, ground + 0.48, -s, w - 0.386, 0.061, d - 0.46, w * 0.45, 0x65833f, finish.turf, 1, 0, 6);
-    plants.tree(b, x, ground + 0.535, -s + 0.171 * d, h);
-    plants.tree(b, x - 0.122 * w, ground + 0.535, -s - 0.207 * d, h * 0.732);
+    for (const [u, z, height] of [[x, -s + 0.171 * d, h], [x - 0.122 * w, -s - 0.207 * d, h * 0.732]]) {
+        plants.tree(b, u, ground + 0.535, z, height);
+        mulch(shade, u, ground + 0.541, z, Math.min(w * 0.34, d * 0.23, height * 0.19));
+    }
     const direction = x < 0 ? 1 : -1;
     b.slab(x + direction * w * 0.5, ground + 0.254, -s, 0.59, 0.237, d * 0.55, 0.24, 0xaa7036, finish.plank);
     b.box(x + direction * (w * 0.5 + 0.278), ground + 0.27, -s, 0.047, 0.055, d * 0.44, 0xffbe82, trim);
@@ -163,22 +166,28 @@ function cycleStand(b, x, s, count, empty) {
     }
 }
 
+// 与广场上的接触阴影合批。按树池净宽限制覆盖范围，避免跨出石材边沿。
+function mulch(shade, x, y, z, r) {
+    const p = (u, w) => v(x + u * r, y + 0.011, z + w * r);
+    shade.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), 0, finish.mulch);
+}
+
 // 连桥正下方是横向的步行绿廊。骑行道在主路前停线，靠高架的一侧留给换乘铺面。
-function promenade(b, plants, footprint) {
+function promenade(b, plants, shade, footprint) {
     const asphalt = 0x45666a;
     for (const side of [-1, 1]) {
-        const mid = 0.685 + side * 97;
+        const mid = roadCenter + side * 97;
         b.box(mid, ground + 0.029, -46.626, 171.2, 0.055, 3.795, asphalt);
         for (const edge of [-1, 1]) {
             b.box(mid, ground + 0.057, -46.626 + 1.651 * edge, 171.2, 0.04, 0.093, ivory);
             b.box(mid, ground + 0.069, -46.626 + 1.997 * edge, 171.2, 0.136, 0.171, steel);
         }
         for (let j = 0; j < 36; j++) {
-            const x = 0.685 + side * (12.521 + j * 4.792);
+            const x = roadCenter + side * (12.521 + j * 4.792);
             b.box(x, ground + 0.064, -46.626, 1.778, 0.014, 0.087, 0xe8c679);
         }
         for (let j = 0; j < 9; j++) {
-            const x = 0.685 + side * (17.96 + j * 14.263);
+            const x = roadCenter + side * (17.96 + j * 14.263);
             const h = 3.976 + 2.06 * Math.sin(2.41 * j + 0.314 * side);
             const z = j % 2 ? -50.416 : -42.692;
             const w = 6.21 + j % 4;
@@ -187,6 +196,8 @@ function promenade(b, plants, footprint) {
             footprint(x, -z, w, 2.116);
             plants.tree(b, x - w * 0.235, ground + 0.444, z, h);
             plants.tree(b, x + w * 0.253, ground + 0.444, z, 5.12 - h * 0.49);
+            mulch(shade, x - w * 0.235, ground + 0.496, z, 0.83);
+            mulch(shade, x + w * 0.253, ground + 0.496, z, 0.71);
             b.box(x, ground + 0.311, z - 1.069, w * 0.723, 0.194, 0.633, 0x9c683f, timber);
             b.box(x, ground + 0.264, z - 1.395, w * 0.702, 0.066, 0.044, 0xffb65c, trim);
             const p = v(x, ground + 5.36, z), q = v(x, ground + 5.82, (z - 46.626) / 2);
@@ -210,8 +221,8 @@ function promenade(b, plants, footprint) {
     cycleStand(b, -26.623, 50.112, 4, [2]);
 }
 
-export function plaza(place, plants, lots) {
-    const b = new Block();
+export function plaza(place, plants, lots, beds) {
+    const b = new Block(), shade = new Block();
     arcade(b, -25.52, 103.71, 13.39, -1, 0xffc289, 3.215);
     arcade(b, -23.66, 129.87, 10.68, 1, ice, 3.719);
     arcade(b, 35, 130.77, 15.64, 1, 0xbbffa6, 4.577);
@@ -221,9 +232,9 @@ export function plaza(place, plants, lots) {
     cycleStand(b, 20.548, 118.391, 5, [1, 4]);
     cycleStand(b, -12.614, 72.311, 4, [0]);
     for (const [x, s, span, accent] of [
-        [-16.46, 63.46, 9.71, ice],
+        [-17.97, 62.77, 9.71, ice],
         [17.59, 106.72, 12.18, 0xffcb78],
-        [-16.97, 114.12, 14.17, 0x9bffb4],
+        [-18.04, 114.12, 14.17, 0x9bffb4],
         [18.46, 135.4, 10.6, 0x8edaff],
     ])
         shelter(b, x, s, span, x < 0 ? 1 : -1, accent);
@@ -238,20 +249,21 @@ export function plaza(place, plants, lots) {
         [17.34, 60.9, 4.1, 16.6, 6.37],
         [16.77, 75, 3.37, 9.01, 4.54],
         [16.94, 97.53, 3.21, 5.281, 3.87],
-        [16.27, 118.23, 3.175, 7.12, 5.973],
+        [17.03, 118.23, 3.175, 7.12, 5.973],
         [23.91, 106.61, 4.67, 14.171, 6.608],
         [24.344, 122.95, 3.671, 12.82, 5.063],
         [-21.18, 105.526, 3.416, 7.62, 4.37],
         [-15.22, 126.37, 3.27, 7.163, 6.12],
         [16.297, 126.944, 2.97, 5.774, 3.66],
-        [22.93, 138.11, 3.77, 13.316, 5.63],
+        [23.67, 132.74, 2.94, 3.28, 3.64],
     ].entries())
-        island(b, plants, ...plot, i);
+        island(b, plants, shade, ...plot, i);
     // 沿路灯杆向车道内悬挑，不占用地面四车道和上层匝道。
     for (const k of [-1, 1])
         for (let s = 34 + (k + 1) * 4; s < 168; s += 18) {
-            const x = 0.685 + k * 5.939;
-            if (k > 0 && s > 77 && Math.abs(s - Math.round(s / 22) * 22) < 1.45) continue;
+            const x = roadCenter + k * 5.939;
+            if (crossings.some(at => Math.abs(at - s) < 2.13) ||
+                piers.some(p => Math.hypot(p.x - x, p.s - s) < p.r + 0.52)) continue;
             const p = v(x, ground + 5.481, -s),
                 q = v(x - k * 1.727, ground + 5.962, -s);
             b.rod(v(x, ground, -s), p, 0.083, steel, metal, 0.041, 5);
@@ -269,20 +281,31 @@ export function plaza(place, plants, lots) {
                 5
             );
         }
+    // 墩柱在路面上有独立的混凝土承台与深色压圈，沿街树池和承台共用同一批接触阴影。
+    for (const {x, s, r} of piers) {
+        if (Math.abs(x) > 55) continue;
+        const width = 2 * (r + footingLip);
+        b.slab(x, ground, -s, width, 0.47, width, r * 0.72, 0x989891, finish.mineral, 0.94, 0, 3);
+        b.slab(x, ground + 0.451, -s, 2 * r + 0.27, 0.21, 2 * r + 0.27, r, 0x485459, metal, 0.96, 0, 3);
+    }
     place(b, false, false, false);
     // 楼脚、站棚和墩座的天光遮蔽延伸到路面上，避免被远景日照贴图的低分辨率抹掉。
-    const shade = new Block();
     function footprint(x, s, w, d) {
         const p = (u, t) => v(x + u * w * 0.692, ground + 0.022, -s + t * d * 0.702);
         shade.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), 0, finish.plinth);
     }
     const street = new Block();
-    promenade(street, plants, footprint);
+    promenade(street, plants, shade, footprint);
     place(street, false, false, false);
     for (const [x, s, w, d] of lots) footprint(x, s, w, d);
     footprint(-32.49, 114.26, 14.8, 8.82);
     footprint(33.415, 111.362, 13.7, 10.67);
-    for (const s of [54, 122, 151])
-        for (const x of [-56, -34, -12, 13.6, 32, 54]) footprint(x, s, 3.38, 3.38);
+    for (const {x, s, r} of piers) {
+        if (Math.abs(x) <= 55) footprint(x, s, 2.7 * r + 1.04, 2.7 * r + 1.04);
+    }
+    for (const {x, s, depth, offset} of beds) {
+        footprint(x, s, 2.19, depth + 0.486);
+        mulch(shade, x, -29.558, -s + offset, Math.min(0.72, depth * 0.5 - 0.162 - Math.abs(offset)));
+    }
     place(shade, false, true, false);
 }

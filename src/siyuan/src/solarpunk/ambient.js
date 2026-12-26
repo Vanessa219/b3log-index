@@ -145,13 +145,25 @@ function illuminate(lights, volume, solid, width, length, height, scale) {
     }
 }
 
-export async function ambientVolume(blocks, renderer, signal) {
+// 场景和店铺的光照体积都是一次性烘焙。保留尺寸和采样方式，显卡接收后释放体素数组。
+export function volumeTexture(data, size, format = RGBAFormat) {
+    const map = new Data3DTexture(data, ...size);
+    map.format = format;
+    map.magFilter = map.minFilter = LinearFilter;
+    map.onUpdate = (texture) => { texture.image.data = null; };
+    map.needsUpdate = true;
+    return map;
+}
+
+// 近景分批生成时顺手写入遮挡，和远景线程、贴图加载并行，避免首帧前集中遍历全部三角形。
+export function ambientVolume(renderer) {
     const gl = renderer.getContext();
     const scale = Math.min(5, Math.floor(gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) / extent[1]));
     const [width, length, height] = extent.map((size) => Math.round(size * scale));
-    const stride = width * length;
-    const solid = new Float32Array(stride * height);
-    for (const {mesh, bounds} of blocks) {
+    const solid = new Float32Array(width * length * height);
+    const lamps = [];
+    function add(mesh, bounds, lights) {
+        if (lights?.length) lamps.push(lights);
         if (
             mesh.material.transparent ||
             bounds.min.y > 7.2 ||
@@ -161,9 +173,14 @@ export async function ambientVolume(blocks, renderer, signal) {
             bounds.max.z < -96 ||
             bounds.min.z > -start[1]
         )
-            continue;
+            return;
         raster(mesh.geometry, solid, width, length, height, scale);
     }
+    return {add, finish: signal => integrate(solid, lamps, width, length, height, scale, signal)};
+}
+
+async function integrate(solid, lamps, width, length, height, scale, signal) {
+    const stride = width * length;
     // 沿九个倾角由顶至底积分透光率。只需两层工作缓冲，锥形采样让遮挡随距离变软。
     const result = new Uint8Array(solid.length);
     let upper = new Float32Array(stride),
@@ -195,15 +212,10 @@ export async function ambientVolume(blocks, renderer, signal) {
     }
     const probes = new Uint8Array(4 * result.length);
     for (let i = 0; i < result.length; i++) probes[i * 4] = result[i];
-    for (const {lights} of blocks) {
-        if (!lights?.length) continue;
+    for (const lights of lamps) {
         if (signal.aborted) return;
         illuminate(lights, probes, solid, width, length, height, scale);
         await yieldToPage();
     }
-    const map = new Data3DTexture(probes, width, length, height);
-    map.format = RGBAFormat;
-    map.magFilter = map.minFilter = LinearFilter;
-    map.needsUpdate = true;
-    return map;
+    return volumeTexture(probes, [width, length, height]);
 }

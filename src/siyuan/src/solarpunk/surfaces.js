@@ -1,4 +1,5 @@
 import {extent, start} from "./ambient.js";
+import {crossings, cycleHalfWidth, cycleOffset, roadCenter} from "./street.js";
 
 // 统一用世界坐标做环境反射、投影、雾。覆层、标识和随车移动的构件使用局部坐标。
 export const vertexShader = `
@@ -520,9 +521,12 @@ export const fragmentShader = `
         float seam=max(d.x,d.y);
         float margin=min(abs(at.x),abs(at.y)*1.3);
         float wear=1.-smoothstep(.0,.042+(grit-.42)*.047,margin);
-        color*=.465+.719*grit+.074*tint+.062*noise(p*.841);
-        color*=1.-wear*(.044+.141*(1.-aggregate));
-        color+=max(e.x,e.y)*light*(.162+.053*tint);
+        // 石板略有冷暖色差。边缘粗糙的地方积灰更深，缺口也会打断倒角上的高光。
+        float pits=1.-smoothstep(.29,.431,aggregate);
+        color*=.448+.719*grit+.104*tint+.062*noise(p*.841);
+        color*=vec3(1.)+vec3(.036,.004,-.057)*(tint-.5);
+        color*=1.-wear*(.058+.139*(1.-aggregate)+.163*pits);
+        color+=max(e.x,e.y)*light*(.162+.053*tint)*(1.-.69*pits);
         float fine=1.-smoothstep(.014,.059,length(fwidth(p)));
         float marks=noise(p*vec2(26.,114.));
         color+=light*.097*(aggregate-.492+.36*(marks-.5))*fine;
@@ -594,6 +598,7 @@ export const fragmentShader = `
         if(kind==32||kind==45||kind==46||kind==47||kind==77)return 4.9;
         #else
         if(kind==18||kind==93)return 5.4;
+        if(kind==96)return 4.25;
         if(kind==16||kind==17||kind==22||kind==40)return 6.1;
         if(kind==4)return 5.1;
         if(kind==8||kind==14||kind==29)return 3.8;
@@ -746,6 +751,13 @@ export const fragmentShader = `
         }else if(kind==38){
             alpha=.48;
             color=vec3(.73,.978,1.);
+        }else if(kind==97){
+            // 树冠下露出的土和树皮碎屑在草里逐渐散开，树干紧贴地面的地方最暗。
+            float cover=noise(point.xz*4.72);
+            float chips=noise(point.xz*12.2);
+            float r=length(st*2.-1.)+.27*(cover-.5)+.12*(chips-.5);
+            color=vec3(.152,.103,.058)*(.56+.72*chips)*mix(1.,.33,night);
+            alpha=.75*(1.-smoothstep(.13,.83,r))+.21*(1.-smoothstep(.08,.33,r));
         }else if(kind==70){
             vec2 r=abs(2.*st-1.);
             vec2 d=r*r;
@@ -788,16 +800,18 @@ export const fragmentShader = `
             float rib=grid(vec2(st.x*7.,st.y),vec2(.077,.06)).x;
             float level=.802+.228*st.y-.124*rib+.094*noise(plane*34.);
             color=albedo*light*level+vec3(.039,.052,.063)+key*.042*spec;
-        }else if(kind==17 || kind==16 || kind==18 || kind==22 || kind==40 || kind==93){
+        }else if(kind==17 || kind==16 || kind==18 || kind==22 || kind==40 || kind==93 || kind==96){
+            // 圆扶手上的拉丝沿轴线延伸，绕管截面一周连续。套筒与管身共用同一层环境反射。
+            vec2 brushed=kind==96?vec2((local.x+local.z)*.69,st.x*3.):plane*.54;
             vec3 map=kind==17?tile(panels,st,vec2(0,0)):kind==16?
-                tile(panels,st*vec2(1.81,1.39),vec2(1,1)):tile(panels,plane*.54,vec2(1,0));
+                tile(panels,st*vec2(1.81,1.39),vec2(1,1)):tile(panels,brushed,vec2(1,0));
             vec3 env=skyColor;
             #ifndef STATIC_CITY
             env=stationReflection(R,kind==18?3.7:4.6,env);
             #endif
             float m=luma(map);
             color*=kind==17?map*1.39:kind==16?(.373+.84*map):(.72+.5*map);
-            float gloss=(kind==17?.031:kind==18?.128:.067)*(.566+.681*m);
+            float gloss=(kind==96?.278:kind==17?.031:kind==18?.128:.067)*(.566+.681*m);
             color=mix(color,env*(.718+.234*hemi),gloss+.148*fres)+key*spec*(.054+.119*m);
             color+=env*env*(.021+night*.061);
         }else if(kind==5 || kind==21 || kind==24){
@@ -879,15 +893,15 @@ export const fragmentShader = `
             vec3 asphalt=point.y < -20.?vec3(.22,.263,.294):vec3(.224,.271,.302);
             color=asphalt*light*(.844+.28*noise(point.xz*1.39));
             if (point.y < -20.) {
-                float x=abs(point.x-.685);
-                float lane=grid((point.xz-vec2(.685,0.))/vec2(2.836,6.),vec2(.018)).x;
+                float x=abs(point.x-${roadCenter});
+                float lane=grid((point.xz-vec2(${roadCenter},0.))/vec2(2.836,6.),vec2(.018)).x;
+                float h=min(abs(point.z+${crossings[0]}),abs(point.z+${crossings[1]}));
                 if(x<5.79) {
                     float solid=smoothstep(5.43,5.61,x)+1.-smoothstep(.09,.16,x);
                     color+=mix(vec3(.276,.284,.279)*lane*step(.52,fract(point.z/6.)),vec3(.39,.313,.161)*lane,solid);
                     // 轮迹和换乘口的过街标线。
                     float wheel=abs(fract(x/2.836)-.5);
                     color*=1.-.148*(1.-smoothstep(.019,.142,abs(wheel-.287)));
-                    float h=min(abs(point.z+128.6),abs(point.z+58.82));
                     if(h<1.96)color+=vec3(.577,.596,.536)*light*(1.-smoothstep(.174,.291,abs(fract(x/.84)-.5)));
                 } else {
                     vec2 slab=point.xz/vec2(1.211,2.124);
@@ -895,11 +909,19 @@ export const fragmentShader = `
                     vec2 joint=grid(slab,vec2(.013));
                     float grain=random2(floor(slab))*.109+.885;
                     color=vec3(.595,.615,.583)*light*(1.-.205*max(joint.x,joint.y))*grain;
-                    float stripe=abs(x-(point.x<0.?9.11:9.918));
-                    if(stripe<.937){
-                        color=mix(vec3(.138,.37,.338),vec3(.89,.855,.628),smoothstep(.756,.89,stripe))*light;
+                    float stripe=abs(x-${cycleOffset});
+                    float grit=luma(tile(panels,point.xz*.317,vec2(0.,1.)));
+                    color*=.73+.56*grit;
+                    if(stripe<${cycleHalfWidth}){
+                        // 横穿人行道时铺装连续，骑行道在斑马线两侧退后，露出减速线。
                         float chevron=abs(mod(point.z*sign(point.x)+stripe*.821,7.)-3.5);
-                        if(stripe<.436 && chevron<.115)color+=.44*light;
+                        float stop=1.-smoothstep(.062,.125,abs(h-2.48));
+                        float marking=max(stop,1.-smoothstep(.067,.138,chevron))*step(stripe,.427);
+                        float rim=smoothstep(.739,.791,stripe)*(1.-smoothstep(.847,.91,stripe));
+                        float tire=1.-smoothstep(.036,.29,abs(stripe-.341));
+                        vec3 track=vec3(.143,.386,.332)*(.693+.62*grit-.112*tire);
+                        track=mix(track,vec3(.866,.837,.656),max(rim,marking)*(.51+.5*grit));
+                        color=mix(color,track*light,smoothstep(1.93,2.26,h));
                     }else if(x>11.42){
                         vec2 inlay=grid(point.xz/vec2(5.82,9.18),vec2(.017,.021));
                         color*=1.-.247*max(inlay.x,inlay.y);
@@ -937,6 +959,17 @@ export const fragmentShader = `
             vec3 boards=tile(wood,p*vec2(.947,.467),vec2(1.,0.));
             color*=.594+.148*ring+.108*fibers+boards*.745;
             color+=key*(.114*spec+.073*fres)*(.69+.61*ring);
+        }else if(kind==60){
+            vec2 p=vec2(st.x,st.y);
+            float tileTone=random2(vec2(floor(st.x*.25),.3));
+            float cement=luma(tile(panels,p*vec2(.368,.426),vec2(0.,1.)));
+            float runoff=noise(p*vec2(11.,.642))*.56+noise(p*vec2(42.,1.227))*.44;
+            float marks=smoothstep(.1,.81,st.y)*smoothstep(.27,.82,runoff);
+            float dark=1.-smoothstep(.0,.16,st.y);
+            float weep=abs(mod(st.x+.327,2.)-1.);
+            float drain=1.-smoothstep(.012,.047,length(vec2(weep,st.y-.738)));
+            color*=(.67+.652*cement+.051*tileTone)*(1.-.238*dark-.196*marks-.503*drain);
+            color*=1.-.213*grid(p*vec2(.5,1.),vec2(.0045)).x;
         }else if(kind==94){
             // 预制石材的伸缩缝、模板孔和从压顶渗下的细水痕。
             vec2 p=vec2(st.x,point.y);
@@ -1081,8 +1114,10 @@ export const fragmentShader = `
             vec2 joint=grid(ribs,vec2(.019,.011));
             vec2 glint=grid(ribs+vec2(.702,.467),vec2(.052,.412));
             float worn=luma(tile(panels,local.xz*.97,vec2(1.,0.)));
-            color*=.588+.62*worn+.112*rib.x*rib.y-.32*joint.y;
-            color+=light*(glint.x*glint.y*.241+.047*fres);
+            float crown=rib.x*rib.y;
+            float shadow=grid(ribs+vec2(.281,.513),vec2(.067,.41)).x*rib.y;
+            color*=.566+.61*worn+.122*crown-.28*joint.y-.133*shadow;
+            color+=light*(glint.x*glint.y*(.189+.113*worn)+.047*fres);
             color*=1.-.5*smoothstep(.432,.482,edge);
         #else
         }else if(kind==11){
@@ -1189,17 +1224,6 @@ export const fragmentShader = `
             vec2 edge=grid(st*vec2(48.,36.),vec2(.077));
             color*=.693+.512*fold+.224*(yarn-.389);
             color+=light*(.031*fres+.047*max(edge.x,edge.y));
-        }else if(kind==60){
-            vec2 p=vec2(st.x,st.y);
-            float tileTone=random2(vec2(floor(st.x*.25),.3));
-            float cement=luma(tile(panels,p*vec2(.368,.426),vec2(0.,1.)));
-            float runoff=noise(p*vec2(11.,.642))*.56+noise(p*vec2(42.,1.227))*.44;
-            float marks=smoothstep(.1,.81,st.y)*smoothstep(.27,.82,runoff);
-            float dark=1.-smoothstep(.0,.16,st.y);
-            float weep=abs(mod(st.x+.327,2.)-1.);
-            float drain=1.-smoothstep(.012,.047,length(vec2(weep,st.y-.738)));
-            color*=(.67+.652*cement+.051*tileTone)*(1.-.238*dark-.196*marks-.503*drain);
-            color*=1.-.213*grid(p*vec2(.5,1.),vec2(.0045)).x;
         #endif
         }else{
             vec3 metal=tile(panels,plane*.61,vec2(1.,0.));

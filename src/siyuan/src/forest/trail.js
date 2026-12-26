@@ -149,7 +149,9 @@ function litter(patch, z0, z1) {
                 2
             );
         } else {
-            patch.oval(p, size, 0.46 * size, 0.69 * size, choose(r, stones), 0, 5, 0.28);
+            p.y -= size * 0.061;
+            patch.oval(p, size, 0.47 * size, 0.69 * size, choose(r, stones), -1, size > 0.054 ? 7 : 5,
+                0.34, Surface.rock, 0.29 * sin(z * 24.7));
         }
     }
     for (let i = 0; i < 4; i++) {
@@ -326,17 +328,17 @@ function lowerBough(patch, start) {
     if (start === 0) bush(patch, at(-6.23, 1.36), 2.48);
 }
 
-export async function trail(scene, mat, grove) {
+export async function trail(scene, mat, grove, signal) {
     const tiles = [];
     for (let start = 30; start >= -75; start -= 5) {
-        await yieldToPage();
+        await yieldToPage(signal);
         const field = new Patch(5524 + start * 13, Surface.plain, 35, grove);
         terrainMesh(field, start);
         for (const side of [-1, 1]) stand(field, start, side);
         lowerBough(field, start);
         tiles.push(field.plant(scene, mat));
         if (start >= -70) {
-            await yieldToPage();
+            await yieldToPage(signal);
             const part = new Patch(11294 + start * 43, Surface.plain, 21);
             litter(part, start, start + 5);
             for (const side of [-1, 1]) verge(part, start, start + 5, side);
@@ -347,7 +349,7 @@ export async function trail(scene, mat, grove) {
             if (cover) tiles.push(cover);
         }
     }
-    const trees = await woods(scene, mat, at, grove);
+    const trees = await woods(scene, mat, at, grove, signal);
     return (z) => {
         for (const show of tiles) show(z);
         trees(z);

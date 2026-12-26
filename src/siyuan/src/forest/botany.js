@@ -138,7 +138,8 @@ function instances(scene, mat, {patch, sites, tones, distant, fine}) {
         if (batch === patch.sprays) mesh.renderOrder = 2;
         scene.add(mesh);
         const tinted = tones && (batch === patch.sprays || !patch.sprays.indices.length);
-        parts.push({mesh, tinted, twig: fine && batch === patch.solid, visible: []});
+        const visible = new Int32Array(sites.length).fill(-1);
+        parts.push({mesh, tinted, twig: fine && batch === patch.solid, visible});
     }
     // 不同镜头共用同一批实例。先剔除整片林地，只检查剩余地块中的树和枝条。
     const reach = patch.solid.reach;
@@ -152,7 +153,35 @@ function instances(scene, mat, {patch, sites, tones, distant, fine}) {
         tile.box.union(box);
         tile.rows.push({box, matrix, tone: tones?.[i]});
     }
-    const blocks = Array.from(tiles.values());
+    // 镜头始终朝步道前方。让近处枝叶先写入深度，三种视角都能跳过被挡住的片元。
+    const blocks = Array.from(tiles.values()).sort((a, b) => b.box.max.z - a.box.max.z);
+    // 按绘制顺序存成连续数组。包围盒保留双精度，变换和颜色与显卡中的实例属性同精度。
+    const boxes = new Float64Array(sites.length * 6);
+    const matrices = new Float32Array(sites.length * 16);
+    const colors = tones && new Float32Array(sites.length * 3);
+    let index = 0;
+    for (const tile of blocks) {
+        tile.rows.sort((a, b) => b.box.max.z - a.box.max.z);
+        tile.first = index;
+        for (const {box, matrix, tone} of tile.rows) {
+            box.min.toArray(boxes, index * 6);
+            box.max.toArray(boxes, index * 6 + 3);
+            matrix.toArray(matrices, index * 16);
+            if (tone) tone.toArray(colors, index * 3);
+            index++;
+        }
+        tile.end = index;
+        tile.rows = null;
+    }
+    // 按平面法向选最远的角，避免每帧把包围盒复制回临时对象。
+    function inside(planes, at) {
+        for (let i = 0; i < 6; i++) {
+            const {normal: {x, y, z}, constant} = planes[i];
+            if (x * boxes[at + (x > 0 ? 3 : 0)] + y * boxes[at + (y > 0 ? 4 : 1)] +
+                z * boxes[at + (z > 0 ? 5 : 2)] + constant < 0) return false;
+        }
+        return true;
+    }
     const upload = (attribute, count) => {
         attribute.clearUpdateRanges();
         attribute.addUpdateRange(0, count * attribute.itemSize);
@@ -170,16 +199,21 @@ function instances(scene, mat, {patch, sites, tones, distant, fine}) {
             for (const tile of blocks) {
                 const b = tile.box;
                 if (b.max.z <= front || b.min.z >= back || !frustum.intersectsBox(b)) continue;
-                for (const row of tile.rows) {
-                    const box = row.box;
-                    if (box.max.z <= front || box.min.z >= back || !frustum.intersectsBox(box)) continue;
+                for (let row = tile.first; row < tile.end; row++) {
+                    const at = row * 6;
+                    if (boxes[at + 5] <= front || boxes[at + 2] >= back) continue;
+                    if (!inside(frustum.planes, at)) continue;
                     for (const part of parts) {
                         // 细梢的叶片始终保留，只有亚像素宽的叶柄在远处省略。
-                        if (part.twig && (shadow || box.max.z < z - twigRange)) continue;
+                        if (part.twig && (shadow || boxes[at + 5] < z - twigRange)) continue;
                         const i = part.count++;
                         if (part.visible[i] === row) continue;
-                        part.mesh.setMatrixAt(i, row.matrix);
-                        if (part.tinted) part.mesh.setColorAt(i, row.tone);
+                        const matrix = part.mesh.instanceMatrix.array;
+                        for (let k = 0; k < 16; k++) matrix[16 * i + k] = matrices[16 * row + k];
+                        if (part.tinted) {
+                            const tone = part.mesh.instanceColor.array;
+                            for (let k = 0; k < 3; k++) tone[3 * i + k] = colors[3 * row + k];
+                        }
                         part.visible[i] = row;
                         part.changed = true;
                     }
@@ -306,16 +340,6 @@ export function botany(scene, mat) {
         .filter((entry) => entry.sites.length)
         .map((entry) => instances(scene, mat, entry));
     const trees = grove();
-    // 每次绘制前按当前相机筛选实例。主视野之外的植被仍可投影、出现在水中。
-    const frustum = new Frustum(),
-        projection = new Matrix4();
-    const show = (z, camera, twigRange = Infinity) => {
-        if (camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
-        frustum.setFromProjectionMatrix(
-            projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-        );
-        for (const draw of groups) draw(z, frustum, camera.isOrthographicCamera, twigRange);
-    };
     return {
         trees,
         lilyPads,
@@ -323,7 +347,20 @@ export function botany(scene, mat) {
             for (const entry of trees.groups) {
                 if (entry.sites.length) groups.push(instances(scene, mat, entry));
             }
-            return show;
+            return drawGroups(groups);
         },
+    };
+}
+
+// 绘制时只保留分组后的实例，不让每帧执行的闭包继续持有苗圃生成时的高精度顶点。
+function drawGroups(groups) {
+    const frustum = new Frustum(),
+        projection = new Matrix4();
+    return (z, camera, twigRange = Infinity) => {
+        if (camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
+        frustum.setFromProjectionMatrix(
+            projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        );
+        for (const draw of groups) draw(z, frustum, camera.isOrthographicCamera, twigRange);
     };
 }

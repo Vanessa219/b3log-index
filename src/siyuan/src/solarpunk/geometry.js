@@ -98,6 +98,8 @@ export const finish = {
     impeller: 93,
     precast: 94,
     turf: 95,
+    handrail: 96,
+    mulch: 97,
 };
 export const ivory = 0xf5f5eb,
     steel = 0x8aa5b2,

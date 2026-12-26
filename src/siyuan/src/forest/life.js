@@ -156,21 +156,21 @@ function driftingLights(scene, uniforms) {
 // 同一页面切换静态背景后重建场景时，已逃走的动物也不再出现。
 const fled = new Set();
 
-export async function wildlife(scene, mat, uniforms, lilyPads) {
+export async function wildlife(scene, mat, uniforms, lilyPads, signal) {
     const day = new Group();
     const night = new Group();
     scene.add(day, night);
     const graze = grazers(day, mat, fled);
-    await yieldToPage();
+    await yieldToPage(signal);
     const pause = visitors(scene, mat, day, fled);
-    await yieldToPage();
+    await yieldToPage(signal);
     const swing = monkeys(scene, mat, day, fled);
     const gulls = lakeBirds(day, mat);
     const flock = Array.from({length: 3}, () => swallow(day, mat));
-    await yieldToPage();
+    await yieldToPage(signal);
     const visit = insects(scene, mat, uniforms);
     const swim = school(day, uniforms);
-    await yieldToPage();
+    await yieldToPage(signal);
     const forage = nocturnal(scene, mat, night);
     const frogs = lakeFrogs(night, mat, lilyPads);
     const lights = driftingLights(scene, uniforms);

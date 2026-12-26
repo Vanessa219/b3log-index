@@ -1,4 +1,5 @@
 import {Box3, Frustum, MathUtils, Matrix4} from "three";
+import {releaseStaticBuffers} from "../vertices.js";
 import {uploadTexture} from "../forest/textures.js";
 import {yieldToPage} from "../forest/math.js";
 import {ambientVolume} from "./ambient.js";
@@ -13,7 +14,7 @@ import {market} from "./market.js";
 import {behindWall} from "./retail.js";
 import {roastery} from "./roastery.js";
 import {storefronts} from "./storefronts.js";
-import {station, avenue, crossing, farm, terrace} from "./walkway.js";
+import {station, avenue, crossing, farm, terrace, hiddenByDeck} from "./walkway.js";
 import {irrigation} from "./nursery.js";
 import {vertiport} from "./port.js";
 import {platformGate, timetable, transit} from "./transit.js";
@@ -28,6 +29,7 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
     renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
         throw new Error(gl.getShaderInfoLog(fragment) || gl.getShaderInfoLog(vertex) || gl.getProgramInfoLog(program));
     };
+    const skyline = prepareSkyline(signal);
     const images = {
         leaves: import(/* webpackChunkName: "forest-plants", webpackPreload: true */ "../forest/maps/plants.webp"),
         walls: import(/* webpackChunkName: "city-cladding", webpackPreload: true */ "./maps/cladding.webp"),
@@ -42,7 +44,6 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         wood: import(/* webpackChunkName: "forest-wood", webpackPreload: true */ "../forest/maps/wood.webp"),
         branches: import(/* webpackChunkName: "city-canopies", webpackPreload: true */ "./maps/branches.webp"),
     };
-    const skyline = prepareSkyline(signal);
     const {place, placeFixed, bake, depth, uniforms, silhouettes, reflections, updateBoard} = lighting(
         scene,
         renderer,
@@ -54,6 +55,7 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         anisotropy, alpha: name === "leaves" || name === "crops" || name === "branches",
     }));
     // 站台和种植舱长度远大于宽度。用包围盒分别检查视锥和镜像视锥，避免背后整段重绘。
+    let volume = ambientVolume(renderer);
     const plantings = [],
         trees = [],
         blocks = [],
@@ -98,7 +100,8 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         const near = mesh.layers.isEnabled(1);
         if (!near && !mesh.material.transparent) mesh.renderOrder = 1;
         const occluder = near && !shop;
-        blocks.push({mesh, lights: args[0].lights, bounds, mirror, shop, occluder, reflective: mesh.layers.isEnabled(3)});
+        volume.add(mesh, bounds, args[0].lights);
+        blocks.push({mesh, bounds, mirror, shop, occluder, reflective: mesh.layers.isEnabled(3)});
         return mesh;
     }
     // 模型生成、贴图解码与着色器编译可以并行，第一次烘焙才需要所有贴图。
@@ -118,24 +121,26 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
                 trees.push({tree, full: tree.drawRange.count});
             }
         }
+        const flights = aviation(place),
+            service = irrigation(place),
+            elevators = lifts(place),
+            assemble = workshop(place);
+        await yieldToPage(signal);
+        const trains = await transit(place, updateBoard, signal);
+        if (signal.aborted) return;
+        const robots = streetRobots(place, camera.position);
+        await skyline(fixed);
+        return {flights, service, elevators, assemble, trains, robots};
     }
-    await Promise.all([buildDistrict(), ...loading]);
+    const [district] = await Promise.all([buildDistrict(), ...loading]);
     if (signal.aborted) return;
-    const flights = aviation(place),
-        service = irrigation(place),
-        elevators = lifts(place),
-        assemble = workshop(place);
-    await yieldToPage();
-    if (signal.aborted) return;
-    const trains = await transit(place, updateBoard, signal);
-    if (signal.aborted) return;
-    const robots = streetRobots(place, camera.position);
-    await skyline(fixed);
-    if (signal.aborted) return;
+    const {flights, service, elevators, assemble, trains, robots} = district;
     // 日照深度只依赖几何和叶片贴图。显卡烘焙时，CPU 同步生成局部光照体积。
+    releaseStaticBuffers(scene);
     renderer.compile(scene, camera);
     bake();
-    uniforms.irradiance.value = await ambientVolume(blocks, renderer, signal);
+    uniforms.irradiance.value = await volume.finish(signal);
+    volume = null;
     if (signal.aborted) return;
 
     const gaze = observer(camera, signal, redraw);
@@ -207,7 +212,8 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         }
         reflections(blocks, s);
         for (const {mesh, bounds, mirror, shop, occluder, reflective} of blocks) {
-            const direct = frustum.intersectsBox(bounds) && !behindWall(shop, bounds, camera.position, frustum);
+            const direct = frustum.intersectsBox(bounds) && !hiddenByDeck(bounds, camera.position) &&
+                !behindWall(shop, mesh.geometry.boundingBox, camera.position, frustum);
             const reflected = mirrorVisible && reflective && frustum.intersectsBox(mirror);
             mesh.visible = direct || reflected;
             if (direct) mesh.layers.enable(0);

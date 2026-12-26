@@ -203,7 +203,7 @@ function oldTree(patch, at, side, z, offset, radius, reach, high, rich) {
     if (rich && sin(z * 1.51) > 0.071) climber(patch, trunk, radius, side);
 }
 
-export async function woods(scene, mat, at, trees) {
+export async function woods(scene, mat, at, trees, signal) {
     // 入口的两株老树和第二排树错开，让左右近景依次越过画面，在林道尽头留下通往湖畔的出口。
     const groups = [];
     const stands = [
@@ -235,7 +235,7 @@ export async function woods(scene, mat, at, trees) {
         ],
     ];
     for (const [i, rows] of stands.entries()) {
-        await yieldToPage();
+        await yieldToPage(signal);
         const patch = new Patch(285 + i * 57, Surface.bark, 33, trees);
         for (const row of rows) oldTree(patch, at, ...row, i !== 2 && i !== 5);
         groups.push(patch.plant(scene, mat));

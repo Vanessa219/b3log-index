@@ -1,4 +1,5 @@
 import {axis} from "./route.js";
+import {farmPiers} from "./street.js";
 import {Block, finish, ice, gold, ink, ivory, steel, v} from "./geometry.js";
 import {concourse, shops} from "./fixtures.js";
 import {interchange} from "./interchange.js";
@@ -6,6 +7,14 @@ import {beds} from "./nursery.js";
 import {sign, wayfinding} from "./signs.js";
 import {arch, canopy} from "./structure.js";
 import {gardens} from "./gardens.js";
+
+// 扶手的套管两端收口到圆管，深色垫圈压在接缝处。随附近的玻璃夹一起裁剪。
+function sleeve(b, a, c) {
+    const left = a.clone().lerp(c, 0.055), right = c.clone().lerp(a, 0.055);
+    b.rod(a, left, 0.036, 0x2f3839, finish.metal, 0.041, 16);
+    b.rod(left, right, 0.041, 0x97a7a7, finish.handrail, 0.041, 16);
+    b.rod(right, c, 0.041, 0x2f3839, finish.metal, 0.036, 16);
+}
 
 function balcony(b, glass, from, to, side, half) {
     const n = Math.ceil((to - from) / 1.45);
@@ -16,7 +25,7 @@ function balcony(b, glass, from, to, side, half) {
         const p = (s, y) => v(axis(s) + side * half, y, -s);
         const alloy = finish.metal;
         b.rod(p(a, 0.03), p(a, 1.042), 0.031, steel, alloy);
-        b.rod(p(a, 1.072), p(c, 1.072), 0.037, 0x41535e, alloy, 0.037, 12);
+        b.rod(p(a, 1.072), p(c, 1.072), 0.037, 0x41535e, finish.handrail, 0.037, 16);
         b.rod(p(a, 1.101), p(c, 1.101), 0.011, 0xa9b5ad, alloy, 0.011, 6);
         // 玻璃底边落进铝槽。光带藏在槽内，圆扶手以套筒连接。
         b.rod(p(a, 0.057), p(c, 0.057), 0.055, 0x3d4b51, alloy, 0.055, 6);
@@ -28,20 +37,15 @@ function balcony(b, glass, from, to, side, half) {
         trim.rod(p(a, 0.074), p(a, 0.178), 0.056, steel, alloy, 0.045, 7);
         // 起点与横栏相交，套筒收在封闭的弯头上，避免从桥侧看见空管口。
         if (j === 0) b.ball(x, 1.072, -a, 0.046, 0.046, 0.046, steel, alloy, 10);
-        trim.rod(p(j ? a - 0.052 : a, 1.072), p(a + 0.052, 1.072), 0.042, steel, alloy, 0.042, 10);
+        sleeve(trim, p(j ? a - 0.052 : a, 1.072), p(a + 0.052, 1.072));
         for (const h of [0.284, 0.914]) {
             trim.box(x, h, -a, 0.057, 0.061, 0.173, 0x3f5158, alloy);
             trim.box(x - side * 0.033, h, -a, 0.015, 0.046, 0.158, steel, alloy);
-            for (const k of [-1, 1])
-                trim.rod(
-                    v(x - side * 0.041, h, -a + 0.054 * k),
-                    v(x - side * 0.047, h, -a + 0.054 * k),
-                    0.009,
-                    0x29343e,
-                    alloy,
-                    0.006,
-                    5
-                );
+            for (const k of [-1, 1]) {
+                const head = v(x - side * 0.046, h, -a + 0.054 * k);
+                trim.rod(v(x - side * 0.04, h, head.z), head, 0.009, 0x354147, alloy, 0.008, 6);
+                trim.rod(head, v(x - side * 0.047, h, head.z), 0.008, steel, alloy, 0.003, 6);
+            }
         }
         trim.rod(p(a, 0.997), p(a, 1.041), 0.04, 0x273037, alloy, 0.042, 8);
         if (j === n - 1) {
@@ -56,7 +60,7 @@ function balcony(b, glass, from, to, side, half) {
 function returnRail(b, glass, s, side, inner, outer) {
     const p = (k, h) => v(axis(s) + k * side, h, -s);
     const spans = Math.ceil((outer - inner) / 1.52);
-    b.rod(p(inner, 1.072), p(outer, 1.072), 0.037, 0x41535e, finish.metal, 0.037, 12);
+    b.rod(p(inner, 1.072), p(outer, 1.072), 0.037, 0x41535e, finish.handrail, 0.037, 16);
     b.box(p((inner + outer) / 2, 0).x, 0.065, -s, outer - inner, 0.112, 0.086, 0x445055, finish.metal);
     for (let j = 1; j <= spans; j++) {
         const k = inner + ((outer - inner) * j) / spans;
@@ -80,6 +84,25 @@ function joint(b, s, half) {
             detail.rod(p, p.clone().add(v(0, 0.006, 0)), 0.012, 0x394245, finish.metal, 0.002, 6);
         }
     }
+}
+
+// 取连续实心铺装内缩约 9 厘米的矩形。弯桥与站台逐渐放宽的外沿不作遮挡物。
+const decks = [
+    [-3.61, 4.21, -30.91, 15.91],
+    [-0.51, 10.51, -94.91, -60.09],
+    [-2.31, 12.31, -94.91, -84.09],
+];
+
+export function hiddenByDeck({min, max}, eye) {
+    if (max.y >= 0 || eye.y <= 0) return false;
+    // 镜头和包围盒顶面四角的投影都在同一块地板内时，更低的点只会投得更靠近镜头。
+    const t = eye.y / (eye.y - max.y);
+    for (const [left, right, far, near] of decks) {
+        if (eye.z <= far || eye.z >= near || eye.x <= left || eye.x >= right) continue;
+        if (eye.x + (min.x - eye.x) * t > left && eye.x + (max.x - eye.x) * t < right &&
+            eye.z + (min.z - eye.z) * t > far && eye.z + (max.z - eye.z) * t < near) return true;
+    }
+    return false;
 }
 
 function pavement(b, from, to, half) {
@@ -276,11 +299,11 @@ export function farm(place) {
     for (const side of [-1, 1]) {
         b.box(5 + side * 3.8, -0.55, -72, 3.68, 1, 24, steel);
         b.box(5 + side * 3.8, -0.94, -60, 3.78, 0.24, 0.19, ivory);
-        for (const s of [62, 72, 82]) {
-            const x = side < 0 ? -7.6 : 10.2;
-            b.rod(v(x, -30, -s), v(x, -11, -s), 0.82, steel);
-            b.rod(v(x, -11, -s), v(5 + side * 3.43, -0.8, -s), 0.84, steel);
-        }
+    }
+    for (const {x, s, side, r} of farmPiers) {
+        b.rod(v(x, -30, -s), v(x, -11, -s), r, steel, finish.metal, r, 12);
+        b.rod(v(x, -11, -s), v(5 + side * 3.43, -0.8, -s), 0.84, steel, finish.metal, 0.74, 12);
+        b.slab(x, -11.55, -s, 2.04, 1.26, 2.04, 0.76, 0x596b72, finish.metal);
     }
     for (const [idx, x, s, width] of [
         [2, 5, 60.05, 2.84],
@@ -306,7 +329,7 @@ function outlookRail(b, glass) {
     b.box(5, 0.058, z, 14.563, 0.116, 0.127, 0x475158, alloy);
     b.box(5, 0.112, z + 0.049, 14.534, 0.022, 0.023, 0x939993, alloy);
     b.box(5, 0.066, z + 0.066, 14.524, 0.019, 0.009, 0xffd199, finish.trim);
-    b.rod(v(left, 1.072, z), v(right, 1.072, z), 0.037, 0x41535e, alloy, 0.037, 12);
+    b.rod(v(left, 1.072, z), v(right, 1.072, z), 0.037, 0x41535e, finish.handrail, 0.037, 16);
     b.rod(v(left, 1.032, z), v(right, 1.032, z), 0.015, 0x8c9a9a, alloy, 0.015, 7);
     const cuts = [-7.27, -5.731, -4.217, -2.801, -1.372, 1.372, 2.801, 4.217, 5.731, 7.27];
     for (let j = 1; j < cuts.length; j++) {
@@ -316,7 +339,7 @@ function outlookRail(b, glass) {
         if (j === cuts.length - 1) continue;
         b.casing(x, 0.165, z, 0.123, 0.168, 0.116, 0.018, 0x64747b);
         b.rod(v(x, 0.19, z), v(x, 1.071, z), 0.026, steel, alloy);
-        trim.rod(v(x - 0.059, 1.072, z), v(x + 0.059, 1.072, z), 0.041, steel, alloy, 0.041, 10);
+        sleeve(trim, v(x - 0.059, 1.072, z), v(x + 0.059, 1.072, z));
         for (const h of [0.241, 0.907]) {
             trim.casing(x, h, z, 0.12, 0.059, 0.064, 0.012, 0x53626a);
             for (const side of [-1, 1]) {

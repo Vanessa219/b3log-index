@@ -3,6 +3,7 @@ import {tau} from "../forest/math.js";
 import {sign} from "./signs.js";
 import {vehicles} from "./vehicles.js";
 import {pad} from "./airways.js";
+import {padPiers, roadCenter, roadPiers} from "./street.js";
 
 const alloy = 0x858e91,
     dark = 0x29363e,
@@ -33,15 +34,21 @@ export function vertiport(place) {
         }
     }
     b.box(x, y + 0.029, -s, 2.41, 0.022, 0.39, ivory);
-    for (const k of [-1, 1]) {
+    // 连廊两侧的墩柱比桥面宽，横梁跨过两侧柱头，支座贴合桥底。
+    const deck = y - 0.863;
+    const support = padPiers[0].x;
+    b.slab(support, deck - 0.811, -s, 1.576, 0.632, 5.891, 0.192, alloy, finish.precast, 1, 0, 2);
+    for (const {x: px, s: at, r, side: k} of padPiers) {
         b.box(x + 1.1 * k, y + 0.031, -s, 0.38, 0.022, 3.76, ivory);
-        b.rod(v(x + 5.89, -18, -s + k * 2.243), v(x, -0.13, -s + k * 2.243), 0.716, alloy, finish.metal, 0.46);
-        b.rod(v(x + 6.433, -30, -s + k * 2.243), v(x + 6.433, -0.22, -s + k * 2.243), 0.9, dark, finish.metal, 0.591);
+        b.rod(v(x + 5.89, -18, -at), v(x, -0.13, -at), 0.716, alloy, finish.metal, 0.46);
+        b.rod(v(px, -30, -at), v(px, deck - 0.791, -at), r, dark, finish.metal, 0.591);
+        b.box(px, deck - 0.09, -s + k * 1.174, 1.157, 0.188, 0.87, dark, finish.metal);
+        b.rod(v(px, -18, -at), v(px, -16.88, -at), 0.936, alloy, finish.metal, 0.936, 10);
         b.box(x + 7.41, y + 0.62, -s + k * 1.687, 5.744, 0.061, 0.067, steel, finish.metal);
         for (let j = 0; j < 5; j++)
             b.box(x + 5.21 + j * 0.852, y + 0.266, -s + k * 1.687, 0.076, 0.758, 0.071, steel, finish.metal);
     }
-    b.box(x + 7.471, y - 0.431, -s, 5.984, 0.863, 3.661, ink, finish.metal);
+    b.box(x + 7.471, (y + deck) / 2, -s, 5.984, y - deck, 3.661, ink, finish.metal);
     b.box(x + 7.77, y + 0.529, -s + 1.782, 4.79, 1.105, 0.24, dark);
     b.box(x + 7.77, y + 0.59, -s + 1.919, 4.191, 0.061, 0.054, marker, finish.trim);
     b.box(x, y - 0.342, -s + 5.945, 4.12, 0.853, 0.251, ink);
@@ -81,9 +88,14 @@ function expressway(b) {
                 b.rod(p(s, w, 3.8), p(s, w * 0.72, 3.91), 0.067, 0xffce88, finish.lamp);
             }
         }
-        if (s % 22 === 0) {
+        const pier = roadPiers.get(s);
+        if (pier) {
             const x = curve(s);
-            b.rod(v(7.137, -30, -s), v(x, deckHeight - 0.378, -s), 0.79, dark, finish.metal, 0.667, 6);
+            // 斜撑在街道净空以上起弯，底部竖直段不侵入外侧车道。
+            const elbow = v(pier.x, -25.35, -s);
+            b.rod(v(pier.x, -30, -s), elbow, pier.r, dark, finish.metal, pier.r, 10);
+            b.rod(elbow, v(x, deckHeight - 0.378, -s), pier.r, dark, finish.metal, 0.667, 10);
+            b.slab(pier.x, elbow.y - 0.42, -s, 1.97, 0.94, 1.97, 0.78, alloy, finish.metal);
             b.box(x, deckHeight - 1, -s, 6.194, 1.1, 1.447, alloy, finish.metal);
         }
     }
@@ -105,7 +117,7 @@ export function streetPose(i, time) {
     const speed = upper ? 11.42 + lane : 7.4 + lane;
     const distance = (offset + speed * time + 2.16 * Math.sin(time * 0.37 + lane)) % (upper ? 156 : 220);
     const at = upper ? (dir > 0 ? 234 - distance : 78 + distance) : dir > 0 ? 210 - distance : distance - 10;
-    const x = upper ? curve(at) + dir * 1.47 : 0.685 + (lane - 1.5) * 2.836;
+    const x = upper ? curve(at) + dir * 1.47 : roadCenter + (lane - 1.5) * 2.836;
     const yaw = (dir > 0 ? 0 : Math.PI) + (upper ? Math.atan2(curve(at - 1) - curve(at + 1), 2) : 0);
     const roll = upper ? dir * 0.009 * Math.sin((at - 109) * 0.064) : 0;
     return {x, at, y: upper ? deckHeight : -30, yaw, roll, lane, distance};

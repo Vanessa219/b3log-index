@@ -1,4 +1,22 @@
-import {Uint16BufferAttribute, Uint32BufferAttribute} from "three";
+import {StaticDrawUsage, Uint16BufferAttribute, Uint32BufferAttribute} from "three";
+
+// 场景只绑定一个 WebGL 上下文，丢失后会退出并重新建模。静态几何上传后只用包围体和索引数，
+// 不再保存 CPU 副本。骨骼蒙皮、随风变形的顶点及实例矩阵仍在 CPU 上更新。
+function releaseArray() {
+    this.array = null;
+}
+
+export function releaseStaticBuffers(scene) {
+    scene.traverse(({isMesh, geometry}) => {
+        if (!isMesh || !geometry.index || geometry.attributes.position.usage !== StaticDrawUsage) return;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        for (const attribute of [geometry.index, ...Object.values(geometry.attributes)]) {
+            if (attribute.usage === StaticDrawUsage && !attribute.isInstancedBufferAttribute) {
+                attribute.onUpload(releaseArray);
+            }
+        }
+    });
+}
 
 // 生成期间保留双精度，最后一次性转换为显卡属性。各通道按顶点数同步扩容，
 // 避免为成片的树叶、楼体和地形反复扩展大型 JS 数组。

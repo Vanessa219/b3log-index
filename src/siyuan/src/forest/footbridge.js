@@ -1,7 +1,9 @@
 import {CatmullRomCurve3} from "three";
-import {Surface, v} from "./geometry.js";
+import {Indices} from "../vertices.js";
+import {Patch, Surface, v} from "./geometry.js";
 import {Sprig} from "./textures.js";
 import {bridge, span, level} from "./route.js";
+import {blade} from "./wildflowers.js";
 import {random, tau} from "./math.js";
 
 const {sin, cos} = Math;
@@ -10,6 +12,7 @@ const point = (x, z, h = 0) => v(x, level(z) + h, z);
 // 每块桥板共用相邻的缝线。中间踩踏区稍低，翘曲和磕碰集中在两端，与镜头走过的拱度保持一致。
 function deck(patch, rand) {
     const count = 33;
+    const fall = random(7921);
     const seam = (i) => bridge - span + (i * span * 2) / count + (i > 0 && i < count ? 0.023 * sin(i * 4.37) : 0);
     const shades = [0xab9a87, 0x9e9587, 0xbaa78f, 0xa7957f, 0xa9937f];
     for (let i = 0; i < count; i++) {
@@ -47,13 +50,22 @@ function deck(patch, rand) {
                     along + scale * x,
                     tint,
                     j === 0 || j === 5 ? 0.5 : j === 1 || j === 4 ? 0.75 : 1,
-                    0,
+                    dz / (2 * h) + 0.5,
                     0,
                     Surface.timber
                 );
                 if (j && k) patch.solid.quad(index - strips - 2, index - strips - 1, index - 1, index);
             }
         }
+        // 风把少量枯叶吹到桥板边。用木板自身的下沉量和桥拱高差托住叶片两端。
+        if (fall() < 0.47) continue;
+        const side = fall() < 0.5 ? -1 : 1;
+        const x = side * (0.39 + 0.69 * Math.sqrt(fall()));
+        const t = x / w, angle = fall() * tau, length = 0.053 + 0.083 * fall();
+        const y = 0.006 * sin(i * 4.26 + t) - sag * (1 - t * t) - 0.006 * t ** 4;
+        const rise = level(z + length * sin(angle)) - level(z);
+        blade(patch, point(x, z, y + 0.004), angle, length, length * 0.241, rise,
+            length * (0.038 + 0.107 * fall()), fall() < 0.4 ? 0x816336 : 0xb68943);
     }
 }
 
@@ -93,6 +105,11 @@ function rope(patch, path, radii, color) {
                 n.addScaledVector(tangents[i], -slope * sin(a)).normalize();
                 const idx = patch.solid.vertex(p, n, u, distance, color, tone, seed + ply * 0.37, 0, Surface.rope);
                 if (i && k) patch.solid.quad(idx - stride - 1, idx - stride, idx - 1, idx);
+                // 远处和阴影仍用三股绳的外轮廓，沿捻向和截面各隔一点取样，保留每段末端。
+                if (i && k && k % 2 === 0 && (i % 2 === 0 || i === steps)) {
+                    const prev = idx - (i % 2 ? 1 : 2) * stride;
+                    patch.coarse.push(prev - 2, prev, idx - 2, prev, idx - 2, idx);
+                }
             }
         }
     }
@@ -204,11 +221,15 @@ function growth(patch, post, radius, side, rand) {
 }
 
 // 先确定实际桩位和上下两道绳结的高度，再按相邻绳结之间的距离下垂，两侧的松紧不同。
-export function footbridge(patch) {
+export function footbridge(patch, scene, mat) {
     const rand = random(8567);
     const moss = random(38273);
+    const ropes = [];
     deck(patch, rand);
     for (const side of [-1, 1]) {
+        // 两岸相接的绳栏按左右分批，各自的顶点编号都可用 16 位索引。
+        const cords = new Patch(8567 + side, Surface.plain, patch.solid.reach);
+        cords.coarse = new Indices();
         const x = side * 1.035;
         const path = Array.from({length: 13}, (_, i) => point(x, bridge - span + (span * i) / 6, -0.164));
         patch.tube(
@@ -245,13 +266,25 @@ export function footbridge(patch) {
             if (moss() < 0.53) growth(patch, post, radius, side, moss);
             for (const k of [0, 1]) {
                 const h = k ? height - 0.082 - rand() * 0.089 : 0.285 + rand() * 0.112;
-                lash(patch, post, h, radius + (k ? 0.017 : 0.024), rand);
+                lash(cords, post, h, radius + (k ? 0.017 : 0.024), rand);
                 const inset = radius + (k ? 0.013 : 0.019);
                 const knot = post(h);
                 if (last[k])
-                    rail(patch, last[k], knot.clone().add(v(0, 0, -inset)), (k ? 0.079 : 0.052) + 0.108 * rand(), rand);
+                    rail(cords, last[k], knot.clone().add(v(0, 0, -inset)), (k ? 0.079 : 0.052) + 0.108 * rand(), rand);
                 last[k] = knot.add(v(0, 0, inset));
             }
         }
+        const full = cords.solid.indices.length, coarse = cords.coarse.length;
+        cords.solid.indices.append(cords.coarse);
+        const mesh = cords.mesh(mat);
+        mesh.geometry.setDrawRange(0, full);
+        mesh.onBeforeRender = (renderer, scene, camera, geometry) => {
+            const far = camera.isOrthographicCamera || camera.position.y < 0 || camera.position.z > bridge + span + 10;
+            geometry.setDrawRange(far ? full : 0, far ? coarse : full);
+        };
+        ropes.push(cords.plantMesh(scene, mesh));
     }
+    return z => {
+        for (const show of ropes) show(z);
+    };
 }

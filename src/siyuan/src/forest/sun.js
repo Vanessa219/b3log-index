@@ -227,7 +227,7 @@ export const airGLSL = `
         float shore=1.-smoothstep(-77.,-68.,point.z);
         air=mix(air,mix(vec3(.21,.28,.339),vec3(.048,.091,.147),night),shore);
         float distant=shore*smoothstep(38.,79.,distanceToEye);
-        air*=1.+distant*(.43*density-.21);
+        air*=1.+distant*(.43*density-.287+.24*smoothstep(1.3,5.4,point.y));
         float mist=1.-exp(-extinction*max(0.,distanceToEye-3.)*(1.-.23*distant));
         return mix(radiance*(1.-.61*shore),air*air,mist);
     }

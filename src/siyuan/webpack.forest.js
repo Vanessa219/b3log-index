@@ -16,6 +16,9 @@ module.exports = {
             // 让后台建模脚本独立运行，不在工作线程中再加载网页的 Three.js 和场景分包。
             chunks: (chunk) => chunk.name?.startsWith("forest-"),
             cacheGroups: {
+                // 山体和植被模型各自长期缓存，改动绘制逻辑只更新已有的场景脚本。
+                botany: {name: "forest-botany", test: /[\\/]flora\.bin$/, chunks: "async", enforce: true},
+                range: {name: "forest-range", test: /[\\/]range\.bin$/, chunks: "async", enforce: true},
                 recordings: {name: "forest-voices", test: /[\\/](croaks|meow|monkey|hill-monkey)\.bin$/, chunks: "async", enforce: true},
                 shared: {name: "forest-shared", minChunks: 2, minSize: 0, priority: 10},
             },

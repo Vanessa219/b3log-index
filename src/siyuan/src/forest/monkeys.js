@@ -130,7 +130,7 @@ function primate(parent, mat, {back, flank, chest, belly}) {
 function movingFur(patch, strands) {
     const {solid, rand} = patch;
     const tufts = [];
-    const root = v(), n = v(), along = v(), across = v(), temp = v();
+    const root = v(), n = v();
     for (const {start, ring, hinge, joints, counts, shade} of strands) {
         if (!counts) continue;
         for (const [i, count] of counts.entries()) {
@@ -152,7 +152,8 @@ function movingFur(patch, strands) {
                 }
                 solid.indices.push(k, k + 1, k + 2);
                 tufts.push({
-                    a, b, c, k, u: reverse ? 1 - x : x, v: reverse ? 1 - y : y,
+                    a: 3 * a, b: 3 * b, c: 3 * c, k: 3 * k,
+                    u: reverse ? 1 - x : x, v: reverse ? 1 - y : y,
                     length: reverse ? -length : length,
                     width: 0.00055 + rand() * 0.0008,
                     lift: length * (0.2 + 0.28 * rand()),
@@ -163,29 +164,45 @@ function movingFur(patch, strands) {
     }
     return (position, normal) => {
         for (const {a, b, c, k, u, v, length, width, lift, drift} of tufts) {
-            root.fromBufferAttribute(position, a);
-            across.fromBufferAttribute(position, b).sub(root);
-            along.fromBufferAttribute(position, c).sub(root);
-            root.addScaledVector(across, u).addScaledVector(along, v);
-            n.fromBufferAttribute(normal, a).multiplyScalar(1 - u - v)
-                .addScaledVector(temp.fromBufferAttribute(normal, b), u)
-                .addScaledVector(temp.fromBufferAttribute(normal, c), v).normalize();
-            along.addScaledVector(n, -along.dot(n)).normalize();
-            across.crossVectors(n, along);
-            for (let m = 0; m < 3; m++) normal.setXYZ(k + m, n.x, n.y, n.z);
-            temp.copy(root).addScaledVector(across, -width);
-            position.setXYZ(k, temp.x, temp.y, temp.z);
-            temp.copy(root).addScaledVector(across, width);
-            position.setXYZ(k + 1, temp.x, temp.y, temp.z);
-            temp.copy(root).addScaledVector(along, length).addScaledVector(n, lift).addScaledVector(across, drift);
-            position.setXYZ(k + 2, temp.x, temp.y, temp.z);
+            // 毛根沿三角形插值，毛尖顺截面的切线生长。批量更新时直接读写连续的浮点数组。
+            const dx = position[c] - position[a], dy = position[c + 1] - position[a + 1], dz = position[c + 2] - position[a + 2];
+            const x = position[a] + (position[b] - position[a]) * u + dx * v;
+            const y = position[a + 1] + (position[b + 1] - position[a + 1]) * u + dy * v;
+            const z = position[a + 2] + (position[b + 2] - position[a + 2]) * u + dz * v;
+            const w = 1 - u - v;
+            let nx = normal[a] * w + normal[b] * u + normal[c] * v;
+            let ny = normal[a + 1] * w + normal[b + 1] * u + normal[c + 1] * v;
+            let nz = normal[a + 2] * w + normal[b + 2] * u + normal[c + 2] * v;
+            const scale = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+            nx *= scale;
+            ny *= scale;
+            nz *= scale;
+            const dot = dx * nx + dy * ny + dz * nz;
+            let tx = dx - nx * dot, ty = dy - ny * dot, tz = dz - nz * dot;
+            const stretch = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1);
+            tx *= stretch;
+            ty *= stretch;
+            tz *= stretch;
+            const sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx;
+            normal[k] = normal[k + 3] = normal[k + 6] = nx;
+            normal[k + 1] = normal[k + 4] = normal[k + 7] = ny;
+            normal[k + 2] = normal[k + 5] = normal[k + 8] = nz;
+            position[k] = x - sx * width;
+            position[k + 1] = y - sy * width;
+            position[k + 2] = z - sz * width;
+            position[k + 3] = x + sx * width;
+            position[k + 4] = y + sy * width;
+            position[k + 5] = z + sz * width;
+            position[k + 6] = x + tx * length + nx * lift + sx * drift;
+            position[k + 7] = y + ty * length + ny * lift + sy * drift;
+            position[k + 8] = z + tz * length + nz * lift + sz * drift;
         }
     };
 }
 
 // 四肢和长尾共用一个动态网格。按关节位置重排每圈截面，肘、膝弯曲时保留连贯的轮廓。
 function skeleton(parent, mat, {back, limb, cuff}) {
-    const patch = new Patch(192, Surface.pelt, 19);
+    let patch = new Patch(192, Surface.pelt, 19);
     const strands = [];
     function strand(radii, shade, sides = 8, {hinge, counts, reference} = {}) {
         const start = patch.solid.xyz.length / 3;
@@ -239,10 +256,11 @@ function skeleton(parent, mat, {back, limb, cuff}) {
         8, {reference: v(1, 0, 0), counts: Array.from({length: 23}, (_, i) => 31 - i)}
     );
     const groom = movingFur(patch, strands);
-    const mesh = patch.mesh(mat);
+    const mesh = patch.mesh(mat, DynamicDrawUsage);
+    // 关节更新只改网格上的坐标和法线，释放生成截面、毛束时使用的双精度草稿。
+    patch = null;
     parent.add(mesh);
     const {position, normal} = mesh.geometry.attributes;
-    for (const attr of [position, normal]) attr.setUsage(DynamicDrawUsage);
     mesh.geometry.boundingSphere = new Sphere(v(0, -0.14, 0), 1.21);
     const axis = v(),
         tangent = v(),
@@ -286,7 +304,7 @@ function skeleton(parent, mat, {back, limb, cuff}) {
                 }
             }
         }
-        groom(position, normal);
+        groom(position.array, normal.array);
         position.needsUpdate = normal.needsUpdate = true;
     }
     return {pair, tail, update};

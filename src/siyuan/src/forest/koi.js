@@ -1,4 +1,4 @@
-import {DoubleSide, ShaderMaterial, Vector2} from "three";
+import {DoubleSide, ShaderMaterial, Vector4} from "three";
 import {Patch, v} from "./geometry.js";
 import {tau} from "./math.js";
 
@@ -41,6 +41,19 @@ function koi(index, material) {
     return mesh;
 }
 
+// 同一条轨迹也用于回推上次摆尾时的位置，滚动或暂停不会改变已经散开的波心。
+function swim(p, t, i, stream) {
+    const u = t * 0.39 + i * 1.54 + 0.13;
+    const w = t * 0.43 + i * 2.14 + 0.52;
+    const side = i % 2 ? -1 : 1;
+    p.set(
+        side * (2.05 + 0.64 * Math.sin(u)),
+        -0.092 + 0.017 * Math.sin(t * 1.83 + i),
+        stream + side * 0.69 - 0.83 * Math.sin(w)
+    );
+    return Math.atan2(0.83 * 0.43 * Math.cos(w), side * 0.64 * 0.39 * Math.cos(u)) + 0.067 * Math.sin(t * 6 + i);
+}
+
 // 沿视线将鱼的虚像投到水面，保留岸边、桥栏和浮叶的遮挡。颜色仍取决于真实水深。
 export function school(scene, uniforms) {
     const material = new ShaderMaterial({
@@ -73,28 +86,26 @@ export function school(scene, uniforms) {
                 vec3 tint=mix(color,vec3(.13,.31,.28),.23);
                 tint*=mix(vec3(1.),vec3(.48,.64,.8),night);
                 float depth=smoothstep(-.17,-.042,world.y);
-                gl_FragColor=vec4(tint*(.8+.42*sun),(.06+.36*depth)*(1.-smoothstep(8.,15.,length(cameraPosition-world))));
+                gl_FragColor=vec4(tint*(.8+.42*sun),(.063+.46*depth)*(1.-smoothstep(8.,15.,length(cameraPosition-world))));
             }
         `,
     });
     const fish = Array.from({length: 4}, (_, i) => koi(i, material));
     scene.add(...fish);
-    uniforms.rings = {value: fish.map(() => new Vector2())};
+    const tail = v();
+    uniforms.rings = {value: fish.map(() => new Vector4())};
     return (t, z) => {
+        const center = z < -40 ? -72.62 : -20.6;
         fish.forEach((mesh, i) => {
-            const u = t * 0.39 + i * 1.54 + 0.13,
-                v = t * 0.43 + i * 2.14 + 0.52;
-            const side = i % 2 ? -1 : 1;
-            mesh.position.set(
-                side * (2.05 + 0.64 * Math.sin(u)),
-                -0.092 + 0.017 * Math.sin(t * 1.83 + i),
-                (z < -40 ? -72.62 : -20.6) + side * 0.69 - 0.83 * Math.sin(v)
-            );
-            mesh.rotation.y = Math.atan2(0.41 * Math.cos(v), side * 0.25 * Math.cos(u)) + 0.067 * Math.sin(t * 6 + i);
+            mesh.rotation.y = swim(mesh.position, t, i, center);
             mesh.visible = z > mesh.position.z - 4 && z < mesh.position.z + 16;
             const ring = uniforms.rings.value[i];
-            if (mesh.visible) ring.set(mesh.position.x, mesh.position.z);
-            else ring.set(99, 99);
+            if (!mesh.visible) return ring.set(99, 99, 0, 0);
+            const age = (t * 7.4 / (2 * tau) + i * 0.382) % 1;
+            const yaw = swim(tail, t - age * (2 * tau) / 7.4, i, center);
+            const span = 0.21 * mesh.scale.x;
+            ring.set(tail.x - span * Math.cos(yaw), tail.z + span * Math.sin(yaw),
+                0.57 * age, (1 - age) * (1 + 15 * (tail.y + 0.092)));
         });
     };
 }

@@ -679,7 +679,12 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
             const scripts = [];
             const chapters = [{hidden: true}, {hidden: true}];
             const button = {
-                hidden: true, dataset: {play: "Play"}, classList: {add() {}}, parentElement: {style: {}},
+                hidden: true, dataset: {play: "Play"}, parentElement: {style: {}},
+                classList: {
+                    add() { this.still = true; },
+                    contains() { return this.still; },
+                    toggle(name, value) { this.still = value; },
+                },
                 setAttribute() {}, addEventListener(event, fn) { if (event === "click") play = fn; },
             };
             const gl = {
@@ -746,11 +751,14 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
             assert.equal(scripts.length, 1);
             assert.ok(chapters.every(el => !el.hidden), "layout is ready before the bundle arrives");
             let stop;
-            window.SiYuanForest = {start(context, fallback, city) {
-                assert.equal(city, true, "use the selection current at script completion");
+            const starts = [];
+            window.SiYuanForest = {start(context, fallback, city, paused) {
+                starts.push([city, paused]);
                 stop = fallback;
+                return () => {};
             }};
             scripts[0].onload();
+            assert.deepEqual(starts, [[true, false]], "use the selection current at script completion");
             stop(true);
             assert.ok(chapters.every(el => el.hidden));
             assert.equal(stored, "1");
@@ -760,6 +768,32 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
             assert.equal(stored, null);
             assert.equal(contexts, 2);
             assert.equal(scripts.length, 1);
+            switcher.click();
+            assert.deepEqual(starts.at(-1), [false, false], "keep playing while the new scene loads");
+            button.classList.add("is-still");
+            switcher.click();
+            assert.deepEqual(starts.at(-1), [true, true], "preserve an explicit pause across scenes");
+
+            const previous = window.SiYuanForest;
+            window.webpackChunksiyuan = ["stale"];
+            stop(false, true);
+            assert.equal(scripts.length, 1, "no automatic downloads after a failed import");
+            assert.ok(chapters.every(el => el.hidden));
+            play();
+            assert.equal(window.SiYuanForest, undefined);
+            assert.equal(window.webpackChunksiyuan.length, 0);
+            assert.equal(scripts.length, 2);
+            assert.ok(scripts[1].src.searchParams.has("retry"));
+            scripts[1].onerror();
+            assert.equal(scripts.length, 2, "failed retries stay manual");
+            switcher.click();
+            play();
+            window.SiYuanForest = {start: previous.start};
+            scripts[2].onload();
+            assert.deepEqual(starts.at(-1), [false, false], "retry the currently selected scene");
+            switcher.click();
+            assert.deepEqual(starts.at(-1), [true, false]);
+            assert.equal(scripts.length, 3, "reuse the recovered entry");
         }
     }
 });

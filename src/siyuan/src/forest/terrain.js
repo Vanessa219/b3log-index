@@ -77,6 +77,29 @@ function waterside(patch, lake) {
     }
 }
 
+// 在水线两端和几处浅凹里留下成簇的卵石。贴着真实的坡面半埋，中央仍能看见连续的湿沙。
+function shingle(patch) {
+    const r = patch.rand;
+    const colors = [0x8e745b, 0xb19b7a, 0x575953, 0x57483c, 0x918776];
+    for (const [center, reach, size] of [
+        [-2.25, 0.8, 0.13], [-1.18, 0.26, 0.064], [-0.58, 0.23, 0.042],
+        [0.32, 0.38, 0.044], [1.03, 0.43, 0.095], [1.93, 0.86, 0.14],
+    ]) {
+        const offset = 0.09 + r() * 0.26;
+        for (let j = 0; j < 12 + reach * 26; j++) {
+            const x = center + reach * (r() + r() - 1);
+            const p = at(x, beach(x) + offset + 0.62 * (r() + r() - 1));
+            if (p.y < -0.29 || p.y > 0.28) continue;
+            const width = 0.016 + size * r() ** 2.4;
+            const height = width * (0.32 + 0.42 * r());
+            p.y -= height * 0.17;
+            const tint = colors[Math.floor(r() * colors.length)];
+            patch.oval(p, width, height, width * (0.61 + 0.43 * r()), tint, -1, width > 0.073 ? 8 : 5,
+                0.35, Surface.rock, 0.62 * (r() - 0.5));
+        }
+    }
+}
+
 // 两岸以水线为原点。湾内沙洲舒缓，岬角坡陡，多留几块直达水边的植被。
 function shore(side, j) {
     const head = Math.exp(-(((j - (side > 0 ? 56 : 44)) / 12.3) ** 2));
@@ -159,15 +182,16 @@ function riverBend(patch) {
     }
 }
 
-export async function terrain(scene, mat, trees) {
+export async function terrain(scene, mat, trees, signal) {
     const brook = new Patch(412, Surface.plain, 35, trees);
-    footbridge(brook);
+    const ropes = footbridge(brook, scene, mat);
     waterside(brook, false);
     riverBend(brook);
     const stream = brook.plant(scene, mat);
-    await yieldToPage();
+    await yieldToPage(signal);
     const lake = new Patch(132, Surface.plain, 28);
     waterside(lake, true);
+    shingle(lake);
     const bank = lake.plant(scene, mat);
     const ridge = new Patch(5751, Surface.plain, 0, trees);
     headlands(ridge);
@@ -176,6 +200,7 @@ export async function terrain(scene, mat, trees) {
     horizon.traverse((object) => object.layers.disable(1));
     scene.add(horizon);
     return (z) => {
+        ropes(z);
         stream(z);
         bank(z);
         horizon.visible = z < -36;

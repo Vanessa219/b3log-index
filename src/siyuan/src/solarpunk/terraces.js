@@ -1,6 +1,8 @@
+import {Line3} from "three";
 import {Block, finish, ink, steel, ivory, v} from "./geometry.js";
 import {curvedFloors, glazedFloors} from "./curtain.js";
 import {random, tau} from "../forest/math.js";
+import {gardenRow} from "./trees.js";
 
 const {sin, cos, abs, min} = Math;
 const {metal, trim, window: glazing, tower, mirror, garden, utility} = finish;
@@ -280,6 +282,67 @@ function solarWings(b, x, y, z, w, d) {
     }
 }
 
+// 迎着观景台的三条花池跟随栏杆的折线。错开树冠，给翼板和大屏下方留出净空。
+const terraces = [
+    {start: 7, end: 17, vines: [2, 6, 7], trees: [
+        [0.067, 0.47, 1.37, 0.56, 2], [0.222, 0.63, 2.06, 0.41, 1],
+        [0.348, 0.41, 2.28, 0.54, 0], [0.518, 0.68, 1.56, 0.58, 1],
+        [0.634, 0.36, 3.18, 0.49, 2], [0.768, 0.71, 2.37, 0.38, 0],
+        [0.91, 0.35, 2.06, 0.57, 1],
+    ]},
+    {start: 12, end: 17, vines: [1, 4], trees: [
+        [0.105, 0.41, 1.74, 0.66, 1], [0.342, 0.72, 2.83, 0.48, 0],
+        [0.564, 0.34, 1.76, 0.42, 2], [0.869, 0.55, 2.33, 0.53, 1],
+    ]},
+    {start: 5, end: 13, vines: [2, 5], trees: [
+        [0.105, 0.36, 1.53, 0.48, 2], [0.307, 0.67, 1.96, 0.54, 0],
+        [0.556, 0.55, 1.29, 0.51, 1], [0.669, 0.4, 1.84, 0.44, 2],
+        [0.914, 0.57, 1.72, 0.56, 1],
+    ]},
+];
+
+// 玻璃为相邻立柱之间的平面。沿实际管段插值绕过立柱，不沿挑檐的理想圆弧估算位置。
+function drape(b, plants, rim, j, depth, i, t, root, length) {
+    const along = (height, edge) => rim(j, i, height, edge).lerp(rim(j, i + 1, height, edge), t);
+    const rail = along(1.11, depth - 0.31);
+    const out = along(0.314, depth);
+    out.addScaledVector(rail.clone().sub(root).setY(0).normalize(), 0.164);
+    plants.vine(b, out.x, out.y, out.z, length, root, rail);
+}
+
+function solarGarden(b, plants, rim, j, depth, {start, end, vines, trees}) {
+    const rows = [];
+    for (let i = start; i <= end; i++) {
+        const outside = rim(j, i, 0, depth - 0.31);
+        const inside = rim(j, i, 0, 0);
+        const axis = inside.sub(outside);
+        const span = min(axis.length() - 0.26, 1.71);
+        axis.normalize();
+        rows.push([outside.clone().addScaledVector(axis, span), outside.addScaledVector(axis, 0.156)]);
+    }
+    const lift = (p) => p.clone().add(v(0, 0.482, 0));
+    for (const [k, [l, r]] of rows.entries()) {
+        if (k === 0 || k === end - start) b.quad(l, r, lift(r), lift(l), slate, metal);
+        if (!k) continue;
+        const [a, c] = rows[k - 1];
+        b.quad(a, l, lift(l), lift(a), slate, metal);
+        b.quad(c, r, lift(r), lift(c), 0x7b8179, finish.precast, 0, 0, c.distanceTo(r), 0.482);
+        b.quad(lift(a), lift(l), lift(r), lift(c), 0x43362a, finish.soil);
+    }
+    const at = (t, u) => {
+        const along = t * (end - start), k = min(end - start - 1, Math.floor(along));
+        const on = ([l, r]) => l.clone().lerp(r, u);
+        return lift(on(rows[k]).lerp(on(rows[k + 1]), along - k));
+    };
+    gardenRow(b, at, trees, j * 479);
+    for (const k of vines) {
+        const length = 1.42 + 0.81 * sin(j + 2.1 * k);
+        drape(b, plants, rim, j, depth, k + start, 0.1, at((k + 0.1) / (end - start), 0.9), length);
+        if (k % 2 === 0)
+            drape(b, plants, rim, j, depth, k + start - 1, 0.9, at((k - 0.1) / (end - start), 0.9), length * 0.62);
+    }
+}
+
 // 圆弧玻璃幕墙与挑檐分别放样。露台并非同心圆，每隔几层向另一个方向外挑形成可种植的宽台。
 export function curvedTower(b, lot, index, plants) {
     const [x, s, w, d, top] = lot,
@@ -298,7 +361,8 @@ export function curvedTower(b, lot, index, plants) {
         const offset = 0.85 * theta;
         const wave = 0.5 + 0.5 * sin(2 * a - t * 6.24 + index);
         let lip = edge * (0.46 + wave * wave);
-        if (light && sin(a) > 0.23 && y < 10) lip = min(1.08, lip);
+        // 到大屏背面逐渐收窄，避免加密挑檐后在屏幕两侧出现断崖式折角。
+        if (light && y < 10) lip = min(lip, 1.08 + 16 * Math.max(0, 0.38 - sin(a)));
         const rx = w * (central ? 0.388 : 0.438) * lobe * (1 - 0.106 * t),
             rz = d * 0.418 * lobe * (1 - 0.043 * t);
         return v(x + (rx + lip) * cos(a) + 1.13 * cos(offset), y, z + (rz + lip) * sin(a) + 0.893 * sin(offset));
@@ -334,25 +398,35 @@ export function curvedTower(b, lot, index, plants) {
             [0.003, 0],
         ];
         const edgeColor = j % 3 === 0 && !central ? bronze : white;
+        const planted = light && terraces[floors - j];
+        if (planted) solarGarden(b, plants, rim, j, depth, planted);
         const finishes = [
             [0x594d42, finish.timber],
             [slate, metal],
             [tint, trim],
-            [edgeColor, 0],
+            [edgeColor, planted && edgeColor === white ? finish.precast : 0],
             [steel, metal],
             [0xa7a294, 0],
         ];
+        // 长按放大最显眼的三层露台。只细分挑檐曲线，玻璃和立柱仍按整块面板安装。
+        const divisions = planted ? 3 : 1;
+        const first = b.uv.length;
         b.loft(
             steps.length,
-            sides,
-            (row, i) => rim(j, i, ...steps[row]),
-            (i) => finishes[i]
+            sides * divisions,
+            (row, i) => rim(j, i / divisions, ...steps[row]),
+            (i) => finishes[i],
+            (row) => planted ? steps[row][0] + 0.489 : row
         );
+        if (planted) {
+            const length = perimeter + tau * depth;
+            for (let i = first; i < b.uv.length; i += 2) b.uv[i] *= length;
+        }
         for (let i = 0; i < sides; i++) {
             const a = rim(j, i, 1.11, depth - 0.31),
                 c = rim(j, i + 1, 1.11, depth - 0.31);
             b.rod(a, c, 0.051, steel, metal, 0.051, 6);
-            if (suites(j)) {
+            if (suites(j) || planted) {
                 b.panes ??= new Block();
                 b.panes.quad(rim(j, i, 0.076, depth - 0.31), rim(j, i + 1, 0.076, depth - 0.31),
                     c, a, 0x86aab2, finish.barrier);
@@ -373,14 +447,30 @@ export function curvedTower(b, lot, index, plants) {
                         4
                     );
             }
-            const bed = rim(j, i, 0.016, depth * 0.67);
-            if (bed.distanceTo(rim(j, i, 0.016, 0)) < 0.963 || (i + j) % 3 !== 0) continue;
+            if ((i + j) % 3 !== 0 || (planted && i >= planted.start && i <= planted.end)) continue;
+            // 以窗面和栏杆之间的净宽定位。小阳台的两条轮廓有时被限制在同一挑出量。
+            const wall = rim(j, i, 0, 0), rail = rim(j, i, 0, depth - 0.31);
+            const bed = wall.clone().lerp(rail, 0.54);
+            const clearance = (edge, inset) => min(...[-1, 1].map(side => {
+                const segment = new Line3(edge, rim(j, i + side, 0, inset));
+                return segment.closestPointToPoint(bed, true, v()).distanceTo(bed);
+            }));
+            const radius = min(0.927, clearance(rail, depth - 0.31) - 0.143,
+                clearance(wall, 0) - (i % 4 ? 0.18 : 0.347));
+            if (radius < 0.376) continue;
             if (central && abs(bed.x - x) < 3.38 && bed.z > z) continue;
-            b.slab(bed.x, bed.y, bed.z, 1.977, 0.489, 1.822, 0.81, slate, metal, 0.942, 0, 3);
-            plants.tree(b, bed.x, bed.y + 0.427, bed.z, 1.34 + rand() * 2.07);
+            const size = 2 * radius;
+            b.slab(bed.x, bed.y, bed.z, size, 0.489, size, radius, slate, metal, 0.942, 0, 3);
+            b.slab(bed.x, bed.y + 0.476, bed.z, size - 0.18, 0.029, size - 0.18, radius - 0.09, 0x47392d, finish.soil, 1, 0, 2);
+            const height = min(1.34 + rand() * 2.07, 4.2 * radius);
+            plants.tree(b, bed.x, bed.y + 0.487, bed.z, height);
             if ((i + j) % 6 === 0) {
-                const p = rim(j, i, 0.052, depth + 0.046);
-                plants.vine(b, p.x, p.y, p.z, 1.25 + rand() * 2.4);
+                const root = bed.add(v(0, 0.492, 0)), length = 1.25 + rand() * 2.4;
+                if (suites(j) || planted) drape(b, plants, rim, j, depth, i, 0.1, root, length);
+                else {
+                    const p = rim(j, i, 0.052, depth + 0.046);
+                    plants.vine(b, p.x, p.y, p.z, length, root);
+                }
             }
         }
         if (central && j % 2 === 0) {
@@ -388,6 +478,11 @@ export function curvedTower(b, lot, index, plants) {
             b.slab(x, y - 0.609, z + 0.38 * d, 5.648, 0.579, d * 0.528, 1.349, white);
             for (const k of [-1, 1]) b.box(x + 2.547 * k, y + 0.57, z + 0.456 * d, 0.105, 1.208, 4.239, steel, metal);
         }
+    }
+    // 屋顶外沿和机房之间也有实体楼板，俯视低楼时看不到中空的塔芯。
+    const center = v(x, top, z);
+    for (let i = 0; i < sides; i++) {
+        b.quad(center, rim(floors, i + 1, 0.003, 0), rim(floors, i, 0.003, 0), center, 0xa7a294);
     }
     if (central) return conservatory(b, x, top, z, w, d);
     if (light) return solarWings(b, x, top, z, w, d);

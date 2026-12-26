@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {registerHooks} from "node:module";
 import {test} from "node:test";
-import {DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3} from "three";
+import {
+    Color, DoubleSide, DynamicDrawUsage, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera,
+    Quaternion, Raycaster, Vector2, Vector3, Vector4,
+} from "three";
 
 // 还原 webpack.forest.js 的内联资源规则，在 Node 中直接执行场景的蒙皮和运动代码。
 const forest = new URL("../src/forest/", import.meta.url).href;
@@ -20,17 +23,23 @@ const hooks = registerHooks({
         return next(url, {...context, format: "module"});
     },
 });
-const {Surface} = await import("../src/forest/geometry.js");
+const {releaseStaticBuffers} = await import("../src/vertices.js");
+const {bindSections, Patch, Surface} = await import("../src/forest/geometry.js");
 const {cityDensity, frameBudget} = await import("../src/forest/performance.js");
 const {compileForest} = await import("../src/forest/precompile.js");
 const {materials} = await import("../src/forest/materials.js");
 const {lakeBirds} = await import("../src/forest/gulls.js");
+const {trail} = await import("../src/forest/trail.js");
 const {wildlife} = await import("../src/forest/life.js");
 const {mountains} = await import("../src/forest/range.js");
 const {grazers} = await import("../src/forest/grazers.js");
 const {insects} = await import("../src/forest/insects.js");
 const {ground} = await import("../src/forest/ground.js");
+const {frameReflection} = await import("../src/forest/lake.js");
+const {lens} = await import("../src/forest/lens.js");
+const {school} = await import("../src/forest/koi.js");
 const {waterSurface} = await import("../src/forest/terrain.js");
+const {footbridge} = await import("../src/forest/footbridge.js");
 const {beach, streamWidth, streamZ} = await import("../src/forest/route.js");
 const {monkeys} = await import("../src/forest/monkeys.js");
 const {visitors} = await import("../src/forest/visitors.js");
@@ -82,6 +91,196 @@ test("the stream and lake meet the banks without gaps and follow the shallows", 
         ray.ray.origin.set(x, 1, -43);
         assert.equal(ray.intersectObject(water).length, 0);
     }
+});
+
+test("switching scenes during forest assembly cancels the next patch before it allocates geometry", async () => {
+    const controller = new AbortController(), scene = new Group();
+    const pending = trail(scene, mat, null, controller.signal);
+    controller.abort();
+    await assert.rejects(pending, {name: "AbortError"});
+    assert.equal(scene.children.length, 0);
+});
+
+test("packed plant attributes preserve overbright leaves, bending and signed material IDs", () => {
+    const patch = new Patch(31, Surface.bark, 35);
+    patch.solid.vertex(new Vector3(), new Vector3(0, 1, 0), 0, 1, 0xff8050, 1.36, -0.43, 0.035, Surface.skin);
+    const {pigment, effect} = patch.solid.geometry().attributes;
+    assert.equal(pigment.array.byteLength + effect.array.byteLength, 14);
+    assert.ok(Math.abs(pigment.getX(0) - 1.36) < 0.001);
+    assert.ok(Math.abs(effect.getX(0) + 0.43) < 0.001 && Math.abs(effect.getY(0) - 0.035) < 0.0001);
+    assert.equal(effect.getZ(0), Surface.skin);
+    assert.equal(effect.getW(0), 35);
+});
+
+test("only uploaded static geometry releases CPU arrays, retaining the bounds and draw count", () => {
+    const patch = new Patch(75), scene = new Group();
+    for (const point of [new Vector3(), new Vector3(1, 0, 0), new Vector3(0, 1, 0)]) {
+        patch.solid.vertex(point, new Vector3(0, 0, 1), 0, 1, 0xffffff, 1, 0, 0, Surface.bark);
+    }
+    patch.solid.indices.push(0, 1, 2);
+    const fixed = patch.mesh(mat), moving = patch.mesh(mat, DynamicDrawUsage);
+    scene.add(fixed, moving);
+    releaseStaticBuffers(scene);
+    assert.ok(fixed.geometry.boundingSphere.containsPoint(new Vector3(0, 1, 0)));
+    for (const {geometry} of scene.children) {
+        for (const attr of [geometry.index, ...Object.values(geometry.attributes)]) {
+            assert.ok(attr.array);
+            attr.onUploadCallback();
+            assert.equal(attr.array === null, geometry === fixed.geometry);
+            assert.equal(attr.count, 3);
+        }
+    }
+});
+
+test("moving branches and tail fur rotate around the rest pose without accumulating drift", () => {
+    const patch = new Patch(75);
+    const base = new Vector3(2, 5, -3), center = new Vector3(5, 3, -3);
+    const axis = new Vector3(0, 1, 2).normalize(), direction = new Vector3(1, 0, 0);
+    const rotation = new Quaternion().setFromAxisAngle(axis, 0.74);
+    const root = new Vector3(3, 1, -2);
+    for (let i = 0; i < 4; i++) patch.solid.vertex(root, direction, 0, 1, 0xffffff, 1, 0, 0, Surface.pelt);
+    const {attributes} = patch.solid.geometry(DynamicDrawUsage);
+    const {position, normal} = attributes;
+    const move = bindSections(attributes);
+    for (let i = 0; i < 2; i++) {
+        move(base, rotation, center, 1, 2);
+        move(base, rotation, center, 0, 2, [3, 0]);
+    }
+    for (const k of [0, 1, 3]) {
+        const p = root.clone().sub(base).applyQuaternion(rotation).add(center);
+        assert.ok(new Vector3().fromBufferAttribute(position, k).distanceTo(p) < 1e-6);
+        const n = direction.clone().applyQuaternion(rotation);
+        assert.ok(new Vector3().fromBufferAttribute(normal, k).distanceTo(n) < 1e-6);
+    }
+    assert.deepEqual(new Vector3().fromBufferAttribute(position, 2), root);
+    assert.deepEqual(new Vector3().fromBufferAttribute(normal, 2), direction);
+});
+
+test("forest culling keeps each tint with its transform when switching camera views", () => {
+    const scene = new Group(), camera = new PerspectiveCamera(55, 1, 0.07, 100);
+    const {trees, finish} = botany(scene, mat);
+    const patch = new Patch(343, Surface.bark, 45);
+    for (const point of [new Vector3(), new Vector3(0.3, 0, 0), new Vector3(0, 0.3, 0)]) {
+        patch.solid.vertex(point, new Vector3(0, 0, 1), 0, 1, 0xffffff, 1, 0, 0, Surface.bark);
+    }
+    patch.solid.indices.push(0, 1, 2);
+    const sites = [[0, 0, -8], [3.6, 0, -4], [0, 0, -3]].map(p => new Matrix4().makeTranslation(...p));
+    const tones = [new Color(1, 0, 0), new Color(0, 1, 0), new Color(0, 0, 1)];
+    trees.groups.push({patch, sites, tones});
+    const show = finish(), mesh = scene.children.at(-1);
+    for (const [x, expected] of [[0, [2, 0]], [4, [1, 0]], [0, [2, 0]]]) {
+        camera.position.x = x;
+        show(0, camera);
+        assert.equal(mesh.count, expected.length);
+        for (const [i, row] of expected.entries()) {
+            const matrix = new Matrix4(), tone = new Color();
+            mesh.getMatrixAt(i, matrix);
+            mesh.getColorAt(i, tone);
+            assert.ok(Math.abs(matrix.elements[12] - sites[row].elements[12]) < 1e-6);
+            assert.equal(matrix.elements[14], sites[row].elements[14]);
+            assert.ok(tone.equals(tones[row]));
+        }
+    }
+});
+
+test("each bridge rope reuses its own vertices at a distance and returns to full detail up close", () => {
+    const scene = new Group();
+    const show = footbridge(new Patch(412, Surface.plain, 35), scene, mat);
+    show(-13);
+    assert.equal(scene.children.length, 2);
+    for (const mesh of scene.children) {
+        const {geometry} = mesh;
+        const {index, attributes: {position}, drawRange} = geometry;
+        const full = drawRange.count;
+        assert.ok(index.array instanceof Uint16Array && position.count <= 65535);
+        assert.ok(index.array.every(i => i < position.count));
+        const draw = (z, y) => mesh.onBeforeRender(null, scene, {position: {z, y}}, geometry);
+        for (const [z, y] of [[0, 2], [-13, -2]]) {
+            draw(z, y);
+            assert.equal(drawRange.start, full);
+            assert.ok(drawRange.count > 0 && drawRange.count < full / 3);
+            assert.equal(full + drawRange.count, index.count);
+        }
+        draw(-13, 2);
+        assert.deepEqual(drawRange, {start: 0, count: full});
+    }
+    show(-33);
+    assert.ok(scene.children.every(mesh => !mesh.visible));
+});
+
+test("forest light shafts follow the render viewport without reallocating or sampling stale pixels", () => {
+    const camera = new PerspectiveCamera(), scene = new Group();
+    const frameSize = {value: new Vector2(1153, 649)};
+    let settings, film, scatter;
+    const render = lens({
+        compile(pass) { settings = pass.children[0].material.uniforms; },
+        setRenderTarget(target) {
+            if (target?.depthTexture) film = target;
+            else if (target) scatter = target;
+        },
+        render() {},
+    }, {frameSize}, camera, mat.solid);
+    render(scene, 0, 1);
+    let disposals = 0;
+    for (const target of [film, scatter]) target.addEventListener("dispose", () => disposals++);
+    for (const scale of [0.84, 0.68, 1]) {
+        render(scene, 0, scale);
+        for (const [target, uniform] of [[film, settings.renderScale], [scatter, settings.scatterScale]]) {
+            const actual = uniform.value.clone().multiply(new Vector2(target.width, target.height));
+            assert.ok(Math.abs(actual.x - target.viewport.z) < 1e-6);
+            assert.ok(Math.abs(actual.y - target.viewport.w) < 1e-6);
+            assert.ok(Math.abs(actual.x / target.width - scale) < 0.004);
+            assert.ok(Math.abs(actual.y / target.height - scale) < 0.004);
+        }
+    }
+    assert.equal(disposals, 0);
+    assert.deepEqual(settings.scatterScale.value, new Vector2(1, 1));
+});
+
+test("the cropped mirror keeps every visible water sample at its original pixel", () => {
+    const points = waterSurface().attributes.position;
+    const mirror = new Matrix4(), target = {width: 768, height: 448, viewport: new Vector4()};
+    const point = new Vector3(), ndc = new Vector3();
+    for (const aspect of [0.48, 1, 1.78, 2.4, 3.3]) {
+        const camera = new PerspectiveCamera(62, aspect, 0.07, 1100);
+        camera.zoom = 0.91;
+        camera.updateProjectionMatrix();
+        for (const [z, y, pitch, yaw] of [[-40, 5, 0.14, -0.3], [-52.58, 3, -0.08, 0.29],
+            [-64.66, 1.6, 0.29, -0.16], [-13, 2.1, 0.12, 0], [-38, 4.3, 0.29, 0.52], [-40, 5, 0.14, -0.3]]) {
+            camera.position.set(0, -y, z);
+            camera.rotation.set(pitch, yaw, 0, "YXZ");
+            assert.ok(frameReflection(camera, target, mirror));
+            if (z === -40) assert.ok(target.viewport.w < target.height);
+            let visible = 0;
+            for (let i = 0; i < points.count; i += 7) {
+                point.fromBufferAttribute(points, i);
+                ndc.copy(point).applyMatrix4(mirror);
+                if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1 || ndc.z > 1) continue;
+                const row = (ndc.y + 1) * target.height / 2;
+                ndc.copy(point).project(camera);
+                assert.ok(Math.abs(ndc.y) <= 1 && ndc.z >= -1, "clipped water at " + z);
+                assert.ok(Math.abs(target.viewport.y + (ndc.y + 1) * target.viewport.w / 2 - row) < 1e-8);
+                visible++;
+            }
+            assert.ok(visible > 0);
+        }
+    }
+});
+
+test("a fish leaves an expanding ripple behind, independent of frame rate and scene position", () => {
+    const scene = new Group(), uniforms = {};
+    const move = school(scene, uniforms);
+    move(0.35, -64.66);
+    const ring = uniforms.rings.value[0], first = ring.clone(), fish = scene.children[0].position.clone();
+    move(0.8, -64.66);
+    assert.ok(scene.children[0].position.distanceTo(fish) > 0.01);
+    assert.ok(Math.hypot(ring.x - first.x, ring.y - first.y) < 1e-8 && ring.z > first.z);
+    move(0.35, -64.66);
+    assert.deepEqual(ring, first);
+    move(0.35, -40);
+    assert.equal(ring.w, 0);
+    move(0.35, -20.6);
+    assert.ok(Math.abs(ring.y + 20.6) < 2 && ring.w > 0);
 });
 
 test("precompilation covers tinted trees, shadows and depth without adding meshes to the scene", () => {
@@ -257,6 +456,30 @@ test("flower visitors follow the blooms, turn smoothly and leave the flowers at 
     night.value = 1;
     animate(22, 26);
     assert.ok(flowers.visible && !bee.visible && !butterfly.visible);
+});
+
+test("grazing normals follow the animated surface and remain continuous across deer UV seams", () => {
+    const scene = new Group();
+    const animate = grazers(scene, mat);
+    const [deer, hare] = scene.children;
+    const {pigment, normal} = deer.geometry.attributes;
+    const first = new Map(), pairs = [];
+    for (let i = 0; i < pigment.count; i++) {
+        const key = Array.from(pigment.array.subarray(i * 3, i * 3 + 3)).join();
+        if (first.has(key)) pairs.push([i, first.get(key)]);
+        else first.set(key, i);
+    }
+    assert.ok(pairs.length > 0);
+    for (const time of [0, 0.7, 2.3]) {
+        animate(time, 27);
+        const reference = hare.geometry.clone();
+        reference.computeVertexNormals();
+        assert.deepEqual(hare.geometry.attributes.normal.array, reference.attributes.normal.array);
+        assert.ok(normal.array.every(Number.isFinite));
+        for (const [a, b] of pairs) {
+            assert.deepEqual(new Vector3().fromBufferAttribute(normal, a), new Vector3().fromBufferAttribute(normal, b));
+        }
+    }
 });
 
 test("all four hooves stay planted through both grazing transitions", () => {

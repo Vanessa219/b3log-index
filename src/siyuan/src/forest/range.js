@@ -150,8 +150,16 @@ const fragmentShader = `
         float shore=1.-smoothstep(1.3,8.5+4.*folds.r+3.*cuts.z,point.y);
         vec3 air=vec3(.21,.28,.339);
         float mist=1.-exp(-.014*distanceToEye);
+        // 山脚背阴处的水汽堆积在林冠后面，沿沟谷抬升。靠水的树梢仍有清晰的剪影。
+        float vapor=mist*mix(.54,1.42,smoothstep(.24,.74,.64*ridge.r+.36*folds.b));
+        float fringe=.38+.29*sin(.28*point.x+.27*point.z)+.3*cos(.51*point.z-.098*point.x);
+        float rim=1.4+3.58*fringe+.67*(grit.r-.5);
+        float floorLight=smoothstep(rim-1.7,rim+1.5,point.y);
+        float hollowMist=vapor*smoothstep(1.4,5.8,point.y)*(1.-smoothstep(5.,16.,point.y+4.*cuts.z));
         radiance=mix(radiance,air*air*mist+green*green*.19*bounce,shore);
         moon=mix(moon,vec3(.0023,.0083,.0216)*mist+green*green*.024,shore);
+        radiance=mix(radiance*.73,radiance+vec3(.024,.035,.046)*hollowMist,floorLight);
+        moon=mix(moon*.81,moon+vec3(.002,.004,.008)*hollowMist,floorLight);
         vec3 lit=expose(mix(radiance,moon,night));
         float reveal=opening();
         if(reveal<1.)lit=mix(skyColor(dir),lit,reveal);

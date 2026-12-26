@@ -5,6 +5,7 @@ import {roofGarden} from "./trees.js";
 import {sign} from "./signs.js";
 import {towerAds} from "./billboards.js";
 import {plaza} from "./plaza.js";
+import {bedWidth, crossings, crossPiers, depotPier, roadCenter, treeBeds, viaducts} from "./street.js";
 import {atrium, curvedTower, skyDeck} from "./terraces.js";
 import {glazedFloors} from "./curtain.js";
 import {serviceRiser} from "./mechanical.js";
@@ -40,8 +41,8 @@ export const lots = [
     [55, 186, 15, 22, 13, utility],
     [-58, 184, 18, 20, 45, mirror],
     [77, 184, 19, 19, 54, tower],
-    [-13, 182, 15, 15, -9, tower],
-    [19, 184, 14, 16, -6, utility],
+    [-20, 182, 15, 15, -9, tower],
+    [22.3, 184, 14, 16, -6, utility],
 ];
 
 function penthouse(b, x, y, z, w, d, rand, solar) {
@@ -97,7 +98,8 @@ function highRise(b, lot, i, rand, plants) {
             level = y + h,
             r = Math.min(w, d) * (hard ? 0.04 : residential ? 0.226 : 0.126);
         const crown = j === tiers - 1;
-        if ((i === 2 || i === 11 || i === 14 || i === 18) && level > -14) {
+        const deck = (i === 2 || i === 11 || i === 14 || i === 18) && level > -14;
+        if (deck) {
             skyDeck(
                 b,
                 plants,
@@ -124,11 +126,11 @@ function highRise(b, lot, i, rand, plants) {
             };
             glazedFloors(b, x, y - 0.08, z, w, h - 0.968, d, r, Math.round(h / 3.376), skin, i * 6907 + j * 6113);
         } else {
-            b.slab(x, y, z, w, h, d, r, tint, style, 1, 0, hard ? 2 : 6);
+            b.slab(x, y, z, w, h - 0.93, d, r, tint, style, 1, 0, hard ? 2 : 6);
         }
-        // 阳台、暗色腰线、埋入式下洗灯。
+        // 幕墙收进腰线，顶盖不能高出上一层的露台。
         const lip = residential ? 1.52 : service ? 0.31 : 0.75;
-        b.slab(x, level - 0.85, z, w + lip * 2, 0.79, d + lip * 2, r + lip, edge, 0, 1, 0, 3);
+        b.slab(x, level - 0.85, z, w + lip * 2, 0.85, d + lip * 2, r + lip, edge, 0, 1, 0, 3);
         b.slab(x, level - 1.13, z, w + lip * 1.77, 0.29, d + lip * 1.8, r + lip * 0.8, dark, metal, 1, 0, 3);
         if (!residential || j % 2 === 0)
             b.slab(x, level - 0.93, z, w + lip * 1.93, 0.072, d + lip * 1.93, r + lip * 0.94, color, trim, 1, 0, 3);
@@ -162,13 +164,30 @@ function highRise(b, lot, i, rand, plants) {
             }
         }
         if (residential || (!service && j % 2 === 1)) {
-            for (let k = 0; k < 7; k++) {
-                const dx = (rand() - 0.5) * w * 0.79,
-                    dz = (rand() - 0.5) * d * 0.7;
-                const X = k % 2 ? x + dx : x + inward * w * 0.524,
-                    Z = k % 2 ? z + d * 0.53 : z + dz;
-                plants.tree(b, X, level - 0.09, Z, 1.51 + rand() * 3.51);
-                if (k % 2 === 1) plants.vine(b, X, level - 0.06, z + d * 0.5 + lip + 0.07, 1.73 + rand() * 2.51);
+            // 两排长槽避开圆角与花园平台入口。等分槽内的根区，冠幅、前后排距和树高各自变化。
+            for (const front of [false, true]) {
+                const open = deck && front === (j % 2 === 1);
+                const length = (front ? w : d) - 1.57 * r;
+                const width = lip * 0.72, rise = residential ? 0.52 : 0.39;
+                const cx = front ? x : x + inward * (w / 2 + lip * 0.584);
+                const cz = front ? z + d / 2 + lip * 0.584 : z;
+                if (!open) {
+                    const dx = front ? length : width, dz = front ? width : length;
+                    b.slab(cx, level, cz, dx, rise, dz, 0.22, 0x737c74, finish.precast, 1, 0, 2);
+                    b.slab(cx, level + rise - 0.01, cz, dx - 0.16, 0.039, dz - 0.16, 0.16, 0x48552d, finish.turf, 1, 0, 2);
+                }
+                const count = front ? 3 : 4;
+                for (let k = 0; k < count; k++) {
+                    const along = length * ((k + 0.27 + rand() * 0.46) / count - 0.5);
+                    const across = (rand() - 0.5) * width * 0.37;
+                    const height = 1.51 + rand() * (residential ? 3.51 : 2.14);
+                    const vine = front ? 1.73 + rand() * 2.51 : 0;
+                    if (open) continue;
+                    const X = cx + (front ? along : across), Z = cz + (front ? across : along);
+                    plants.tree(b, X, level + rise, Z, height);
+                    if (vine) plants.vine(b, X, level + rise, z + d / 2 + lip + 0.07, vine,
+                        v(X, level + rise + 0.04, cz + width * 0.36));
+                }
             }
         }
         if (!crown) {
@@ -225,16 +244,20 @@ function skybridge(b, x, s, y, width, plants, rand) {
 }
 
 function depot(b) {
+    // 车库架在沿街墩列上，整层退到车道和骑行道的净空以上。
+    const base = -24.6;
+    const {x, s, r} = depotPier;
+    b.rod(v(x, -30, -s), v(x, base, -s), r, steel, finish.mineral, 0.574, 10);
+    b.slab(-6.8, base - 0.56, -145, 12.26, 0.62, 12.83, 0.67, dark, metal);
     // 轨道深入车库，两侧立面与上盖包围出洞口。
     for (const side of [-1, 1]) {
         const x = -6.8 + side * 4;
-        const base = side > 0 ? -24.6 : -30;
         b.slab(x, base, -145, 4, 6.43 - base, 12.4, 0.41, 0x768898, utility);
         b.box(-6.8 + side * 2.14, 1.35, -138.81, 0.31, 4.9, 0.49, steel, metal);
         b.box(-6.8 + side * 2.36, 1.31, -138.54, 0.107, 4.37, 0.09, 0xff764b, lamp);
         b.box(x, 2.71, -138.68, 2.2, 5.48, 0.28, pearl, finish.machinery);
     }
-    b.box(-6.8, -15, -145, 4, 29, 12.44, ink, finish.window);
+    b.box(-6.8, (base - 0.5) / 2, -145, 4, -base - 0.5, 12.44, ink, finish.window);
     b.box(-6.8, 4.96, -145, 12.2, 3.16, 12.74, ink, finish.window);
     b.slab(-6.8, 6.46, -145, 13.23, 0.72, 13.81, 1.1, steel);
     // 轨道穿过两端敞开的检修厅。端部扩口，各段检修门内缩，露出通长的顶灯和侧廊。
@@ -281,7 +304,7 @@ function depot(b) {
 }
 
 function viaduct(b, s) {
-    b.box(0, -6.77, -s, 180, 1.47, 4.11, 0x797f87, metal);
+    b.slab(0, -7.505, -s, 180, 1.47, 4.11, 0.113, 0x797f87, finish.viaduct, 1, 0, 2);
     b.box(0, -6.36, -s + 2.043, 180, 0.37, 0.21, pearl);
     b.box(0, -6.08, -s + 2.159, 180, 0.099, 0.074, 0xffad6c, trim);
     b.box(0, -5.88, -s, 180, 0.21, 3.56, ink);
@@ -307,11 +330,17 @@ function viaduct(b, s) {
         b.box(side * 78.109, -1.979, -s, 0.174, 0.361, 6.737, ink, metal);
         b.box(side * 78.014, -1.925, -s, 0.071, 0.074, 6.128, ice, lamp);
     }
-    for (let column = -78; column < 85; column += 22) {
-        const x = column === 10 ? 13.6 : column;
-        b.rod(v(x, -30, -s), v(x, -7, -s), 1.07, steel, metal, 0.75);
-        b.box(x, -7.42, -s, 5.7, 1.18, 2.4, dark);
-        for (const k of [-1, 1]) b.rod(v(x, -15, -s), v(x + 4 * k, -7, -s), 0.67, pearl, 0, 0.41);
+    for (const {x, s: at, r} of crossPiers) {
+        if (at !== s) continue;
+        // 两侧支座托起箱梁，斜撑在盖梁下方收口。
+        b.rod(v(x, -30, -s), v(x, -8.35, -s), r, steel, metal, 0.75, 12);
+        b.slab(x, -8.39, -s, 6.18, 0.561, 2.715, 0.202, 0x919699, finish.precast, 1.073, 0, 2);
+        for (const k of [-1, 1]) {
+            const u = x + 2.325 * k;
+            b.rod(v(x, -15, -s), v(u, -8.21, -s), 0.67, pearl, 0, 0.41);
+            b.box(u, -7.664, -s, 1.183, 0.334, 2.391, ink, metal);
+            b.box(u, -7.738, -s, 1.26, 0.074, 2.452, steel, metal);
+        }
     }
 }
 
@@ -424,23 +453,28 @@ export async function skyline(place, signal) {
     skybridge(b, 1, 71, 26, 76, plants, rand);
     skybridge(b, 4, 93, -19, 78, plants, rand);
     skybridge(b, -38, 141, 3, 32, plants, rand);
-    for (const x of [-10.32, -6.57, 9.13, 12.05]) {
-        const curb = x < 0 ? -5.231 : 6.603;
-        if (Math.abs(x) < 10) b.box(curb, -29.942, -107, 0.193, 0.145, 221, pearl);
-        for (let s = 6 + rand() * 5; s < 215; s += 6.82 + rand() * 5.1) {
-            if ([54, 122, 151].some((at) => Math.abs(at - s) < 1.82)) continue;
-            const size = 3.32 + rand() * 2.317;
-            b.slab(x, -30, -s, 1.727, 0.351, size + 0.324, 0.662, 0x797f7e, 0, 1, 0, 5);
-            b.slab(x, -29.66, -s, 1.45, 0.102, size, 0.611, 0x536435, finish.turf, 1, 0, 5);
-            plants.tree(b, x, -29.58, -s + (rand() - 0.5) * 1.721, size);
+    for (const side of [-1, 1]) {
+        const curb = roadCenter + side * 5.917;
+        let start = -3.5;
+        for (let i = 0; i <= crossings.length; i++) {
+            const end = i < crossings.length ? crossings[i] - 2.02 : 217.5;
+            b.box(curb, -29.942, -(start + end) / 2, 0.193, 0.145, end - start, pearl);
+            start = end + 4.04;
         }
     }
-    plaza(place, gardens(511), lots);
+    const beds = treeBeds(rand);
+    for (const {x, s, depth, offset} of beds) {
+        const size = depth - 0.324;
+        b.slab(x, -30, -s, bedWidth, 0.351, depth, 0.662, 0x797f7e, 0, 1, 0, 5);
+        b.slab(x, -29.66, -s, 1.45, 0.102, size, 0.611, 0x536435, finish.turf, 1, 0, 5);
+        plants.tree(b, x, -29.58, -s + offset, 3.42 + size * 0.41);
+    }
+    plaza(place, gardens(511), lots, beds);
     depot(b);
     const roof = new Block();
     roofGarden(roof, -6.8, 7.18, -141);
     place(roof, false, false, false);
-    for (const s of [54, 122, 151]) viaduct(b, s);
+    for (const s of viaducts) viaduct(b, s);
     towerAds(b, lots);
     place(b, false, false, false);
 }

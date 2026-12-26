@@ -17,7 +17,13 @@ const vertexShader = `
         world.xyz+=wind(world.xyz,effect.y);
         worldPos=world.xyz;
         visiblePart=coverage(world.xyz,effect.w);
-        normalWS=normalize(mat3(model)*normal);
+        #ifdef USE_INSTANCING
+            // 树高、冠幅和斜枝各自缩放。用变换后的切平面求法线，避免高树的叶面全部朝上。
+            vec3 a=model[0].xyz, b=model[1].xyz, c=model[2].xyz;
+            normalWS=normalize(mat3(cross(b,c),cross(c,a),cross(a,b))*normal);
+        #else
+            normalWS=normalize(mat3(model)*normal);
+        #endif
         coords=uv;
         surface=effect.xzw;
         tint=pigment;
@@ -239,8 +245,14 @@ const fragmentShader = (canopy) => `
                     color=mix(color,vec3(dot(color,vec3(.32,.51,.17))),.21);
                     color*=1.07-.26*damp-.23*edge+.23*(wear.g-.5);
                     color=mix(color,vec3(.24,.30,.111)*(.39+wear.g),.83*moss);
-                    wet=.09+.39*damp;
-                    roughness=.86-.22*damp;
+                    // 桥板两侧固定在纵梁上，钉帽略低于木面，水渍沿纤维晕开。
+                    vec2 nail=vec2(abs(p.x)-1.018+.033*(pattern.g-.5),.268*(abs(variant-.5)-.24));
+                    float r=length(nail), aa=clamp(fwidth(r),.001,.019);
+                    float metal=(1.-smoothstep(.01-aa,.01+aa,r))*(1.-smoothstep(7.,14.,distanceToEye));
+                    color*=1.-.49*(1.-smoothstep(.01,.026+.008*wear.b,r));
+                    color=mix(color,vec3(.316,.291,.238)*(.93+.53*wear.r),metal);
+                    wet=.09+.39*damp+.21*metal;
+                    roughness=.86-.22*damp-.19*metal;
                 }
                 n=reliefNormal(n,p,uv,trunk.relief*(bark?1.31:1.03));
             } else if(kind==11.) {
@@ -307,6 +319,14 @@ const fragmentShader = (canopy) => `
                 color=mix(beach,cover,scrub);
                 cavity=mix(.92+.08*sand.cavity,.68*bed.cavity,scrub);
                 n=reliefNormal(n,p,uv,mix(.21*sand.relief,bed.relief,scrub));
+            } else if(kind==2. && variant<0.) {
+                // 小砾石只露出朝上的一小块，沿地表取一次细砂纹理，埋进土里的下缘较暗。
+                Scan grit=groundMap(p.xz*1.94+p.y*vec2(.47,.76),vec2(1.));
+                color=mix(tint,grit.base,.43)*(.69+.27*grit.cavity);
+                cavity=grit.cavity*(.38+.62*smoothstep(.48,.86,coords.y));
+                wet=1.-smoothstep(.0,.2,p.y+.036*(pattern.g-.5));
+                color*=1.-.22*wet;
+                n=normalize(n+vec3(grit.relief.x,0.,grit.relief.y)*.88);
             } else if(kind==2.) {
                 // 按岩面朝向混合三个投影。正对镜头的陡壁与圆石侧面也保留完整的砂砾，不把纹理拉成条纹。
                 vec3 weights=n*n;
@@ -351,8 +371,12 @@ const fragmentShader = (canopy) => `
                 cavity=mix(mix(sand.cavity,stones.cavity,rock),bed.cavity,litter)*(1.-.33*margin);
                 vec2 rel=mix(mix(sand.relief,stones.relief,rock),bed.relief,litter);
                 n=reliefNormal(n,p,vec2(p.x,-p.z),rel*(1.04-.32*smoothstep(.01,.055,length(fwidth(uv)))));
-                wet=max(shore,.22*pattern.r);
-                color*=1.-.29*wet;
+                // 最近一层湿沙比晒干的沙子更深。水退后留下断续的细砾带。
+                float strand=p.y+.087*(pattern.r-.5)+.052*(pattern.g-.5)+.013*sin(5.*p.x+p.z);
+                float damp=1.-smoothstep(.064,.149,strand);
+                wet=max(.22*pattern.r,.45*shore+.55*damp);
+                color*=1.-.38*wet;
+                color+=.049*(1.-smoothstep(.004,.038,abs(strand-.16)))*sand.cavity;
             } else if(kind==9.) {
                 // 叶片顺着中脉折叠，花瓣较薄，背光处透出更多暖光。
                 float leaf=step(.5,variant);
@@ -363,6 +387,14 @@ const fragmentShader = (canopy) => `
                 float detail=1.-smoothstep(.8,3.1,fwidth(strands));
                 float veins=mix(.049*cos(strands)*detail,.123*ridge+.04*sideVeins,leaf);
                 color*=.916+veins+.157*coords.y+.081*(pattern.g-.5);
+                if(variant<0.) {
+                    // 钟形花的五条褶线沿筒壁延伸，薄薄的花缘透光，花喉较深。
+                    float phase=31.416*coords.x;
+                    float fold=cos(phase)*(1.-smoothstep(1.,3.14,fwidth(phase)));
+                    color*=.96-.083*fold;
+                    color+=vec3(.29,.24,.23)*smoothstep(.71,1.,coords.y)*(.73-.27*fold);
+                    cavity=.65+.35*coords.y;
+                }
                 scatter=mix(.713,.387,leaf);
             } else if(kind==10.) {
                 float pollen=texture2D(grain,coords*vec2(.31,.19)).a;

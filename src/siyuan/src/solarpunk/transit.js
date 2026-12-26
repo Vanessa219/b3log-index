@@ -4,6 +4,7 @@ import {Block, finish, gold, ice, ink, ivory, steel, v} from "./geometry.js";
 import {streets} from "./port.js";
 import {sign} from "./signs.js";
 import {railX} from "./route.js";
+import {railPiers, viaducts} from "./street.js";
 import {leaf, equipment, surround} from "./coachwork.js";
 import {saloon} from "./cabin.js";
 
@@ -373,9 +374,9 @@ function guideway(place) {
                     }
                 }
             }
-            if (s % 16 === 0) {
-                const anchor = Math.min(-7.2, railX(s));
-                b.rod(v(anchor, -30, -s), p(s, 0, -4.28), 1.152, 0xbfbcb1, mineral, 0.824, 12);
+            const pier = railPiers.get(s);
+            if (pier) {
+                b.rod(v(pier.x, -30, -s), p(s, 0, -4.28), pier.r, 0xbfbcb1, mineral, 0.824, 12);
                 b.rod(p(s, 0, -4.32), p(s, 0, -2.386), 0.84, 0xc1bfb3, mineral, 0.694, 12);
                 b.rod(p(s, 0, -4.47), p(s, 0, -4.181), 0.906, 0x4d5556, metal, 0.886, 12);
                 for (const k of [-1, 1]) {
@@ -471,7 +472,7 @@ export async function transit(place, updateBoard, signal) {
     // 横向列车共享几何和材质，只有变换独立。先合上车门再复制，后续只驱动站台列车的门扇。
     operateDoors(cars[0], {open: 0, plug: 0, ramp: 0});
     const trains = [{s: 0, line: cars}];
-    for (const s of [54, 122, 151]) {
+    for (const s of viaducts) {
         const line = cars.map((car) => car.clone());
         cars[0].parent.add(...line);
         trains.push({s, line});

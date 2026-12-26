@@ -302,15 +302,34 @@ export function gardens(seed) {
             }
         if (tall) tree(b, x, y + 0.59, z, (z > -14 ? 3.67 : 3.99) + (0.32 + 0.91 * rand()), true);
     }
-    function vine(b, x, y, z, length, root) {
+    function vine(b, x, y, z, length, root, rail) {
         const shade = green();
         const a = rand() * tau;
         let previous = root;
+        if (rail) {
+            // 花池在玻璃内侧。茎先攀过扶手，搭在圆管顶端，再沿外侧下垂。
+            const peak = rail.clone().add(v(0, 0.087, 0));
+            const inward = root.clone().sub(rail).setY(0).normalize();
+            const inner = peak.clone().addScaledVector(inward, 0.146).add(v(0, -0.035, 0));
+            const outer = peak.clone().addScaledVector(inward, -0.174).add(v(0, -0.047, 0));
+            const end = v(x, y, z);
+            const nodes = [root.clone().lerp(inner, 0.54), inner, peak, outer,
+                outer.clone().lerp(end, 0.36), outer.clone().lerp(end, 0.71)];
+            for (const [i, p] of nodes.entries()) {
+                b.rod(previous, p, 0.009, 0x43522a, finish.stem, 0.008, 3);
+                previous = p;
+                for (const side of [-1, 1]) {
+                    const angle = a + i * 2.19 + side * 1.42;
+                    spray(b, p, 0.278 + 0.091 * sin(angle), i < 2 ? 0.223 : -0.368, angle, 0.12, 1, 0, shade);
+                }
+            }
+        }
         for (let j = 0; j < length * 7; j++) {
             const h = j / 7, t = h / length;
             const r = (0.158 - 0.092 * t) * (1 + 0.173 * sin(2.31 * j + a));
             const sway = Math.min(1, h * 2.6);
-            const p = v(x + 0.086 * sway * sin(h * 3 + a), y - h, z + 0.099 * sway * cos(4 * h + a));
+            const drift = t * (0.23 * sin(a) + 0.094 * sin(2.64 * h + a));
+            const p = v(x + drift + 0.086 * sway * sin(h * 3 + a), y - h, z + 0.099 * sway * cos(4 * h + a));
             if (previous) b.rod(previous, p, 0.007 - t * 0.003, 0x43522a, finish.stem, 0.006 - t * 0.003, 3);
             previous = p;
             // 沿节间螺旋错开，两侧短枝自重下垂，末端只留窄小的新梢。

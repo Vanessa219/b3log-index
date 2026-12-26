@@ -147,15 +147,15 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
         if (release) {
             const paused = button.classList.contains("is-still");
             release();
-            load(false, paused);
+            load({paused});
         }
     });
-    function offerPlay() {
+    function offerPlay(reloadScripts = false) {
         button.classList.add("is-still");
         button.title = button.dataset.play;
         button.setAttribute("aria-label", button.title);
         button.hidden = false;
-        button.addEventListener("click", () => load(true), {once: true});
+        button.addEventListener("click", () => load({manual: true, reloadScripts}), {once: true});
     }
     // 在获取场景脚本前确定段落高度。画布准备好时只淡入背景，不再把正文推走。
     function showChapters(visible) {
@@ -171,8 +171,10 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
         for (const item of document.querySelectorAll(".forest-approach, .forest-chapter")) item.hidden = !visible;
         if (anchor) window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: "instant"});
     }
-    function load(manual, paused = false) {
+    function load({manual = false, paused = false, reloadScripts = false} = {}) {
         button.hidden = true;
+        // 加载完成前也允许再次切换，以本次播放意图为准。
+        button.classList.toggle("is-still", paused);
         const canvas = document.querySelector(".forest-scene");
         const gl = canvas.getContext("webgl2", {
             antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true
@@ -191,14 +193,14 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
             if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
             canvas.replaceWith(canvas.cloneNode(false));
         }
-        function fallback(preferStatic) {
+        function fallback(preferStatic, retry = false) {
             showChapters(false);
             if (preferStatic) {
                 try { sessionStorage.setItem(key, "1"); } catch {}
             }
             // 主动释放后的 WebGL 上下文无法复用，手动重试使用新画布。
             recycle();
-            offerPlay();
+            offerPlay(retry);
         }
         function start() {
             if (manual) {
@@ -210,18 +212,25 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
                 recycle();
             };
         }
-        if (window.SiYuanForest) return start();
+        if (window.SiYuanForest && !reloadScripts) return start();
+        const src = new URL("forest.js?v=49", style.href);
+        if (reloadScripts) {
+            // 仅在用户重试加载失败的场景时清空旧分包，避免新入口再次执行旧模块。
+            window.SiYuanForest = undefined;
+            window.webpackChunksiyuan = [];
+            src.searchParams.set("retry", Date.now());
+        }
         const script = document.createElement("script");
         script.fetchPriority = "low";
-        script.src = new URL("forest.js?v=48", style.href);
+        script.src = src;
         script.onload = () => {
             script.remove();
             if (window.SiYuanForest && !gl.isContextLost()) start();
-            else fallback(false);
+            else fallback(false, !window.SiYuanForest);
         };
         script.onerror = () => {
             script.remove();
-            fallback(false);
+            fallback(false, true);
         };
         document.head.appendChild(script);
     }
@@ -233,7 +242,7 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
         let preferStatic = false;
         try { preferStatic = sessionStorage.getItem(key) === "1"; } catch {}
         if (preferStatic || matchMedia("(prefers-reduced-motion: reduce)").matches) offerPlay();
-        else load(false);
+        else load();
     }
     initialize();
 })();</script><footer class="footer"><div class="wrapper footer__inner"><nav class="footer__nav" aria-label="页脚导航"><a class="item" href="./download.html">下载</a><a class="item" href="./pricing.html">定价</a><a class="item" href="./community.html">社区</a><a class="item" href="./sponsor.html">赞助</a><a class="item" href="./eula.html">用户协议</a><a class="item" href="./privacy.html">隐私政策</a><a class="item" href="https://siyuan-cn.b3log.org" target="_blank" rel="noopener">指南</a><a class="item" href="https://github.com/orgs/siyuan-note/projects/1" target="_blank" rel="noopener">路线图</a><a class="item" href="en/" data-language-switch>English</a></nav><div class="footer__legal"><span>滇ICP备14007358号-1</span><span>© 2020 至今 云南链滴科技有限公司</span></div></div></footer><script>if (localPreview) {

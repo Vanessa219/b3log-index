@@ -41,7 +41,13 @@ export function ground(x, z) {
         const cut = Math.max(smoothstep(d, 1.23, 1.75), smoothstep(abs(z - bridge), span - 0.06, span + 0.55));
         ledge = Math.min(ledge, level(z) - 0.134 + 0.26 * cut);
     }
-    return lerp(-0.72, ledge, smoothstep(z - beach(x), -1.2, 1.15));
+    const strand = z - beach(x);
+    const slope = lerp(-0.72, ledge, smoothstep(strand, -1.2, 1.15));
+    // 走到水边的最后两米是一片缓滩。坡度小于视线的俯角，退水后的湿沙不会被坡顶挡住。
+    if (d >= 3.2 || strand <= -1.46 || strand >= 2.2) return slope;
+    const shelf = 0.19 * (strand - 0.19) + 0.017 * sin(3.4 * x + z) + 0.008 * cos(6.1 * x - 1.8 * z);
+    const blend = smoothstep(strand, -1.46, -0.08) * (1 - smoothstep(strand, 1.32, 2.2));
+    return lerp(slope, shelf, blend * (1 - smoothstep(d, 1.48, 3.2)));
 }
 
 export const at = (x, z) => v(x, ground(x, z), z);

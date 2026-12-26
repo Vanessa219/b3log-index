@@ -1,5 +1,4 @@
 import {cityDensity, frameBudget} from "./performance.js";
-import {yieldToPage} from "./math.js";
 import {
     LinearSRGBColorSpace,
     Scene,
@@ -52,15 +51,16 @@ export function start(context, fallback, city = false, paused = false) {
         controller.abort();
         renderer?.dispose();
     }
-    function stop(preferStatic = false) {
+    function stop(preferStatic = false, reloadScripts = false) {
         if (signal.aborted) return;
         dispose();
-        fallback(preferStatic);
+        fallback(preferStatic, reloadScripts);
     }
     function failed(error) {
         if (signal.aborted) return;
         console.warn(city ? "Solarpunk" : "Forest", error);
-        stop();
+        // 更新期间旧入口可能拿到新版分包，失败的模块会被打包器缓存。
+        stop(false, error instanceof TypeError || error?.name === "ChunkLoadError");
     }
     context.canvas.addEventListener("webglcontextlost", () => stop(), {signal});
     reduced.addEventListener("change", () => {
@@ -349,11 +349,12 @@ async function run(renderer, signal, stop, city, paused) {
 
 async function createForest(scene, renderer, camera, signal) {
     const reflected = new PerspectiveCamera();
-    const reflection = new WebGLRenderTarget(768, 448);
+    const reflection = new WebGLRenderTarget(1, 1);
     const uniforms = {
         clock: {value: 0},
         viewerZ: {value: 0},
         mirrorSpace: {value: new Matrix4()},
+        mirrorRows: {value: new Vector2()},
         night: {value: 0},
         haze: {value: new Vector3()},
         frameSize: {value: new Vector2()},
@@ -361,18 +362,21 @@ async function createForest(scene, renderer, camera, signal) {
     };
     // 优先请求构建场景需要的模块。地形生成和纹理解码并行，全部就绪后再展示画布。
     const [world] = await Promise.all([
-        buildWorld(scene, renderer, camera, uniforms, signal),
+        loadWorld(scene, renderer, camera, uniforms, signal),
         textures(uniforms, renderer, signal),
     ]);
     if (signal.aborted) return;
-    const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs} = world;
+    const {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs, frameReflection} = world;
     let shadowDirty = true, swinging = false, lastMirror = -1;
     function resize() {
         // 给倒影留出波纹与转头时需要的边缘，采样使用上一次真正拍摄时的矩阵。
         reflected.copy(camera);
         reflected.zoom = 0.91;
         reflected.updateProjectionMatrix();
-        renderer.getDrawingBufferSize(uniforms.frameSize.value);
+        const size = renderer.getDrawingBufferSize(uniforms.frameSize.value);
+        // 在原有像素预算内让倒影跟随画幅，竖屏给山影和水波保留更多的纵向细节。
+        const scale = Math.min(1, Math.sqrt((768 * 448) / (size.x * size.y)));
+        reflection.setSize(Math.max(1, Math.floor(size.x * scale)), Math.max(1, Math.floor(size.y * scale)));
         lastMirror = -1;
         shadowDirty = true;
     }
@@ -401,33 +405,41 @@ async function createForest(scene, renderer, camera, signal) {
         swinging = life.animate(clock, z, arrival);
         const shadowUpdated = shadows(z, shadowDirty || !active, shrubs, economical);
         shadowDirty = false;
-        // 桥头两侧留出转头和后退的余量。上坡后可从树隙看到湖面，需在林中提前更新湖光。
-        water.visible = (z < bridge + 19 && z > bridge - 7) || z < -36;
+        // 接近桥头前、走出桥尾后河岸遮住溪水。超宽视角能看到更远的两侧，多留转头余量。
+        const wide = camera.aspect > 2.4;
+        water.visible = (z < bridge + (wide ? 19 : 17.6) && z > bridge - (wide ? 7 : 4.5)) || z < -36;
         if (!water.visible) lastMirror = -1;
         const distance = z < -36 ? Math.max(0, z + 65) : Math.max(0, z + 17);
         // 低帧率滚动时，利用上一次倒影的投影矩阵重用相邻视点。停下或转头仍及时更新。
-        const shifted =
-            Math.abs(z - reflected.position.z) > (economical ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
-            Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x) > 0.013 + 0.0018 * distance;
+        const travel = Math.abs(z - reflected.position.z);
+        const turn = Math.abs(yaw - reflected.rotation.y) + Math.abs(pitch + reflected.rotation.x);
+        const shifted = travel > (economical ? 0.23 + 0.074 * distance : 0.115 + 0.047 * distance) ||
+            turn > 0.013 + 0.0018 * distance;
         const age = now - lastMirror;
-        // 较慢的设备尽量将树影与倒影错开一帧，大幅跳转后立即重绘。
-        const defer = economical && shadowUpdated && age < 98 && Math.abs(z - reflected.position.z) < 2.4;
+        // 在上一次倒影的边缘余量内，将树影与倒影错开一帧。大幅转头或跳转仍立即更新。
+        const defer = shadowUpdated && age < 98 && turn < 0.048 &&
+            travel < (economical ? 2.4 : 0.48 + 0.056 * distance);
         const interval = (shadowUpdated ? 132 : 81) + (economical ? 40 : 0);
         if (water.visible && (lastMirror < 0 || !active || (!defer && shifted) || age > interval)) {
             water.visible = false;
             reflected.position.set(x, -y, z);
             reflected.rotation.set(-pitch, yaw, 0, "YXZ");
-            sky.position.copy(reflected.position);
-            shrubs(z, reflected, active ? 10 : Infinity);
-            renderer.setRenderTarget(reflection);
-            renderer.render(scene, reflected);
-            renderer.setRenderTarget(null);
-            uniforms.mirrorSpace.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
-            sky.position.copy(camera.position);
-            water.visible = true;
-            lastMirror = now;
+            if (frameReflection(reflected, reflection, uniforms.mirrorSpace.value)) {
+                const {viewport, height} = reflection;
+                uniforms.mirrorRows.value.set((viewport.y + 0.5) / height, (viewport.y + viewport.w - 0.5) / height);
+                sky.position.copy(reflected.position);
+                shrubs(z, reflected, active ? 10 : Infinity);
+                renderer.setRenderTarget(reflection);
+                renderer.render(scene, reflected);
+                renderer.setRenderTarget(null);
+                sky.position.copy(camera.position);
+                water.visible = true;
+                lastMirror = now;
+            } else lastMirror = -1;
         }
-        shrubs(z, camera, active && economical ? 16 : Infinity);
+        // 叶柄直径约一厘米，投影不足半像素时只保留叶片。暂停仍提交完整模型。
+        const pixels = 0.5 * uniforms.frameSize.value.y * resolution * camera.projectionMatrix.elements[5];
+        shrubs(z, camera, active ? Math.max(10, 0.028 * pixels) : Infinity);
         photograph(scene, arrival, resolution);
         if (!probing) {
             viewerZ = z;
@@ -438,46 +450,12 @@ async function createForest(scene, renderer, camera, signal) {
     return {render, resize, get moving() { return swinging || life.climbing; }};
 }
 
-async function buildWorld(scene, renderer, camera, uniforms, signal) {
-    const [
-        {wildlife}, {trail}, {terrain, waterSurface}, {mountains}, {botany}, {starField},
-        {compileForest}, {materials}, {lens}, {daylight}, {lake},
-    ] = await Promise.all([
+// 按资源包并行加载。山体和植被模型随场景请求，绘制代码共用一个入口。
+async function loadWorld(scene, renderer, camera, uniforms, signal) {
+    const [{buildWorld}, {wildlife}, {starField}] = await Promise.all([
+        import(/* webpackChunkName: "forest-world" */ "./world.js"),
         import(/* webpackChunkName: "forest-life" */ "./life.js"),
-        import(/* webpackChunkName: "forest-world" */ "./trail.js"),
-        import(/* webpackChunkName: "forest-world" */ "./terrain.js"),
-        import(/* webpackChunkName: "forest-range" */ "./range.js"),
-        import(/* webpackChunkName: "forest-botany" */ "./botany.js"),
         import(/* webpackChunkName: "forest-woodland" */ "./stars.js"),
-        import(/* webpackChunkName: "forest-world" */ "./precompile.js"),
-        import(/* webpackChunkName: "forest-world" */ "./materials.js"),
-        import(/* webpackChunkName: "forest-world" */ "./lens.js"),
-        import(/* webpackChunkName: "forest-world" */ "./sun.js"),
-        import(/* webpackChunkName: "forest-world" */ "./lake.js"),
     ]);
-    await yieldToPage();
-    if (signal.aborted) return;
-    const mat = materials(uniforms);
-    const {shadows, silhouette} = daylight(scene, renderer, uniforms);
-    const {water, sky} = lake(scene, uniforms, waterSurface());
-    const stars = starField(sky, uniforms);
-    // 先提交植被和水面的着色器，让编译与地形、动物建模并行。
-    compileForest(renderer, scene, camera, mat, silhouette);
-    const photograph = lens(renderer, uniforms, camera, mat.depth);
-    const {trees, finish, lilyPads} = botany(scene, mat);
-    await yieldToPage();
-    if (signal.aborted) return;
-    const vista = mountains(scene, uniforms, trees);
-    await yieldToPage();
-    if (signal.aborted) return;
-    const life = await wildlife(scene, mat, uniforms, lilyPads);
-    await yieldToPage();
-    if (signal.aborted) return;
-    renderer.compile(scene, camera);
-    const pathside = await trail(scene, mat, trees);
-    if (signal.aborted) return;
-    const land = await terrain(scene, mat, trees);
-    if (signal.aborted) return;
-    const shrubs = finish();
-    return {shadows, water, sky, stars, vista, photograph, life, pathside, land, shrubs};
+    return buildWorld(scene, renderer, camera, uniforms, signal, {wildlife, starField});
 }

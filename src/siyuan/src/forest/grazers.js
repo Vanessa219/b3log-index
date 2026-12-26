@@ -1,5 +1,5 @@
 import {decodeBytes} from "./bytes.js";
-import {BufferAttribute, BufferGeometry, Mesh, MathUtils} from "three";
+import {BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, MathUtils} from "three";
 import sikaData from "./maps/sika.bin";
 import hareData from "./maps/hare.bin";
 import {bend} from "./route.js";
@@ -8,9 +8,8 @@ import {ground} from "./ground.js";
 import {Patch, Surface, v} from "./geometry.js";
 
 // 梅花鹿的纹理接缝把相同位置拆成多个顶点。仅在计算法线时合并它们，保留两侧各自的 UV。
-function deerNormals(geometry, rest) {
+function deerSeams(rest, copies) {
     const shared = new Map();
-    const copies = [];
     const remap = new Uint16Array(rest.length / 3);
     for (let i = 0; i < remap.length; i++) {
         const key = rest[3 * i] * 4294967296 + rest[3 * i + 1] * 65536 + rest[3 * i + 2];
@@ -18,14 +17,42 @@ function deerNormals(geometry, rest) {
         else shared.set(key, i);
         remap[i] = shared.get(key);
     }
-    const skin = new BufferGeometry();
-    skin.setAttribute("position", geometry.attributes.position);
-    skin.setIndex(new BufferAttribute(geometry.index.array.map(i => remap[i]), 1));
+    return remap;
+}
+
+// 骨骼改变姿态后按三角形面积重算法线。接缝映射和索引固定，每帧只需更新连续的浮点数组。
+function skinNormals(geometry, rest) {
+    const p = geometry.attributes.position.array;
+    const n = new Float32Array(p.length);
+    const normal = new BufferAttribute(n, 3).setUsage(DynamicDrawUsage);
+    geometry.setAttribute("normal", normal);
+    const copies = [];
+    const remap = rest && deerSeams(rest, copies);
+    const faces = geometry.index.array;
+    const indices = remap ? faces.map(i => remap[i]) : faces;
     return () => {
-        skin.computeVertexNormals();
-        const {normal} = skin.attributes;
+        n.fill(0);
+        for (let i = 0; i < indices.length; i += 3) {
+            const a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
+            const x = p[c] - p[b], y = p[c + 1] - p[b + 1], z = p[c + 2] - p[b + 2];
+            const u = p[a] - p[b], v = p[a + 1] - p[b + 1], w = p[a + 2] - p[b + 2];
+            const nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u;
+            for (let j = i; j < i + 3; j++) {
+                const k = 3 * indices[j];
+                n[k] += nx;
+                n[k + 1] += ny;
+                n[k + 2] += nz;
+            }
+        }
+        for (let i = 0; i < n.length; i += 3) {
+            const x = n[i], y = n[i + 1], z = n[i + 2];
+            const scale = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+            n[i] = x * scale;
+            n[i + 1] = y * scale;
+            n[i + 2] = z * scale;
+        }
         for (const i of copies) normal.copyAt(i, normal, remap[i]);
-        geometry.setAttribute("normal", normal);
+        normal.needsUpdate = true;
     };
 }
 
@@ -52,9 +79,9 @@ function rig(mat, data, kind, fps) {
     const effect = new BufferAttribute(new Uint8Array(count * 4), 4);
     for (let i = 0; i < count; i++) effect.setZ(i, kind);
     geometry.setAttribute("effect", effect);
-    const position = new BufferAttribute(new Float32Array(count * 3), 3);
+    const position = new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage);
     geometry.setAttribute("position", position);
-    const normals = kind === Surface.fur ? deerNormals(geometry, rest) : () => geometry.computeVertexNormals();
+    const normals = skinNormals(geometry, kind === Surface.fur ? rest : null);
     const model = new Mesh(geometry, mat.solid);
     model.layers.enable(1);
     model.layers.enable(2);

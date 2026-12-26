@@ -44,8 +44,19 @@ const optics =
     float luma(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}
 `;
 
+// 湖边和开阔草甸没有浓密的树冠，月光的散射也弱。两道后期处理按同一强度分配采样。
+const scatterStrength = `
+    float strength(){
+        float z=cameraWorld[3].z;
+        float nearLake=1.-smoothstep(-65.,-57.,z);
+        float forest=smoothstep(-61.,-49.,z)*(1.-smoothstep(20.,30.,z));
+        return mix(.265+.735*forest,.055,nearLake)*mix(1.,.21,night);
+    }
+`;
+
 const diffusion =
     optics +
+    scatterStrength +
     `
     uniform highp sampler2DShadow canopyDepth;
     uniform mat4 lightSpace;
@@ -65,7 +76,7 @@ const diffusion =
         float jitter=texelFetch(grain,ivec2(gl_FragCoord.xy)&255,0).a;
         float rnd=fract(dot(gl_FragCoord.xy,vec2(.75487767,.56984029))+.235*jitter);
         vec3 ray=sight();
-        const int steps=28;
+        int steps=strength()<.29?12:28;
         float end=min(15.8,depth);
         vec3 eye=(lightSpace*cameraWorld[3]).xyz*.5+.5;
         vec3 stepRay=(lightSpace*vec4(ray,0.)).xyz*(.5*end/float(steps));
@@ -101,8 +112,10 @@ const diffusion =
 // 镜头的焦点随视线从路面移到湖心。散焦半径随物距倒数变化，界面文字始终由网页单独绘制。
 const develop =
     optics +
+    scatterStrength +
     `
     uniform sampler2D scatter;
+    uniform vec2 scatterScale;
     uniform float focus;
     void main(){
         vec2 texel=1./frameSize;
@@ -121,13 +134,14 @@ const develop =
         rgb*=.1;
         // 只混合深度相近的散射采样，防止光从树干轮廓渗到背阴面，也滤去小采样图的方格。
         vec2 h=1./vec2(textureSize(scatter,0));
+        vec2 center=st*scatterScale,edgeTexel=scatterScale-.5*h;
         float target=depth/(depth+4.);
         vec3 fog=vec3(0.);
         float weight=0.;
         for(int i=-1;i<=1;i++){
             for(int j=-1;j<=1;j++){
                 vec2 offset=vec2(i,j);
-                vec4 value=texture2D(scatter,st+offset*h*1.22);
+                vec4 value=texture2D(scatter,min(center+offset*h*1.22,edgeTexel));
                 float edge=abs(target-value.a);
                 float k=1./((1.+.55*dot(offset,offset))*(1.+260.*edge*edge));
                 fog+=value.rgb*k;
@@ -137,9 +151,7 @@ const develop =
         fog/=weight;
         vec3 dir=normalize(sight());
         float toward=max(0.,dot(dir,light));
-        float nearLake=1.-smoothstep(-65.,-57.,cameraWorld[3].z);
-        float forest=smoothstep(-61.,-49.,cameraWorld[3].z)*(1.-smoothstep(20.,30.,cameraWorld[3].z));
-        float scatterGain=mix(.265+.735*forest,.055,nearLake)*mix(1.,.21,night);
+        float scatterGain=strength();
         float phase=.115+.65*pow(toward,4.);
         float volume=.55*(1.-exp(-6.45*fog.g*phase))*scatterGain;
         vec3 lightColor=mix(vec3(1.,.841,.586),vec3(.37,.56,.87),night);
@@ -162,11 +174,13 @@ export function lens(renderer, uniforms, camera, depth) {
     const film = new WebGLRenderTarget(1, 1);
     film.depthTexture = new DepthTexture(1, 1);
     const scatter = new WebGLRenderTarget(1, 1, {depthBuffer: false});
+    const scatterSize = (length) => Math.ceil(length * 0.375);
     const settings = {
         film: {value: film.texture},
         distances: {value: film.depthTexture},
         scatter: {value: scatter.texture},
         renderScale: {value: new Vector2(1, 1)},
+        scatterScale: {value: new Vector2(1, 1)},
         frameSize: uniforms.frameSize,
         lightSpace: uniforms.lightSpace,
         canopyDepth: uniforms.canopyDepth,
@@ -198,13 +212,16 @@ export function lens(renderer, uniforms, camera, depth) {
         const size = settings.frameSize.value;
         if (film.width !== size.x || film.height !== size.y) {
             film.setSize(size.x, size.y);
-            scatter.setSize(Math.ceil(size.x * 0.375), Math.ceil(size.y * 0.375));
+            scatter.setSize(scatterSize(size.x), scatterSize(size.y));
         }
-        // 降采样只缩小三维视口，不在滚动中反复申请颜色和深度缓冲。停下后使用完整分辨率。
+        // 三维和散射视口一起降采样，不在滚动中反复申请缓冲。暂停后恢复完整分辨率。
         const w = Math.round(size.x * scale),
             h = Math.round(size.y * scale);
         film.viewport.set(0, 0, w, h);
         settings.renderScale.value.set(w / size.x, h / size.y);
+        const sw = scatterSize(w), sh = scatterSize(h);
+        scatter.viewport.set(0, 0, sw, sh);
+        settings.scatterScale.value.set(sw / scatter.width, sh / scatter.height);
         // 俯身看路边时，焦平面随俯角靠近菌伞和小动物，平视湖面时重新落到远处。
         const lookDown = Math.min(1, Math.max(0, (-camera.rotation.x - 0.08) / 0.21));
         const near = lookDown * lookDown * (3 - 2 * lookDown);

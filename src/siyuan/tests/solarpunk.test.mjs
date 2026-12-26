@@ -1,8 +1,15 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {Mesh} from "three";
+import {Box3, Mesh, Triangle} from "three";
 import {axis, railX, viewpoint} from "../src/solarpunk/route.js";
+import {hiddenByDeck} from "../src/solarpunk/walkway.js";
+import {behindWall, shopCenters, Store} from "../src/solarpunk/retail.js";
 import {airTrafficSound, corridors, flightPose, landingPose, pad} from "../src/solarpunk/airways.js";
+import {random} from "../src/forest/math.js";
+import {
+    bedWidth, crossings, cycleHalfWidth, cycleOffset, footingLip, piers, railPiers, roadCenter, treeBeds,
+} from "../src/solarpunk/street.js";
+import {curvedTower} from "../src/solarpunk/terraces.js";
 import {lots} from "../src/solarpunk/skyline.js";
 import {streetPose, vehicleCount} from "../src/solarpunk/port.js";
 import {consist, timetable} from "../src/solarpunk/transit.js";
@@ -10,9 +17,37 @@ import {bouquets} from "../src/solarpunk/bouquets.js";
 import {gardens} from "../src/solarpunk/gardens.js";
 import {seedCarrier} from "../src/solarpunk/robots.js";
 import {Block, finish, v} from "../src/solarpunk/geometry.js";
-import {raster} from "../src/solarpunk/ambient.js";
+import {ambientVolume, raster} from "../src/solarpunk/ambient.js";
 import {avenueTree} from "../src/solarpunk/trees.js";
 import {Indices} from "../src/vertices.js";
+
+test("deck culling keeps exposed corners, the curved bridge and the edge of the lookout", () => {
+    const box = new Box3(v(-4, -30, -63), v(9, -8, -30));
+    const eye = v(0, 1.61, -10);
+    assert.ok(hiddenByDeck(box, eye));
+    box.max.y = -0.1;
+    assert.ok(!hiddenByDeck(box, eye));
+    box.max.y = 0;
+    assert.ok(!hiddenByDeck(box, eye));
+    box.max.y = -8;
+    assert.ok(!hiddenByDeck(box, v(axis(43), 1.61, -43)));
+    assert.ok(hiddenByDeck(box, v(5, 1.61, -73)));
+    box.min.z = -106;
+    assert.ok(hiddenByDeck(box, v(5, 1.61, -92)));
+    assert.ok(!hiddenByDeck(box, v(5, 1.61, -94)));
+    assert.ok(!hiddenByDeck(box, v(5, -1.61, -92)));
+});
+
+test("the market partition conceals the rear rack without hiding goods in the doorway", () => {
+    const {opening} = new Store(shopCenters[2]);
+    const frustum = {intersectsBox: () => true};
+    const rack = new Box3(v(4.638, 1.329, -30.76), v(5.137, 1.677, -26.985));
+    assert.ok(behindWall(opening, rack, v(0, 1.61, -10), frustum));
+    assert.ok(!behindWall(opening, rack, v(0, 1.61, -11), frustum));
+    assert.ok(!behindWall(opening, rack, v(0, 1.61, shopCenters[2]), frustum));
+    rack.min.x = 3.4;
+    assert.ok(!behindWall(opening, rack, v(0, 1.61, 0), frustum));
+});
 
 test("rounded slabs have continuous tapered sides and separate flat caps", () => {
     for (const [width, depth] of [[4, 3], [2, 3], [2, 2]]) {
@@ -96,12 +131,17 @@ test("distant avenue trees keep every leaf tip and share the original vertices",
     assert.equal(far.length % 3, 0);
     const used = new Set(far);
     for (const i of used) assert.ok(i < position.count);
-    let leaves = 0;
+    let leaves = 0, roots = 0;
     for (let i = 0; i < position.count; i++) {
-        if (tint.getW(i) !== finish.canopyLeaf || uv.getX(i) !== 0.5 || uv.getY(i) !== 1) continue;
-        assert.ok(used.has(i));
-        leaves++;
+        if (tint.getW(i) !== finish.canopyLeaf) continue;
+        if (uv.getY(i) === 0 || uv.getY(i) === 1) {
+            assert.equal(uv.getX(i), 0.5);
+            assert.ok(used.has(i));
+            if (uv.getY(i)) leaves++;
+            else roots++;
+        }
     }
+    assert.equal(leaves, roots);
     assert.ok(leaves > 100);
 });
 
@@ -130,6 +170,78 @@ test("tower planters retain layered branches and individual leaves out to the sk
         assert.ok(position.count < previous);
         previous = position.count;
     }
+});
+
+test("the vine climbs above the handrail before trailing down outside the glass", () => {
+    const b = new Block();
+    gardens(771).vine(b, 0.52, 0.314, 0, 1.79, v(-0.23, 0.482, 0), v(0, 1.11, 0));
+    const {attributes: {position, tint}, index} = b.geometry();
+    let crosses = 0, hanging = false;
+    for (let i = 0; i < index.count; i++) {
+        const a = index.getX(i), c = index.getX(i % 3 === 2 ? i - 2 : i + 1);
+        if (tint.getW(a) !== finish.stem) continue;
+        const x = position.getX(a), end = position.getX(c);
+        if (x > 0 && position.getY(a) < -1) hanging = true;
+        if (x < 0 && end >= 0) {
+            const t = -x / (end - x);
+            assert.ok((1 - t) * position.getY(a) + t * position.getY(c) > 1.11 + 0.051);
+            crosses++;
+        }
+    }
+    assert.ok(hanging && crosses);
+});
+
+test("rooftop branches stay below the solar wings above the aquarium billboard", () => {
+    const b = new Block(), top = lots[15][4];
+    curvedTower(b, lots[15], 15, gardens(771));
+    const {attributes: {position, tint}, index} = b.geometry();
+    const panels = [];
+    for (let i = 0; i < index.count; i += 3) {
+        if (tint.getW(index.getX(i)) !== finish.solar) continue;
+        const points = [0, 1, 2].map(k => v().fromBufferAttribute(position, index.getX(i + k)));
+        const heights = v(...points.map(p => p.y));
+        panels.push({heights, plane: new Triangle(...points.map(p => p.setY(0)))});
+    }
+    const flat = v(), weights = v();
+    let under = 0;
+    for (let i = 0; i < position.count; i++) {
+        const y = position.getY(i);
+        if (y < top + 2 || ![finish.stem, finish.canopyLeaf, finish.bough, finish.bark].includes(tint.getW(i))) continue;
+        flat.set(position.getX(i), 0, position.getZ(i));
+        for (const {heights, plane} of panels) {
+            if (!plane.getBarycoord(flat, weights) || Math.min(weights.x, weights.y, weights.z) < 0) continue;
+            assert.ok(heights.dot(weights) - y > 0.18);
+            under++;
+        }
+    }
+    assert.ok(under > 100);
+});
+
+test("light volume combines separate blocks and cancels during scene switches", async () => {
+    const gl = {getParameter: () => 112};
+    const volume = ambientVolume({getContext: () => gl});
+    const b = new Block();
+    b.box(0, 3.8, -4, 4, 0.5, 4, 0x999999);
+    const mesh = new Mesh(b.geometry());
+    mesh.geometry.computeBoundingBox();
+    volume.add(mesh, mesh.geometry.boundingBox);
+    b.light(v(0, 2, -4), 0xff0000, 3, 1);
+    mesh.material.transparent = true;
+    volume.add(mesh, mesh.geometry.boundingBox, b.lights);
+    const controller = new AbortController();
+    const map = await volume.finish(controller.signal);
+    const {data} = map.image;
+    assert.ok(data.some((value, i) => i % 4 === 0 && value > 0));
+    assert.ok(data.some((value, i) => i % 4 === 1 && value > 0));
+    assert.ok(data.every((value, i) => i % 4 < 2 || value === 0));
+    const {width, height, depth} = map.image;
+    map.onUpdate(map);
+    assert.equal(map.image.data, null);
+    assert.equal(width * height * depth * 4, data.length);
+    assert.deepEqual([map.image.width, map.image.height, map.image.depth], [width, height, depth]);
+    const pending = volume.finish(controller.signal);
+    controller.abort();
+    assert.equal(await pending, undefined);
 });
 
 test("ambient occlusion only samples the selected index range", () => {
@@ -311,6 +423,38 @@ test("traffic in each flight corridor stays separated and faces along its trajec
                 if (Math.hypot(q.x - p.x, q.z - p.z) < 1)
                     assert.ok(Math.cos(p.yaw - Math.atan2(q.x - p.x, q.z - p.z)) > 0.9999);
             }
+        }
+    }
+});
+
+test("bridge footings and planting beds leave cycle lanes and pedestrian crossings clear", () => {
+    function clearance(site, width, depth) {
+        const {x, s} = site;
+        const d = Math.abs(x - roadCenter);
+        assert.ok(d - width > 6.01, "curb at " + s);
+        assert.ok(Math.abs(d - cycleOffset) > width + cycleHalfWidth, "cycle lane at " + s);
+        if (d < 12.7) for (const at of crossings) assert.ok(Math.abs(s - at) > depth + 1.96, "crossing at " + s);
+        for (const p of piers) {
+            if (site === p) continue;
+            assert.ok(Math.max(Math.abs(p.x - x) - width, Math.abs(p.s - s) - depth) > p.r + footingLip,
+                "overlap at " + s);
+        }
+    }
+    for (const pier of piers) clearance(pier, pier.r + footingLip, pier.r + footingLip);
+    for (const {x, s, r} of railPiers.values()) {
+        for (let height = 0; height <= 5; height += 0.5) {
+            const t = height / 25.72;
+            const d = Math.abs(x + (railX(s) - x) * t - roadCenter);
+            const radius = r + (0.824 - r) * t;
+            assert.ok(d - radius > 5.79 && Math.abs(d - cycleOffset) > radius + cycleHalfWidth);
+        }
+    }
+    for (let seed = 1; seed <= 20; seed++) {
+        const beds = treeBeds(random(seed));
+        assert.ok(beds.length > 0);
+        for (const bed of beds) {
+            assert.ok(bed.depth / 2 - Math.abs(bed.offset) > 0.4);
+            clearance(bed, bedWidth / 2, bed.depth / 2);
         }
     }
 });

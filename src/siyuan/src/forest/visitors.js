@@ -1,5 +1,5 @@
 import {DynamicDrawUsage, Euler, Group, MathUtils, Quaternion, Sphere} from "three";
-import {Patch, Surface, v} from "./geometry.js";
+import {bindSections, Patch, Surface, v} from "./geometry.js";
 import {tau} from "./math.js";
 import {coat} from "./coat.js";
 import {boulder} from "./route.js";
@@ -106,17 +106,16 @@ function foreleg(cat, mat, ginger, s, coatColor, cream, stripe) {
     for (let j = -1; j <= 1; j++) {
         leg.oval(v(x + j * 0.014, floor + 0.013, reach + 0.043 - abs(j) * 0.004), 0.012, 0.014, 0.016, cream, 0, 11);
     }
-    const mesh = leg.mesh(mat);
+    const moving = ginger && s > 0;
+    const mesh = leg.mesh(mat, moving ? DynamicDrawUsage : undefined);
     cat.add(mesh);
-    if (!ginger || s < 0) return;
+    if (!moving) return;
 
     // 同一张皮毛网格按距肘、腕的距离混合骨骼变换。抬起时先屈肘收爪，再伸向同伴。
     const geo = mesh.geometry;
     const {position, normal} = geo.attributes;
     const rest = position.clone(),
         restNormal = normal.clone();
-    position.setUsage(DynamicDrawUsage);
-    normal.setUsage(DynamicDrawUsage);
     geo.boundingSphere = new Sphere(v(0.05, 0.17, 0.15), 0.32);
     const arm = new Quaternion(),
         forearm = new Quaternion(),
@@ -417,17 +416,14 @@ function plume(mat, body) {
             add(tip, 1)
         );
     }
-    const tail = patch.mesh(mat);
+    const tail = patch.mesh(mat, DynamicDrawUsage);
     tail.position.set(0, -0.088, 0.039);
     tail.scale.setScalar(0.74);
     body.add(tail);
     const {geometry} = tail;
     geometry.boundingSphere = new Sphere(v(), 0.55);
     const {position, normal} = geometry.attributes;
-    const rest = position.array.slice(),
-        normals = normal.array.slice();
-    position.setUsage(DynamicDrawUsage);
-    normal.setUsage(DynamicDrawUsage);
+    const move = bindSections(geometry.attributes);
     const end = v(),
         point = v(),
         rotation = new Quaternion(),
@@ -449,18 +445,7 @@ function plume(mat, body) {
             );
             rotation.setFromEuler(angles);
             if (i) end.add(point.subVectors(center, segments[i - 1].center).applyQuaternion(rotation));
-            for (const k of vertices) {
-                point
-                    .fromArray(rest, k * 3)
-                    .sub(center)
-                    .applyQuaternion(rotation)
-                    .add(end)
-                    .toArray(position.array, k * 3);
-                point
-                    .fromArray(normals, k * 3)
-                    .applyQuaternion(rotation)
-                    .toArray(normal.array, k * 3);
-            }
+            move(center, rotation, end, 0, vertices.length, vertices);
         }
         position.needsUpdate = normal.needsUpdate = true;
     };

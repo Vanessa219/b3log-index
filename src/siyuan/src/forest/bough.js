@@ -1,5 +1,5 @@
 import {DynamicDrawUsage, MathUtils, Quaternion} from "three";
-import {Patch, Surface, v} from "./geometry.js";
+import {bindSections, Patch, Surface, v} from "./geometry.js";
 import {shadowReach} from "./sun.js";
 
 const {sin, cos, PI} = Math;
@@ -11,24 +11,11 @@ const segments = 35;
 function skin(mesh, bindings) {
     const {geometry} = mesh;
     const {position, normal} = geometry.attributes;
-    const rest = position.array.slice();
-    const normals = normal.array.slice();
-    position.setUsage(DynamicDrawUsage);
-    normal.setUsage(DynamicDrawUsage);
+    const move = bindSections(geometry.attributes);
     geometry.computeBoundingSphere();
     geometry.boundingSphere.radius += 0.72;
-    const p = v();
     return () => {
-        for (const {joint, start, end} of bindings) {
-            for (let i = start; i < end; i += 3) {
-                p.fromArray(rest, i)
-                    .sub(joint.base)
-                    .applyQuaternion(joint.rotation)
-                    .add(joint.center)
-                    .toArray(position.array, i);
-                p.fromArray(normals, i).applyQuaternion(joint.rotation).toArray(normal.array, i);
-            }
-        }
+        for (const {joint, start, end} of bindings) move(joint.base, joint.rotation, joint.center, start, end);
         position.needsUpdate = normal.needsUpdate = true;
     };
 }
@@ -98,7 +85,7 @@ export function limb(scene, mat, points, seed, size) {
     const joints = [];
     const bark = [];
     const leaves = [];
-    const stride = (sides + 1) * 3;
+    const stride = sides + 1;
     for (let i = 0; i <= segments; i++) {
         const base = branch.getPoint(i / segments);
         const delta = i ? v().subVectors(base, joints[i - 1].base) : v();
@@ -109,8 +96,8 @@ export function limb(scene, mat, points, seed, size) {
     for (const t of [0.15, 0.29, 0.6, 0.86, 0.93, 0.99]) {
         const joint = joints[Math.round(branch.getUtoTmapping(t) * segments)];
         const root = joint.base;
-        const woodStart = patch.solid.xyz.length;
-        const leafStart = patch.sprays.xyz.length;
+        const woodStart = patch.solid.count;
+        const leafStart = patch.sprays.count;
         const edge = t > 0.76;
         const length = (0.57 + 0.58 * r()) * (edge ? 0.8 : 1);
         const elbow = root.clone().add(v(0.22 * dir, 0.43, r() * 0.51 - 0.41).multiplyScalar(length));
@@ -135,10 +122,10 @@ export function limb(scene, mat, points, seed, size) {
                 );
             }
         }
-        bark.push({joint, start: woodStart, end: patch.solid.xyz.length});
-        leaves.push({joint, start: leafStart, end: patch.sprays.xyz.length});
+        bark.push({joint, start: woodStart, end: patch.solid.count});
+        leaves.push({joint, start: leafStart, end: patch.sprays.count});
     }
-    const mesh = patch.mesh(mat);
+    const mesh = patch.mesh(mat, size === undefined ? undefined : DynamicDrawUsage);
     const show = patch.plantMesh(scene, mesh);
     if (size === undefined) return {show};
     const updateWood = skin(mesh, bark);

@@ -193,10 +193,10 @@ function balconyTree(b, root, fork, h, kind, rand) {
 }
 
 // 露台与车库屋顶共用偏冠树形。主枝沿弯曲的树干分层生长，内层叶簇衬出透光的细梢。
-function gardenTree(b, root, h, width, kind, rand, {branches, tips, leaves, folded = false}) {
+function gardenTree(b, root, h, width, kind, rand, {branches, tips, leaves, folded = false, scale = 1}) {
     const sides = folded ? 4 : 3;
-    const clusterSize = h * (folded ? 1 : 0.64);
-    const leafSize = h * (folded ? 1 : 1.27);
+    const clusterSize = h * (folded ? scale : 0.64);
+    const leafSize = h * (folded ? scale : 1.27);
     const phase = tau * rand();
     const offset = (p, angle, span, rise) => p.clone().add(v(cos(angle) * span * h, rise * h, sin(angle) * span * h));
     const trunk = new CatmullRomCurve3([
@@ -204,10 +204,12 @@ function gardenTree(b, root, h, width, kind, rand, {branches, tips, leaves, fold
         offset(root, phase - 0.22, 0.117, 0.81),
     ]);
     limb(b, trunk, t => h * (0.026 - 0.022 * t), 6, 7, trunks[kind], phase);
+    // 行道树把第一处分杈抬到行人和骑车者上方，保留冠层的自然外轮廓。
+    const lowest = root.y < -28 ? Math.min(0.7, 2.34 / (h * 0.81)) : 0.24;
     for (let j = 0; j < branches; j++) {
         const t = j / (branches - 1);
         const a = phase + j * 2.4 + 0.64 * rand();
-        const base = trunk.getPointAt(0.24 + 0.68 * t);
+        const base = trunk.getPointAt(lowest + (0.92 - lowest) * t);
         const span = width * (0.43 + rand() * 0.37) * (1 - 0.81 * t * t);
         const rise = (0.245 + 0.128 * rand()) * (1 - 0.65 * t);
         const elbow = offset(base, a - 0.31, span * 0.46, rise * 0.58);
@@ -253,6 +255,30 @@ export function terraceTree(b, root, h, seed) {
     gardenTree(block, root, h, width, kind, rand, crown);
 }
 
+// 弧形露台的树冠和车库屋顶一样保留折叠叶缘。树丛之间用不等高的地被衔接。
+export function gardenRow(b, at, trees, seed) {
+    const rand = random(seed), fill = random(seed + 417);
+    for (let j = 0; j < 32; j++) {
+        const p = at((j + rand()) / 32, 0.08 + rand() * 0.84);
+        const size = 0.208 + rand() * 0.241;
+        for (let k = 0; k < 4; k++) {
+            const a = k * 2.4 + rand();
+            const dir = v(cos(a), 0.72 + rand(), sin(a)).normalize();
+            spray(b, p, dir, size, a, j % 3, foliage[k % 3], rand);
+            if (k < 2) {
+                const tip = p.clone().addScaledVector(dir, size * (0.74 + fill() * 0.53));
+                frond(b, p, tip, 0.104, j % 3, fill, 7, shoots[j % 3], true);
+            }
+        }
+    }
+    for (const [along, across, height, width, kind] of trees) {
+        const crown = height > 2.2
+            ? {branches: 13, tips: 4, leaves: 9, folded: true, scale: 0.78}
+            : {branches: 10, tips: 4, leaves: 8, folded: true, scale: 0.74};
+        gardenTree(b, at(along, across), height, width, kind, rand, crown);
+    }
+}
+
 // 车库上盖从远处逆光观看。沿花池前后错开树丛，低灌木衔接树根和屋檐。
 export function roofGarden(b, x, y, z) {
     const rand = random(1741);
@@ -282,10 +308,10 @@ export function roofGarden(b, x, y, z) {
 
 // 近路树冠直接长出单叶。曲线左、右两边独立起伏，中央折痕比叶缘高，叶尖和叶柄收窄。
 const profiles = [
-    [0.018, 0.91, 0.986, 0.687, 0.296, 0.009],
-    [0.018, 0.77, 1, 0.866, 0.429, 0.009],
-    [0.013, 0.693, 0.974, 0.932, 0.529, 0.009],
-    [0.024, 0.764, 0.635, 1, 0.614, 0.747, 0.27, 0.009],
+    [0, 0.91, 0.986, 0.687, 0.296, 0],
+    [0, 0.77, 1, 0.866, 0.429, 0],
+    [0, 0.693, 0.974, 0.932, 0.529, 0],
+    [0, 0.764, 0.635, 1, 0.614, 0.747, 0.27, 0],
 ];
 const palette = [
     [0x4c7030, 0x708f33, 0x8ca53a, 0xaabb39, 0xbcc964],
@@ -323,24 +349,32 @@ function leaf(b, p, a, size, slope, kind, color, rand) {
         edge.copy(across).applyAxisAngle(along, tilt);
         normal.crossVectors(edge, along).normalize();
         const offset = skew * size * t * t;
-        for (let k = -1; k <= 1; k++) {
+        // 叶柄和叶尖各收束到一个顶点，叶身仍分两侧起伏。
+        const sides = span ? 1 : 0;
+        for (let k = -sides; k <= sides; k++) {
             const side = span * k * (1 + k * 0.117 * sin(t * 7.424 + a));
             q.set(root.x + x * t, root.y + t * slope * l + size * rise * 4 * t * (1 - t), root.z + z * t);
             q.addScaledVector(edge, side + offset).addScaledVector(normal, -cup * Math.abs(side));
             n.copy(normal).addScaledVector(edge, k * cup).normalize();
             b.point(q, n, color, finish.canopyLeaf, 0.5 + k * 0.5, t);
-            if (j && k !== -1) {
-                const i = first + 3 * j + k + 1;
-                b.faces.push(i - 4, i - 1, i, i - 4, i, i - 3);
-            }
+        }
+        if (!j) continue;
+        if (j === 1) {
+            b.faces.push(first, first + 1, first + 2, first, first + 2, first + 3);
+        } else if (!sides) {
+            const tip = b.count - 1;
+            b.faces.push(tip - 3, tip, tip - 2, tip - 2, tip, tip - 1);
+        } else {
+            const i = b.count - 6;
+            b.faces.push(i, i + 3, i + 4, i, i + 4, i + 1, i + 1, i + 4, i + 5, i + 1, i + 5, i + 2);
         }
     }
     // 远处仍保留每一片叶子，用叶根、两道叶缘和叶尖的原始顶点，风摆和颜色保持一致。
-    const a0 = first + 3, a1 = first + 6;
-    const b0 = b.count - 9, b1 = b.count - 6;
-    b.crown.push(first + 1, a0, a0 + 2, a0, a1, a0 + 2, a0 + 2, a1, a1 + 2);
+    const a0 = first + 1, a1 = first + 4;
+    const b0 = b.count - 7, b1 = b.count - 4;
+    b.crown.push(first, a0, a0 + 2, a0, a1, a0 + 2, a0 + 2, a1, a1 + 2);
     if (a1 !== b0) b.crown.push(a1, b0, a1 + 2, a1 + 2, b0, b0 + 2);
-    b.crown.push(b0, b1, b0 + 2, b0 + 2, b1, b1 + 2, b1, b.count - 2, b1 + 2);
+    b.crown.push(b0, b1, b0 + 2, b0 + 2, b1, b1 + 2, b1, b.count - 1, b1 + 2);
 }
 
 // 一根枝轴上分出几根互相错开的细梢。先指定整枝的年龄，再让新叶朝外、老叶朝下。

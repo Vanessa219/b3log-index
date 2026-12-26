@@ -11,7 +11,7 @@ const pick = (rand, palette) => palette[Math.floor(rand() * palette.length)];
 const radial = (angle) => v(cos(angle), 0, sin(angle));
 
 // 叶脉比两翼稍浅，叶尖随长度下垂。心形的酢浆草小叶在末端分出两个圆瓣。
-function blade(patch, root, angle, length, width, rise, arch, color, heart = false) {
+export function blade(patch, root, angle, length, width, rise, arch, color, heart = false) {
     const axis = radial(angle),
         side = v(-axis.z, 0, axis.x);
     const batch = patch.solid;
@@ -196,8 +196,9 @@ function bluebells(patch, p, height) {
     const batch = patch.solid;
     // 花苞在上，钟形花沿茎螺旋向下开放。背光时也能辨认出向外翻卷的五裂花缘。
     for (let i = 0; i < 8; i++) {
-        const a = theta + 2.38 * i;
-        const size = height * (0.052 - 0.0032 * i);
+        const a = theta + 2.38 * i + 0.18 * sin(theta + i * 1.63);
+        const size = height * (0.052 - 0.0032 * i) * (1 + 0.112 * sin(a * 3));
+        const open = Math.min(1, (7.5 - i) * 0.32);
         const root = stem.getPoint(0.51 + i * 0.064);
         const out = radial(a),
             side = v(-out.z, 0, out.x);
@@ -208,37 +209,41 @@ function bluebells(patch, p, height) {
         patch.tube([root, node, top], [0.0025, 0.0019, 0.0015], 0x799345, 3, 3);
         const axis = out
             .clone()
-            .addScaledVector(up, -2.12 + 0.24 * i)
+            .addScaledVector(up, -2.12 + 0.24 * i + 0.37 * sin(a) + 0.78 * (1 - open))
             .normalize();
         const vertical = axis.clone().cross(side);
         const sides = 10;
         for (let row = 0; row < 5; row++) {
             const t = row / 4;
-            const radius = [0.11, 0.47, 0.61, 0.63, 0.78][row] * size;
+            const radius = [0.13, 0.49, 0.61, 0.62, 0.74][row] * size * (1 - (1 - open) * t * t);
             for (let j = 0; j <= sides; j++) {
-                const b = (j * tau) / sides;
+                const b = (j * tau) / sides + 0.26 * t + a;
                 const dir = side.clone().multiplyScalar(cos(b)).addScaledVector(vertical, sin(b));
                 const petal = row === 4 && j % 2;
+                const curl = petal ? open * (1 + 0.41 * sin(2 * b)) : 0;
                 const pos = top
                     .clone()
-                    .addScaledVector(axis, size * (1.65 * t + (petal ? 0.31 : 0)))
-                    .addScaledVector(dir, radius * (petal ? 1.19 : 1));
-                const n = dir.addScaledVector(axis, row === 0 ? -0.78 : row === 4 ? 0.29 : -0.13).normalize();
+                    .addScaledVector(axis, size * (1.65 * t + 0.23 * curl + 0.074 * t * sin(b)))
+                    .addScaledVector(dir, radius * (1 + 0.29 * curl + (j % 2 ? 0.056 : -0.064)));
+                const slope = row === 0 ? -0.78 : row === 4 ? 0.52 * (1 - open) - 0.63 * curl : -0.13;
+                const n = dir.addScaledVector(axis, slope).normalize();
                 const k = batch.vertex(
                     pos,
                     n,
                     j / sides,
                     t,
-                    petal ? 0xffddf8 : color,
-                    0.71 + 0.37 * t,
-                    0,
+                    row === 0 ? 0x778746 : color,
+                    0.71 + 0.32 * t + (j % 2 ? 0.09 : -0.063),
+                    -1,
                     0,
                     Surface.petal
                 );
                 if (row && j) batch.quad(k - sides - 2, k - sides - 1, k - 1, k);
             }
         }
-        patch.limb(top, top.clone().addScaledVector(axis, size * 1.94), 0.0017, 0.0037, 0xffeab1, 4);
+        if (open > 0.64) {
+            patch.limb(top, top.clone().addScaledVector(axis, size * (1.59 + open * 0.29)), 0.0017, 0.0037, 0xffeab1, 4);
+        }
     }
     patch.oval(tip, 0.012, 0.024, 0.013, color, 0, 5, 0, Surface.petal);
 }

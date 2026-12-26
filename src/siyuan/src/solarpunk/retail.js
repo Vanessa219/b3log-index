@@ -1,6 +1,6 @@
-import {Box3, Data3DTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, ShaderMaterial, Vector3, Vector4} from "three";
+import {Box3, LinearMipmapLinearFilter, RedFormat, ShaderMaterial, Vector3, Vector4} from "three";
 import {Block, finish, v} from "./geometry.js";
-import {raster} from "./ambient.js";
+import {raster, volumeTexture} from "./ambient.js";
 import {stockLabels} from "./packaging.js";
 
 export const shopCenters = [-16.85, -22.5, -28.15];
@@ -22,7 +22,8 @@ export class Store extends Block {
         super();
         this.center = center;
         this.lighting = lighting;
-        this.opening = new Box3(v(3.44, -0.032, center - 2.776), v(3.46, 3.491, center + 2.776));
+        // 隔墙前端从 x=3.412 起，内缘离店心 2.702 米。开口留出余量，室内商品不受室外风场影响。
+        this.opening = new Box3(v(3.42, -0.032, center - 2.746), v(3.46, 3.491, center + 2.746));
     }
 
     section() {
@@ -56,12 +57,9 @@ export function storeMaterial(renderer, options, block, geometry) {
     const solid = (lighting.solid ??= new Uint8Array(width * depth * height));
     raster(geometry, solid, width, depth, height, scale, origin);
     if (lighting.material) return lighting.material;
-    const cells = new Data3DTexture(solid, width, depth, height);
-    cells.format = RedFormat;
-    cells.magFilter = LinearFilter;
+    const cells = volumeTexture(solid, size, RedFormat);
     cells.minFilter = LinearMipmapLinearFilter;
     cells.generateMipmaps = true;
-    cells.needsUpdate = true;
 
     // 两种店面共用程序，未装灯的槽位不参与求和。
     const slots = (lights) => Array.from({length: 12}, (_, i) => lights[i] ?? new Vector4());

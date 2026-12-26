@@ -161,6 +161,10 @@ function owl(parent, mat, perch) {
     face.add(...eyes);
     torso.add(face);
     face.position.set(0, 0.341, 0.017);
+    return animateOwl(bird, perch, torso, face, eyes);
+}
+
+function animateOwl(bird, perch, torso, face, eyes) {
     return (time, z) => {
         bird.visible = z > perch.z - 4 && z < perch.z + 21;
         if (!bird.visible) return;
@@ -320,6 +324,10 @@ function hedgehog(parent, mat) {
         }
     }
     const center = feet.reduce((a, b) => a + b) / feet.length;
+    return animateHedgehog(animal, trunk, snout, at, center);
+}
+
+function animateHedgehog(animal, trunk, snout, at, center) {
     return (time, z) => {
         animal.visible = z > at - 3 && z < at + 19;
         if (!animal.visible) return;

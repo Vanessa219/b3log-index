@@ -49,5 +49,7 @@ export function prepareSkyline(signal) {
         if (signal.aborted) return;
         if (!parts) return local(place);
         for (const {data, shade, glass, reflect} of parts) place(unpack(data), shade, glass, reflect);
+        // 结果只装配一次。已完成的 Promise 仍持有这份列表，移交给几何体后释放消息对数组的引用。
+        parts.length = 0;
     };
 }

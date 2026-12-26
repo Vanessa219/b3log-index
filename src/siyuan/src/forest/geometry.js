@@ -1,5 +1,8 @@
 import {grow, Indices, Vertices} from "../vertices.js";
-import {BufferGeometry, Float32BufferAttribute, Mesh, Vector3, CatmullRomCurve3} from "three";
+import {
+    BufferGeometry, CatmullRomCurve3, DataUtils, DynamicDrawUsage, Float16BufferAttribute,
+    Float32BufferAttribute, Matrix4, Mesh, StaticDrawUsage, Vector3,
+} from "three";
 import {fracture} from "./fracture.js";
 import {random, tau} from "./math.js";
 import {shadowReach} from "./sun.js";
@@ -26,6 +29,39 @@ export const Surface = {
     pelt: 14,
     eye: 15,
 };
+
+// 树叶背光的亮度可以超过 1，树皮的材质参数也有负值。半精度保留范围和整数编号。
+function halfAttribute(data, count, size) {
+    const attribute = new Float16BufferAttribute(count * size, size);
+    const {array} = attribute;
+    if (typeof Float16Array === "function") {
+        new Float16Array(array.buffer).set(data.subarray(0, array.length));
+    } else {
+        for (let i = 0; i < array.length; i++) array[i] = DataUtils.toHalfFloat(data[i]);
+    }
+    return attribute;
+}
+
+// 受力弯曲的枝干、松鼠的尾巴都是逐节转动。每节只展开一次旋转矩阵，法线不受平移影响。
+export function bindSections({position, normal}) {
+    const points = position.array, vectors = normal.array;
+    const rest = points.slice(), normals = vectors.slice();
+    const matrix = new Matrix4();
+    return (base, rotation, center, start, end, vertices) => {
+        const m = matrix.makeRotationFromQuaternion(rotation).elements;
+        for (let i = start; i < end; i++) {
+            const k = 3 * (vertices ? vertices[i] : i);
+            const x = rest[k] - base.x, y = rest[k + 1] - base.y, z = rest[k + 2] - base.z;
+            points[k] = m[0] * x + m[4] * y + m[8] * z + center.x;
+            points[k + 1] = m[1] * x + m[5] * y + m[9] * z + center.y;
+            points[k + 2] = m[2] * x + m[6] * y + m[10] * z + center.z;
+            const a = normals[k], b = normals[k + 1], c = normals[k + 2];
+            vectors[k] = m[0] * a + m[4] * b + m[8] * c;
+            vectors[k + 1] = m[1] * a + m[5] * b + m[9] * c;
+            vectors[k + 2] = m[2] * a + m[6] * b + m[10] * c;
+        }
+    };
+}
 
 // 将同一片林地的实体和透光的枝叶分别合批。相邻面共享顶点，细分轮廓时避免重复上传属性。
 class Batch extends Vertices {
@@ -67,22 +103,23 @@ class Batch extends Vertices {
             this.effects[i * 4 + 1] += tip * h * h;
         }
     }
-    geometry() {
+    geometry(usage = StaticDrawUsage) {
         const geom = new BufferGeometry();
-        for (const [key, array, size] of [
-            ["position", this.positions, 3],
-            ["normal", this.normals, 3],
-            ["uv", this.coordinates, 2],
-            ["pigment", this.colors, 3],
-            ["effect", this.effects, 4],
-        ]) {
-            geom.setAttribute(key, new Float32BufferAttribute(array.subarray(0, this.count * size), size));
-        }
+        // 位置和跨地块的展开坐标保留全精度，着色时法线还会再次归一化。
+        geom.setAttribute("position", new Float32BufferAttribute(this.xyz, 3).setUsage(usage));
+        // 动物蒙皮和受力的树枝每帧都要读写法线，在 CPU 上直接使用浮点数，避免逐点拆装半精度。
+        const normals = usage === DynamicDrawUsage
+            ? new Float32BufferAttribute(this.normals.subarray(0, this.count * 3), 3)
+            : halfAttribute(this.normals, this.count, 3);
+        geom.setAttribute("normal", normals.setUsage(usage));
+        geom.setAttribute("uv", new Float32BufferAttribute(this.uv, 2));
+        geom.setAttribute("pigment", halfAttribute(this.colors, this.count, 3));
+        geom.setAttribute("effect", halfAttribute(this.effects, this.count, 4));
         geom.setIndex(this.indices.attribute(this.count));
         return geom;
     }
-    mesh(mat) {
-        const mesh = new Mesh(this.geometry(), mat);
+    mesh(mat, usage) {
+        const mesh = new Mesh(this.geometry(usage), mat);
         mesh.layers.enable(1);
         // 半透明的翅膀和水下游鱼需与身后景物混合，不能提前写入深度。
         if (!mat.transparent) mesh.layers.enable(2);
@@ -98,10 +135,10 @@ export class Patch {
         this.solid = new Batch(reach);
         this.sprays = new Batch(reach);
     }
-    mesh(mat) {
-        const mesh = this.solid.mesh(mat.solid);
+    mesh(mat, usage) {
+        const mesh = this.solid.mesh(mat.solid, usage);
         if (this.sprays.indices.length) {
-            const leaves = this.sprays.mesh(mat.foliage);
+            const leaves = this.sprays.mesh(mat.foliage, usage);
             leaves.renderOrder = 2;
             mesh.add(leaves);
         }
