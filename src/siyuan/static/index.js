@@ -68,6 +68,31 @@
   const items = Array.from(bar.querySelectorAll(".item"));
   const navigation = bar.querySelector(".navigation__warp");
   const sections = items.map((item) => document.querySelector(item.hash));
+  const menu = document.querySelector(".navigation__toggle");
+  function closeMenu() {
+    menu.setAttribute("aria-expanded", "false");
+  }
+  if (menu) {
+    menu.hidden = false;
+    menu.addEventListener("click", () => {
+      menu.setAttribute("aria-expanded", menu.getAttribute("aria-expanded") !== "true");
+    });
+    navigation.addEventListener("click", event => {
+      if (event.target.closest("a")) closeMenu();
+    });
+    navigation.addEventListener("keydown", event => {
+      if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+        closeMenu();
+        menu.focus({preventScroll: true});
+      }
+    });
+    const dismiss = event => {
+      if (menu.getAttribute("aria-expanded") === "true" && !bar.contains(event.target)) closeMenu();
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    matchMedia("(max-width: 900px)").addEventListener("change", closeMenu);
+  }
   const links = Array.from(document.querySelectorAll(".feature__link"));
   const captions = links.map((link) => link.querySelector(".feature__desc"));
 
@@ -104,6 +129,7 @@
   }
   function setSceneryOnly(value) {
     sceneryOnly = value;
+    if (value && menu) closeMenu();
     document.body.classList.toggle("scenery-only", value);
     textButton.title = value ? textButton.dataset.show : textButton.dataset.hide;
     textButton.setAttribute("aria-label", textButton.title);
@@ -147,6 +173,10 @@
       items[activeSection]?.removeAttribute("aria-current");
       const item = items[current];
       item?.setAttribute("aria-current", "location");
+      if (menu) {
+        if (item) menu.querySelector("span").textContent = item.textContent;
+        else closeMenu();
+      }
       if (item && navigation.scrollWidth > navigation.clientWidth) {
         const left = item.getBoundingClientRect().left - navigation.getBoundingClientRect().left;
         navigation.scrollLeft += left - (navigation.clientWidth - item.offsetWidth) / 2;

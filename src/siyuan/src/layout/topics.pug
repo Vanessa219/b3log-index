@@ -105,9 +105,9 @@ case section
         +sectionText("只用一台设备，需要开通同步吗？", "Do I need sync if I only use one device?",
             "不需要。在本地使用思源是免费的。做重要修改前，可以创建数据快照，方便以后回到这个版本。恢复旧快照前，记得先保存当前版本。",
             "No. Local use is free. Before a major change, take a snapshot so you can return to that version. Save the current version before restoring an older snapshot.")
-        +sectionText("跨设备同步，怎么选存储方案？", "Which storage option should I choose for sync?",
-            "不想自己管理存储，可以订阅思源云，内含 8 GB 云存储。如果已经有兼容 S3 的对象存储或 WebDAV 服务，可以一次付费开通同步和备份接口。第三方存储费用另计。WebDAV 暂不支持坚果云。",
-            "SiYuan Cloud includes 8 GB of storage that we manage for you. If you already have S3-compatible storage or a WebDAV service, a one-time purchase lets you connect it to SiYuan. Third-party storage costs are separate. The WebDAV connector does not support Nutstore.")
+        h2= tr("跨设备同步怎么选？", "Which storage option should I choose?")
+        p= tr("不想自己管理存储，可以订阅思源云，内含 8 GB 云存储。", "A SiYuan Cloud subscription includes 8 GB of managed storage.")
+        p= tr("已有 S3 或 WebDAV 存储，可以一次付费开通同步和备份。存储费用另计，暂不支持坚果云。", "If you already have S3 or WebDAV, pay once for sync and backup. Storage costs extra. Nutstore is not supported.")
         +sectionText("换设备时，笔记是怎么同步的？", "How do my notes get to the other device?",
             "思源先在本机加密数据，再上传到云端。另一台设备下载后在本地解密。换设备前，先等当前设备完成同步，再到另一台设备上检查最新改动。",
             "SiYuan encrypts your notes on one device before uploading them. The other device downloads and decrypts them locally. Wait for sync to finish on the first device, then check your latest changes on the other.")

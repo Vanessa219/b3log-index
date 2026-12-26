@@ -28,14 +28,11 @@ block content
                     span AppImage · ARM64 · Manual updates
             div(class="download__meta")
                 div v#{siyuanVersion}
-                div Always free for local use. No account required. Works offline.
+                div Free local use · No account · Works offline
                 div
                     a.link(href="#migration") Try importing three notes
         div(class="resources resources--download")
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-windows.svg" alt="")
-                    h3 Windows
+            +downloadOption("windows", "Windows")
                 small(class="download__requirement") Requires 64-bit Windows 10 or later
                 span
                     | Installer&nbsp;&nbsp;
@@ -49,10 +46,7 @@ block content
                     a(class="download__link" rel="nofollow noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" target="_blank") arm64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-macos.svg" alt="")
-                    h3 macOS
+            +downloadOption("macos", "macOS")
                 small(class="download__requirement") Requires macOS 13 (Ventura) or later
                 span
                     | Apple silicon DMG&nbsp;&nbsp;
@@ -62,10 +56,7 @@ block content
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-mac.dmg") target="_blank") x86_64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-linux.svg" alt="")
-                    h3 Linux
+            +downloadOption("linux", "Linux")
                 span
                     | AppImage&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux.AppImage") target="_blank") x86_64
@@ -83,10 +74,7 @@ block content
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.rpm") target="_blank") arm64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-android.svg" alt="")
-                    h3 Android
+            +downloadOption("android", "Android")
                 span
                     | Installer&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease(".apk") target="_blank") APK
@@ -96,53 +84,39 @@ block content
                     | Phones and tablets
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan-android" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-ios.svg" alt="")
-                    h3 iPhone/iPad
+            +downloadOption("ios", "iPhone/iPad")
                 a(class="download__link" href="https://apps.apple.com/cn/app/siyuan/id1583226508" target="_blank" rel="nofollow noopener") App Store
                 a(class="download__link" href="https://testflight.apple.com/join/BBLHMJ4g" target="_blank" rel="nofollow noopener") TestFlight
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-ios" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-harmonyos.svg" alt="")
-                    h3 HarmonyOS NEXT
+            +downloadOption("harmonyos", "HarmonyOS NEXT")
                 span
                     | Available in AppGallery
                 span
                     | Phones, tablets, PCs and 2-in-1s
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-chromium.svg" alt="")
-                    h3 Web clipper
+            +downloadOption("chromium", "Web clipper")
                 a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank" rel="noopener") Chrome
                 a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank" rel="noopener") Edge
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
-                    h3 Self-hosting
+            +downloadOption("docker", "Self-hosting")
                 em For users with server administration experience
+                a.download__link(href="features/self-hosting.html") Docker setup guide
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow noopener") Docker image
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") Source code
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-dark.svg" alt="")
-                    h3 Previous versions
+            +downloadOption("dark", "Previous versions")
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan/releases" target="_blank" rel="nofollow noopener") Browse past releases
         div(class="faq")
             div(class="faq__inner")
                 h2(class="faq__title") FAQ
-                div(class="item")
-                    h3#migration How do I import and export my notes?
-                    p Back up your notes and choose three to try. Pick a plain text note, one with images and one that links to another note. Export them as Markdown, keeping relative attachment paths intact. Import them into a new notebook in the desktop app and check the text, images and links.
-                    p Export your notes as Markdown with attachments, or choose PDF, Word or HTML. Other apps may handle block references and database relations differently. Try a small export first and keep your original files and a workspace backup.
+                details.item#migration(open)
+                    summary How do I import and export my notes?
+                    p Back up your notes first. Choose a plain text note, one with an image and one with links. Export them as Markdown with attachments, keeping the folder structure intact.
+                    p Import the files into a new notebook in the desktop app. Check the images and links, then export a copy to see how block references and databases appear in another app.
                     a.link(href="features/migration.html") How to move notes from Obsidian or Notion
-                div(class="item")
-                    h3 Where are my notes and attachments stored?
-                    p SiYuan saves your documents and attachments in the <code>data</code> folder of your local workspace. Here’s what you’ll find inside.
+                details.item
+                    summary Where are my notes and attachments stored?
+                    p SiYuan saves your documents and attachments in the <code>data</code> folder of your #[a.link(href="features/local-first.html") local workspace]. Here’s what you’ll find inside.
                     ul
                         li
                             code assets
@@ -169,8 +143,8 @@ block content
                             code public
                             |  Public data
                         li Each notebook has its own folder of <code>.sy</code> files. Regular notebooks store documents as JSON. Encrypted notebooks store them as ciphertext.
-                div(class="item")
-                    h3 Is SiYuan open source?
+                details.item
+                    summary Is SiYuan open source?
                     p Yes. You can browse the source code and contribute to any of these projects.
                     ul
                         li
@@ -183,8 +157,8 @@ block content
                             a(href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener" class="download__link") HarmonyOS NEXT
                         li
                             a(href="https://github.com/siyuan-note/siyuan-chrome" class="download__link" target="_blank" rel="noopener") Chrome web clipper
-                div(class="item")
-                    h3 Which features require payment?
+                details.item
+                    summary Which features require payment?
                     p Most features are free for both personal and commercial use.
                       br
                       | Syncing across devices and backing up to the cloud require a paid plan.&nbsp;

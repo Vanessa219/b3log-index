@@ -147,6 +147,53 @@ test("internal page links and section references point to the published content"
     }
 });
 
+test("every published page is reachable by following links from its language homepage", () => {
+    const reachable = new Set([siteRoot, siteRoot + "en/"]);
+    for (const url of reachable) {
+        for (const link of tags(documents.get(url).html, "a")) {
+            const {origin, pathname} = new URL(link.href, url);
+            const target = origin + pathname;
+            if (documents.has(target) && documents.get(target).key.startsWith("en/") === documents.get(url).key.startsWith("en/")) {
+                reachable.add(target);
+            }
+        }
+    }
+    assert.deepEqual([...documents.keys()].filter(url => !reachable.has(url)), []);
+    for (const lang of ["", "en/"]) {
+        for (const [key, guides] of [["download", ["local-first", "self-hosting", "migration"]], ["pricing", ["sync", "ai"]]]) {
+            const links = tags(documents.get(siteRoot + lang + key + ".html").html, "a");
+            for (const guide of guides) {
+                assert.ok(links.some(link => link.href === "features/" + guide + ".html"), lang + key + " → " + guide);
+            }
+        }
+    }
+});
+
+test("guides describe the path from the localized homepage to their actual heading", () => {
+    for (const [url, {key, html}] of documents) {
+        if (!key.includes("features/")) continue;
+        const data = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+        assert.ok(data, key);
+        const trail = JSON.parse(data[1]);
+        assert.equal(trail["@type"], "BreadcrumbList");
+        const en = key.startsWith("en/");
+        assert.deepEqual(trail.itemListElement, [
+            {"@type": "ListItem", position: 1, name: en ? "SiYuan" : "思源笔记", item: siteRoot + (en ? "en/" : "")},
+            {"@type": "ListItem", position: 2, name: html.match(/<h1 class="page__title">([^<]+)<\/h1>/)[1], item: url},
+        ]);
+    }
+});
+
+test("only embedded demos opt out of standalone indexing and prompts stay out of snippets", () => {
+    for (const {key, html} of documents.values()) {
+        const robots = tags(html, "meta").find(tag => tag.name === "robots");
+        assert.match(robots.content, /^index,follow,/, key);
+        assert.ok(tags(html, "div").some(tag => "data-language-prompt" in tag && "data-nosnippet" in tag), key);
+    }
+    const demo = fs.readFileSync(path.join(root, "static/feature0.html"), "utf8");
+    assert.equal(tags(demo, "meta").find(tag => tag.name === "robots").content, "noindex,indexifembedded");
+});
+
 test("the privacy policy contents list the eight sections in order", () => {
     const {html} = documents.get(siteRoot + "privacy.html");
     const contents = html.match(/<nav aria-label="隐私政策目录">([\s\S]*?)<\/nav>/)[1];
@@ -260,6 +307,18 @@ test("every footer follows the header's link order and page language", () => {
     }
 });
 
+test("download groups expose their links without JavaScript", () => {
+    for (const prefix of ["", "en/"]) {
+        const {html} = documents.get(siteRoot + prefix + "download.html");
+        const options = [...html.matchAll(/<details class="item" open><summary class="resources__title">([\s\S]*?)<\/details>/g)];
+        assert.equal(options.length, 9);
+        for (const [, group] of options) {
+            assert.match(group, /<h3>[^<]+<\/h3>/);
+            assert.ok(tags(group, "a").some(a => a.href));
+        }
+    }
+});
+
 test("both download pages show Windows and macOS requirements as small print", () => {
     for (const [prefix, windows, mac] of [
         ["", "需要 64 位 Windows 10 或更新版本", "需要 macOS 13（Ventura）或更新版本"],
@@ -331,12 +390,25 @@ test("both homepages introduce the manifesto, source code and community bazaar b
     }
 });
 
+test("standalone introductions and card descriptions omit trailing periods", () => {
+    const copy = [
+        /<p class="(?:home__intro|page__intro|second__highlights|feature__desc|pricing__storage-summary)">([\s\S]*?)<\/p>/g,
+        /<div class="feature__desc"><h3>[^<]+<\/h3><p>([\s\S]*?)<\/p>/g,
+        /<h2 id="bazaar-title">[^<]+<\/h2><p>([\s\S]*?)<\/p>/g,
+    ];
+    for (const {key, html} of documents.values()) {
+        for (const pattern of copy) {
+            for (const [, text] of html.matchAll(pattern)) {
+                assert.doesNotMatch(text, /[。.]\s*(?:<br\s*\/?>|<\/(?:span|a)>|$)/, key + " " + text);
+            }
+        }
+    }
+});
+
 test("guide intros use a single line and hero and guide copy stay separate from metadata", () => {
     for (const {key, html} of documents.values()) {
         const intro = html.match(/<p class="(?:home|page)__intro">([\s\S]*?)<\/p>/)?.[1];
-        if (intro && !key.endsWith("index") && !key.endsWith("pricing")) {
-            assert.doesNotMatch(intro, /[。.]\s*(?:<br\s*\/?>|<\/span>|$)/, key);
-        }
+        if (key === "index") assert.equal(intro.replace(/<[^>]+>/g, ""), "开源的本地笔记软件，随时找回写过的那一句");
         if (key.includes("features/") || key.endsWith("index")) {
             assert.ok(intro, key);
             if (key.endsWith("index")) assert.match(intro, key === "index" ? /随时找回/ : /find the passage/i);
@@ -353,6 +425,9 @@ test("both homepages link to each feature and include local previews and illustr
         if (!home) {
             continue;
         }
+        const toggle = tags(html, "button").find(tag => tag.class === "navigation__toggle");
+        assert.equal(toggle["aria-expanded"], "false");
+        assert.equal(toggle["aria-controls"], tags(html, "div").find(tag => tag.class === "navigation__items").id);
         const anchors = tags(html, "a").filter(tag => tag.class === "item" && tag.href.startsWith("#"));
         const sections = tags(html, "div").filter(tag => tag.class?.split(" ").includes("feature"));
         assert.equal(anchors.length, 6);
@@ -1082,6 +1157,11 @@ test("the homepage links each translated guide and the guides contain real instr
             const {html} = documents.get(siteRoot + lang + link.href);
             const article = html.match(/<article class="document guide">([\s\S]+?)<\/article>/)[1];
             assert.ok(tags(article, "h2").length >= 4, link.href);
+            const related = article.match(/<nav class="guide__links"[^>]*>([\s\S]+?)<\/nav>/)[1];
+            const labels = Array.from(related.matchAll(/<a [^>]*>([^<]+)<\/a>/g), m => m[1].trim());
+            assert.equal(new Set(labels).size, 9, link.href);
+            assert.ok(labels.every(Boolean), link.href);
+            assert.ok(!tags(related, "a").some(a => "features/" + a.href === link.href), link.href);
             for (const img of tags(article, "img")) {
                 assert.ok(img.alt && img.loading === "lazy");
                 const png = fs.readFileSync(path.join(root, img.src.slice(siteRoot.length)));

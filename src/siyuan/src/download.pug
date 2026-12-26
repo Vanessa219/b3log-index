@@ -35,10 +35,7 @@ block content
                     | 也可以通过
                     a(target="_blank" rel="nofollow noopener" class="link" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
         div(class="resources resources--download")
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-windows.svg" alt="")
-                    h3 Windows
+            +downloadOption("windows", "Windows")
                 small(class="download__requirement") 需要 64 位 Windows 10 或更新版本
                 span
                     | 安装包&nbsp;&nbsp;
@@ -52,10 +49,7 @@ block content
                     a(class="download__link" rel="nofollow noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" target="_blank") arm64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-macos.svg" alt="")
-                    h3 macOS
+            +downloadOption("macos", "macOS")
                 small(class="download__requirement") 需要 macOS 13（Ventura）或更新版本
                 span
                     | 苹果芯片安装包&nbsp;&nbsp;
@@ -65,10 +59,7 @@ block content
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-mac.dmg") target="_blank") x86_64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-linux.svg" alt="")
-                    h3 Linux
+            +downloadOption("linux", "Linux")
                 span
                     | AppImage&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux.AppImage") target="_blank") x86_64
@@ -86,10 +77,7 @@ block content
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.rpm") target="_blank") arm64
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-android.svg" alt="")
-                    h3 Android
+            +downloadOption("android", "Android")
                 span
                     | 安卓安装包&nbsp;&nbsp;
                     a(class="download__link" rel="nofollow noopener" href=siyuanRelease(".apk") target="_blank") APK
@@ -99,53 +87,39 @@ block content
                     | 适用于手机和平板
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan-android" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-ios.svg" alt="")
-                    h3 iPhone/iPad
+            +downloadOption("ios", "iPhone/iPad")
                 a(class="download__link" href="https://apps.apple.com/cn/app/siyuan/id1583226508" target="_blank" rel="nofollow noopener") App Store
                 a(class="download__link" href="https://testflight.apple.com/join/BBLHMJ4g" target="_blank" rel="nofollow noopener") TestFlight
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-ios" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-harmonyos.svg" alt="")
-                    h3 鸿蒙 NEXT
+            +downloadOption("harmonyos", "鸿蒙 NEXT")
                 span
                     | 可在应用市场下载
                 span
-                    | 适用于手机、平板、电脑和二合一设备
+                    | 支持手机、平板、电脑及二合一设备
                 span
                     a(class="download__link" href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-chromium.svg" alt="")
-                    h3 网页剪藏扩展
+            +downloadOption("chromium", "网页剪藏扩展")
                 a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank" rel="noopener") Chrome
                 a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank" rel="noopener") Edge
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-docker.svg" alt="")
-                    h3 自托管
+            +downloadOption("docker", "自托管")
                 em 适合有服务器管理经验的用户
+                a.download__link(href="features/self-hosting.html") Docker 部署指南
                 a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow noopener") Docker 镜像
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            div(class="item")
-                div(class="resources__title")
-                    img(src="https://b3log.org/siyuan/static/logo-dark.svg" alt="")
-                    h3 历史版本
+            +downloadOption("dark", "历史版本")
                 a(class="download__link" href="https://github.com/siyuan-note/siyuan/releases" target="_blank" rel="nofollow noopener") 查看历史版本
         div(class="faq")
             div(class="faq__inner")
                 h2(class="faq__title") 常见问题
-                div(class="item")
-                    h3#migration 怎么导入和导出笔记？
-                    p 备份好原来的笔记，先挑三篇试试。一篇纯文字，一篇带图片，还有一篇链接到其他笔记。导出为 Markdown，保留附件的相对路径，再导入思源桌面端的新笔记本，看看文字、图片和链接是否正常。
-                    p 从思源导出时，可以选择 Markdown 文件和附件，也可以导出 PDF、Word 或 HTML 文档。其他软件处理块引用和数据库关联的方式可能不同。批量迁移前，先试着导出几篇，保留原始文件并备份工作空间。
+                details.item#migration(open)
+                    summary 怎么导入和导出笔记？
+                    p 先备份，再挑三篇笔记。一篇纯文字，一篇带图片，一篇有链接。导出 Markdown 和附件，保留原来的目录结构。
+                    p 在思源桌面端新建笔记本，导入后检查图片和链接。再试着导出，用其他软件核对块引用和数据库关联。
                     a.link(href="features/migration.html") 查看从 Obsidian 或 Notion 迁移的步骤
-                div(class="item")
-                    h3 笔记和附件保存在哪里？
-                    p 思源把笔记和附件保存在本地工作空间的 <code>data</code> 目录中。不同类型的数据各有对应的文件夹。
+                details.item
+                    summary 笔记和附件保存在哪里？
+                    p 思源把笔记和附件保存在#[a.link(href="features/local-first.html") 本地工作空间]的 <code>data</code> 目录中。不同类型的数据各有对应的文件夹。
                     ul
                         li
                             code assets
@@ -172,8 +146,8 @@ block content
                             code public
                             |  公开数据
                         li 每个笔记本都有独立的文件夹，文档扩展名为 <code>.sy</code>。普通笔记本以 JSON 格式保存文档，加密笔记本则以密文保存。
-                div(class="item")
-                    h3 思源是开源的吗？
+                details.item
+                    summary 思源是开源的吗？
                     p 是的。你可以查看下面各个项目的源码，也欢迎参与开发。
                     ul
                         li
@@ -186,8 +160,8 @@ block content
                             a(href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener" class="download__link") 鸿蒙端
                         li
                             a(href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener" class="download__link") Chrome 剪藏扩展
-                div(class="item")
-                    h3 哪些功能需要付费？
+                details.item
+                    summary 哪些功能需要付费？
                     p 无论个人使用还是商业使用，大部分功能都免费。
                       br
                       | 跨设备同步和云端备份需要付费。

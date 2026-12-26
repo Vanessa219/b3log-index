@@ -1,3 +1,11 @@
+mixin downloadOption(icon, label)
+    details.item(open)
+        summary.resources__title
+            img(src=siteRoot + "static/logo-" + icon + ".svg" alt="")
+            h3= label
+        .resources__options
+            block
+
 script.
     // 先按系统显示默认下载项，获取架构后再选择对应安装包。
     async function initDownload(apply) {

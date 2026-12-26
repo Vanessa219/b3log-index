@@ -249,7 +249,7 @@ html:lang(zh) .page--pricing .page__intro span {
     display: inline-block;
 }
 
-html:lang(zh) :is(.home__slogan, .homepage .feature__title, .page--pricing .page__title, .page__title:has(+ .download__intro)) {
+html:lang(zh) :is(.home__slogan, .feature__title, .page__title) {
     letter-spacing: .015em;
     line-height: 1.42;
 }
@@ -414,6 +414,13 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
         height: 26px;
     }
 
+    .header__logo, .header__a {
+        min-width: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+
     .header__logo :is(h1, span),
     .header .fn__flex-1 {
         display: none;
@@ -468,14 +475,12 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     .header .wrapper {
         display: grid;
         grid-template-columns: repeat(4, auto);
-    }
-
-    .header__a {
-        justify-content: center;
+        justify-content: stretch;
     }
 
     .header__logo {
-        grid-column: span 2;
+        grid-column: 1 / 3;
+        justify-content: flex-start;
     }
 
     .header__logo :is(h1, span) {
@@ -643,6 +648,81 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     gap: 4px;
 }
 
+.navigation__items {
+    display: contents;
+}
+
+.navigation__toggle {
+    display: none;
+}
+
+/* 窄屏用当前章节打开目录，脚本不可用时保留横向导航。 */
+@media (max-width: 900px) {
+    .navigation {
+        padding: 6px 0;
+    }
+
+    .navigation .navigation__download {
+        padding-block: 10px;
+    }
+
+    .navigation__toggle:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 0 8px 0 2px;
+        border: 0;
+        background: none;
+        color: var(--text);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .navigation__toggle::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: translateY(-2px) rotate(45deg);
+    }
+
+    .navigation__toggle[aria-expanded="true"]::after {
+        transform: translateY(2px) rotate(225deg);
+    }
+
+    .navigation__toggle:not([hidden]) + .navigation__items {
+        display: none;
+        position: absolute;
+        inset: 100% 0 auto;
+        padding: 6px 16px 12px;
+        max-height: calc(100svh - 84px);
+        overflow: auto;
+        overscroll-behavior: contain;
+        background: var(--canvas);
+        box-shadow: 0 12px 22px #0002;
+    }
+
+    .navigation__toggle[aria-expanded="true"] + .navigation__items {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .navigation .navigation__items .item {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 6px 10px;
+        white-space: normal;
+        line-height: 1.45;
+    }
+}
+
 .navigation .item,
 .navigation__download {
     white-space: nowrap;
@@ -679,6 +759,11 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
 
 .homepage .feature--2 {
     background: var(--canvas);
+}
+
+/* 静态背景没有章节过渡，给首节锚点留出顶部目录的位置。 */
+.forest-chapter[hidden] + #feature1 {
+    margin-top: 66px;
 }
 
 .feature__hr {
@@ -1433,7 +1518,8 @@ html:has(.shot-preview[open]) {
     font: inherit;
     text-decoration: underline;
     text-underline-offset: 4px;
-    margin: 16px 0 0;
+    margin: 8px 0 0;
+    min-height: 44px;
 }
 
 .graph-demo iframe {
@@ -1679,7 +1765,14 @@ html:has(.shot-preview[open]) {
     }
 
     .footer__legal { flex-direction: column; text-wrap: balance; }
-    .footer__nav .item { white-space: normal; text-wrap: balance; line-height: 1.5; padding: 8px 0; }
+    .footer__nav .item {
+        display: grid;
+        place-items: center;
+        white-space: normal;
+        text-wrap: balance;
+        line-height: 1.5;
+        min-height: 44px;
+    }
 }
 
 .subpage {
@@ -2071,6 +2164,45 @@ html:has(.shot-preview[open]) {
     overflow-wrap: anywhere;
 }
 
+.resources--download details.item {
+    display: block;
+    padding-block: 0;
+}
+
+.resources--download summary.resources__title {
+    margin: 0;
+    padding-block: 18px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.resources--download summary::-webkit-details-marker {
+    display: none;
+}
+
+.resources--download summary::after {
+    content: "";
+    margin-left: auto;
+    margin-right: 4px;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.resources--download details[open] summary::after {
+    transform: translateY(2px) rotate(225deg);
+}
+
+.resources__options {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-bottom: 20px;
+}
+
 @media (min-width: 1001px) {
     .resources--download .item:nth-child(3n) {
         padding-right: max(min(2.2vw, 32px), var(--reach) + 6px);
@@ -2208,6 +2340,10 @@ html:has(.shot-preview[open]) {
     margin: 12px auto 24px;
     line-height: 1.7;
     text-wrap: balance;
+}
+
+.community__bazaar p span {
+    white-space: nowrap;
 }
 
 .bazaar__projects {
@@ -2483,6 +2619,7 @@ html:has(.shot-preview[open]) {
     color: var(--muted);
     font-size: 15px;
     line-height: 1.8;
+    text-wrap: balance;
 }
 
 .pricing__price {
@@ -2584,6 +2721,8 @@ html:has(.shot-preview[open]) {
     padding: 16px 0;
     color: var(--text);
     font-weight: 600;
+    text-wrap: pretty;
+    line-height: 1.6;
 }
 
 .faq summary::-webkit-details-marker {
@@ -2592,15 +2731,24 @@ html:has(.shot-preview[open]) {
 
 .faq summary::after {
     content: "+";
-    color: var(--plan-green);
+    color: var(--plan-green, var(--accent));
+    flex: none;
 }
 
 .faq details[open] summary::after {
     content: "−";
 }
 
-.faq details p:last-child {
+.faq details > :last-child:not(summary) {
     margin-bottom: 18px;
+}
+
+.faq details > a.link {
+    display: inline-block;
+}
+
+.faq #migration {
+    scroll-margin-top: 16px;
 }
 
 .faq {
@@ -2638,7 +2786,7 @@ html:has(.shot-preview[open]) {
 
 .faq p,
 .faq ul {
-    margin-block: 6px;
+    margin-block: 0 14px;
 }
 
 .faq .feature__a {
@@ -2661,6 +2809,7 @@ html:has(.shot-preview[open]) {
 .document h3 {
     line-height: 1.5;
     margin: 1.6em 0 .5em;
+    text-wrap: balance;
 }
 
 .document__body > ul:first-child {
@@ -2773,12 +2922,13 @@ html:has(.shot-preview[open]) {
 
 .guide > h2 {
     font-size: clamp(21px, 1.85vw, 26px);
-    margin: 1.65em 0 .4em;
+    margin: 1.9em 0 .65em;
     text-wrap: balance;
 }
 
 .guide > p {
-    margin: 0 0 .6em;
+    margin: 0 0 .9em;
+    text-wrap: pretty;
 }
 
 .manifesto .guide {
@@ -2839,7 +2989,7 @@ html:has(.shot-preview[open]) {
 }
 
 .guide__links a {
-    padding-block: 8px;
+    padding-block: 10px;
     line-height: 1.55;
 }
 
@@ -2892,15 +3042,109 @@ html:has(.shot-preview[open]) {
 }
 
 @media (max-width: 700px) {
+    .homepage .feature__desc {
+        text-wrap: balance;
+    }
+
+    .feature__desc span {
+        display: inline-block;
+    }
+
     .resources--download {
         grid-template-columns: minmax(0, 1fr);
         max-width: 440px;
+        gap: 12px;
     }
 
-    .resources .download__link {
+    .resources--download .resources__title img {
+        width: 28px;
+        height: 28px;
+    }
+
+    .resources--download .resources__title h3 {
+        font-size: 18px;
+    }
+
+    .document__body nav a,
+    .resources .download__link,
+    .feature__actions a:not(.feature__action),
+    .faq li > .download__link,
+    .pricing__note a {
         display: inline-flex;
-        min-height: 36px;
+        min-height: 44px;
         align-items: center;
+    }
+
+    .pricing__note a {
+        margin-block: -8px;
+    }
+
+    .download__meta {
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .download__meta .link, .faq__inner details > a.link, .guide > a:not(.guide__image) {
+        display: inline-block;
+        padding-block: 10px;
+    }
+
+    .download__meta div + div {
+        margin-top: 0;
+    }
+
+    .download__intro {
+        margin: 24px auto 30px;
+    }
+
+    .page {
+        padding-block: clamp(32px, 5.5svh, 52px) 70px;
+    }
+
+    .page__title,
+    .page--guide .page__title {
+        font-size: clamp(26px, 7.2vw, 34px);
+    }
+
+    .page .page__intro {
+        margin: 16px auto 40px;
+        font-size: 16px;
+        line-height: 1.8;
+    }
+
+    .page__title + .document {
+        margin-top: 40px;
+    }
+
+    .document h2, .guide > h2 {
+        font-size: 20px;
+    }
+
+    .document h3 {
+        font-size: 18px;
+    }
+
+    html:lang(zh) :is(.document, .faq, .community__bazaar p) {
+        letter-spacing: .025em;
+        line-height: 1.95;
+    }
+
+    .guide blockquote {
+        padding: 12px 16px;
+    }
+
+    .guide__links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 16px;
+    }
+
+    .guide__links a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding-block: 4px;
+        text-wrap: balance;
+        font-size: 15px;
     }
 }
 

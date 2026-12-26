@@ -54,12 +54,12 @@ mixin forestScene()
                 path(d="M3 9h4l5-4v14l-5-4H3z")
                 path.forest-muted(d="m16 10 5 5m0-5-5 5")
                 path.forest-waves(d="M16 9a4.5 4.5 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12")
-        span.forest-tip(hidden role="status"
+        span.forest-tip(hidden role="status" data-nosnippet
             data-forest=tr("滚动游览森林和湖泊，按 Esc 恢复文字。", "Scroll through the forest to the lake. Press Esc to show the text.")
             data-forest-touch=tr("上下滑动游览，轻点眼睛图标恢复文字。", "Swipe up or down to explore. Tap the eye to show the text.")
             data-city=tr("拖动环顾，按住鼠标放大，单击回正。按 Esc 恢复文字。", "Drag to look around, hold to zoom and click to recenter. Press Esc to show the text.")
             data-city-touch=tr("左右滑动环顾，轻点回正。轻点眼睛图标恢复文字。", "Swipe sideways to look around. Tap to recenter or tap the eye to show the text."))
-        div.forest-hint(hidden)
+        div.forest-hint(hidden data-nosnippet)
             span(role="status")= forestEnglish ? "Animation running slowly?" : "动画有些卡顿？"
             button(type="button" data-still)= stillLabel
             button(type="button" data-dismiss aria-label=forestEnglish ? "Keep playing" : "继续播放") ×

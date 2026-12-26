@@ -15,7 +15,7 @@
     "language": "zh",
     "alternate": "en/download",
     "title": "下载思源笔记 - Windows、macOS、Linux、Android 和 iOS",
-    "description": "下载思源笔记桌面端、移动端和网页剪藏扩展。了解如何导入 Markdown、导出笔记和附件，以及用 Docker 在自己的服务器上部署思源。"
+    "description": "下载思源笔记桌面端、移动端和网页剪藏扩展，查看鸿蒙 NEXT 的安装方式。提供 Docker 自托管指南和从 Obsidian、Notion 迁移笔记的步骤。"
   },
   "pricing": {
     "language": "zh",
@@ -55,8 +55,8 @@
   "en/index": {
     "language": "en",
     "alternate": "index",
-    "title": "SiYuan – Open-Source, Local-First Notes and Personal Knowledge Management",
-    "description": "SiYuan puts privacy first. Take notes offline for free without an account. Use Markdown, bidirectional links, PDF annotations, databases, flashcards, AI agents and optional end-to-end encrypted sync."
+    "title": "SiYuan – Open-Source, Local-First Note-Taking App",
+    "description": "SiYuan keeps notes on your device for privacy. Write offline for free without an account, link Markdown notes, annotate PDFs and opt into end-to-end encrypted sync."
   },
   "en/manifesto": {
     "language": "en",
@@ -68,7 +68,7 @@
     "language": "en",
     "alternate": "download",
     "title": "Download SiYuan – Windows, macOS, Linux, Android and iOS",
-    "description": "Download SiYuan and the web clipper. Learn how to import Markdown, export notes with attachments and run SiYuan on your own server with Docker."
+    "description": "Get SiYuan for desktop and mobile, including HarmonyOS NEXT. Install the web clipper, set up Docker or move notes from Obsidian and Notion."
   },
   "en/pricing": {
     "language": "en",
@@ -104,10 +104,11 @@
     "language": "zh",
     "alternate": "en/features/local-first",
     "topic": true,
-    "title": "思源笔记的数据存在哪里？本地存储与离线使用 - 思源笔记",
+    "title": "思源笔记存在哪里？本地文件位置、离线使用与备份",
     "description": "思源笔记把文档和附件存在哪里？了解哪些功能可以离线使用，以及如何保护和备份本地笔记。",
-    "intro": "笔记和附件保存在你选择的本地文件夹里，无需注册",
-    "heading": "本地存储与离线使用"
+    "intro": "无需注册，笔记和附件保存在你选的文件夹里",
+    "heading": "本地存储与离线使用",
+    "label": "本地存储"
   },
   "en/features/local-first": {
     "language": "en",
@@ -115,7 +116,8 @@
     "topic": true,
     "title": "Local storage and offline use – SiYuan",
     "description": "Find out where SiYuan stores notes and attachments, which features work offline and how to protect and back up your workspace.",
-    "intro": "Keep notes and attachments in a folder you choose, no account required"
+    "intro": "Keep notes and attachments on your device without an account",
+    "label": "Local storage"
   },
   "features/markdown": {
     "language": "zh",
@@ -123,7 +125,9 @@
     "topic": true,
     "title": "Markdown 写作与大纲 - 思源笔记",
     "description": "用思源笔记的所见即所得 Markdown 编辑器整理会议记录、列出待办事项、折叠大纲、聚焦章节和插入代码块。",
-    "intro": "用标题和列表整理会议记录，聚焦长文中的一节，用代码块记录编程练习"
+    "intro": "用标题列提纲，用清单跟进会议待办",
+    "heading": "Markdown 写作",
+    "label": "Markdown 写作"
   },
   "en/features/markdown": {
     "language": "en",
@@ -131,7 +135,9 @@
     "topic": true,
     "title": "Markdown editing and outlines – SiYuan",
     "description": "Turn meeting notes into tasks, fold an outline, focus on one section and add code blocks in SiYuan’s WYSIWYG Markdown editor.",
-    "intro": "Use headings and checklists in meeting notes, focus on a section and save code examples"
+    "intro": "Outline a document and turn meeting notes into tasks",
+    "heading": "Writing in Markdown",
+    "label": "Markdown"
   },
   "features/bidirectional-links": {
     "language": "zh",
@@ -139,7 +145,8 @@
     "topic": true,
     "title": "双向链接与块引用 - 思源笔记",
     "description": "在思源笔记中引用一段原话，用反向链接找到所有引用它的笔记，了解提及与关系图的用法。",
-    "intro": "直接引用另一篇笔记里的原话，回到原文还能看到哪里引用过它"
+    "intro": "引用一段原话，也能从原文找到引用它的笔记",
+    "label": "双向链接"
   },
   "en/features/bidirectional-links": {
     "language": "en",
@@ -147,7 +154,9 @@
     "topic": true,
     "title": "Bidirectional links and block references – SiYuan",
     "description": "Link to a paragraph in SiYuan, find backlinks and unlinked mentions and explore related notes in the graph.",
-    "intro": "Link to a passage in another note and see which notes refer to it"
+    "intro": "Link to one passage and see which notes refer to it",
+    "heading": "Linking notes and blocks",
+    "label": "Linking notes"
   },
   "features/pdf": {
     "language": "zh",
@@ -155,7 +164,9 @@
     "topic": true,
     "title": "PDF 标注与读书笔记 - 思源笔记",
     "description": "在思源笔记里阅读 PDF，标出关键句并在笔记中引用标注，写作时回到原文核对上下文。",
-    "intro": "点击读书笔记里的引用，回到 PDF 中标出的那句话"
+    "intro": "点一下笔记里的引文，回到 PDF 中标出的位置",
+    "heading": "PDF 标注与引用",
+    "label": "PDF 标注"
   },
   "en/features/pdf": {
     "language": "en",
@@ -163,7 +174,9 @@
     "topic": true,
     "title": "PDF annotations and reading notes – SiYuan",
     "description": "Highlight a passage in a PDF, quote it in your notes and follow the link back to the original to check the context.",
-    "intro": "Follow a citation in your reading notes back to the highlighted passage"
+    "intro": "Follow a quote back to the highlighted passage",
+    "heading": "PDF highlights and notes",
+    "label": "PDF highlights"
   },
   "features/flashcards": {
     "language": "zh",
@@ -171,7 +184,8 @@
     "topic": true,
     "title": "闪卡与间隔重复 - 思源笔记",
     "description": "用思源笔记制作闪卡，先回忆再看答案。了解如何给自己评分，以及思源如何安排下次复习。",
-    "intro": "把笔记做成闪卡，思源会根据你的评分安排下次复习"
+    "intro": "把问题做成闪卡，按回忆的难度安排复习",
+    "label": "闪卡复习"
   },
   "en/features/flashcards": {
     "language": "en",
@@ -179,7 +193,9 @@
     "topic": true,
     "title": "Flashcards and spaced repetition – SiYuan",
     "description": "Turn a passage in SiYuan into a flashcard. Practice recalling the answer and rate how well you remember it to schedule your next review.",
-    "intro": "Turn your notes into flashcards. SiYuan schedules each review based on your rating"
+    "intro": "Rate each answer to schedule your next review",
+    "heading": "Review with flashcards",
+    "label": "Flashcards"
   },
   "features/database": {
     "language": "zh",
@@ -187,7 +203,9 @@
     "topic": true,
     "title": "笔记数据库、关联与汇总 - 思源笔记",
     "description": "在思源笔记里关联书籍和作者，自动统计作品数。用同样的方法，还能查看每个人负责多少项任务。",
-    "intro": "把书籍和作者关联起来，自动统计书架上每位作者的作品数"
+    "intro": "关联书籍和作者，统计每位作者的作品数",
+    "heading": "数据库与关联",
+    "label": "笔记数据库"
   },
   "en/features/database": {
     "language": "en",
@@ -195,7 +213,9 @@
     "topic": true,
     "title": "Databases, relations and rollups – SiYuan",
     "description": "Link books to authors in SiYuan and count each author’s titles automatically. Use the same method to count tasks per team member.",
-    "intro": "Link books to authors and let SiYuan count each author’s titles"
+    "intro": "Link books to authors and count each author’s titles",
+    "heading": "Databases and relations",
+    "label": "Databases"
   },
   "features/ai": {
     "language": "zh",
@@ -203,7 +223,8 @@
     "topic": true,
     "title": "AI 编辑与智能体 - 思源笔记",
     "description": "用思源笔记提取摘要，让智能体整理会议记录并标明出处。了解如何配置模型、哪些内容会发给服务商，以及可能产生的费用。",
-    "intro": "提取一段话的要点，或让智能体整理多篇笔记并标明出处"
+    "intro": "提取一段话的要点，或整理多篇笔记并标明出处",
+    "label": "AI 编辑与智能体"
   },
   "en/features/ai": {
     "language": "en",
@@ -211,7 +232,8 @@
     "topic": true,
     "title": "AI editing and agents – SiYuan",
     "description": "Summarize notes and check sources with SiYuan’s AI editor and agents. Learn how to set up a model, what gets sent to the provider and when fees may apply.",
-    "intro": "Summarize a passage or ask an agent to review several notes and cite its sources"
+    "intro": "Summarize a passage or review several notes with sources",
+    "label": "AI tools"
   },
   "features/sync": {
     "language": "zh",
@@ -219,7 +241,9 @@
     "topic": true,
     "title": "思源云、S3 和 WebDAV 同步怎么选？ - 思源笔记",
     "description": "比较思源笔记的官方云订阅和自备存储方案，了解端到端加密同步、数据快照以及独立备份的区别。",
-    "intro": "了解不同同步方案的费用和存储要求，以及为什么还要单独备份"
+    "intro": "比较思源云、S3 和 WebDAV，选适合你的同步方式",
+    "heading": "同步与备份",
+    "label": "同步与备份"
   },
   "en/features/sync": {
     "language": "en",
@@ -227,31 +251,39 @@
     "topic": true,
     "title": "Sync with SiYuan Cloud, S3 or WebDAV – SiYuan",
     "description": "Compare end-to-end encrypted sync options in SiYuan. Learn when to take a snapshot and why you still need a separate backup.",
-    "intro": "Compare sync costs and storage requirements, and see why you still need a separate backup"
+    "intro": "Compare SiYuan Cloud, S3 and WebDAV for syncing your notes",
+    "heading": "Sync and backup",
+    "label": "Sync and backup"
   },
   "features/migration": {
     "language": "zh",
     "alternate": "en/features/migration",
     "topic": true,
-    "title": "Markdown 笔记的导入与导出 - 思源笔记",
+    "title": "从 Obsidian 或 Notion 迁移到思源笔记 - Markdown 导入与导出",
     "description": "从 Obsidian、Notion 等工具迁移到思源笔记，先用三篇笔记测试 Markdown 导入与导出，再核对附件、内部链接和数据库。",
-    "intro": "从 Obsidian 或 Notion 迁移前，先用三篇笔记试试导入和导出"
+    "intro": "从 Obsidian 或 Notion 迁移，先用三篇笔记试一试",
+    "heading": "导入与导出笔记",
+    "label": "导入与导出"
   },
   "en/features/migration": {
     "language": "en",
     "alternate": "features/migration",
     "topic": true,
-    "title": "Import and export Markdown notes – SiYuan",
+    "title": "Import notes from Obsidian or Notion into SiYuan",
     "description": "Move notes from Obsidian or Notion to SiYuan. Test Markdown imports and exports with three notes, then check attachments, links and databases.",
-    "intro": "Test import and export with three notes before moving from Obsidian or Notion"
+    "intro": "Try three notes before moving from Obsidian or Notion",
+    "heading": "Import and export notes",
+    "label": "Import and export"
   },
   "features/self-hosting": {
     "language": "zh",
     "alternate": "en/features/self-hosting",
     "topic": true,
-    "title": "用 Docker 自托管思源笔记 - 思源笔记",
+    "title": "用 Docker 自托管思源笔记 - 部署、访问与备份",
     "description": "用 Docker 在自己的服务器上部署思源笔记。了解如何保存工作空间、通过浏览器访问笔记，以及升级前怎样备份。",
-    "intro": "在自己的服务器上运行思源，通过浏览器访问笔记"
+    "intro": "在自己的服务器上运行思源，通过浏览器访问笔记",
+    "heading": "用 Docker 自托管思源",
+    "label": "Docker 自托管"
   },
   "en/features/self-hosting": {
     "language": "en",
@@ -259,6 +291,7 @@
     "topic": true,
     "title": "Self-hosting with Docker – SiYuan",
     "description": "Run SiYuan on your own server with Docker. Access notes in a browser, keep data between restarts and back up your workspace before upgrading.",
-    "intro": "Run SiYuan on your server and access your notes in a browser"
+    "intro": "Open a workspace on your own server in a browser",
+    "label": "Self-hosting"
   }
 }

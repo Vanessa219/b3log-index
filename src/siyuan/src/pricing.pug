@@ -10,7 +10,7 @@ block content
         h1.page__title 本地永久免费，同步方式由你选
         p.page__intro
             span 只在一台设备上记笔记？
-            span 免费版就够了。
+            span 免费版就够了
         .pricing__plans
             +plan("free")(
                 name="本地使用"
@@ -27,7 +27,7 @@ block content
                 li.pricing__feature 闪卡与 PDF 标注
             +plan("pro")(
                 name="自备存储"
-                description="接入自己的 S3 或 WebDAV，一次付费，终身使用"
+                description="一次付费，接入 S3 或 WebDAV"
                 price="￥80"
                 period="终身"
                 original="￥96"
@@ -36,7 +36,7 @@ block content
                 url="https://ld246.com/one-time-pay/siyuan"
             )
                 li.pricing__feature 包含全部免费功能
-                li.pricing__feature 通过 S3 或 WebDAV 自动同步笔记与附件
+                li.pricing__feature 自动同步笔记和附件
                 li.pricing__feature 端到端加密同步与备份
                 li.pricing__feature 局域网同步加速
             +plan("subscription")(
@@ -59,10 +59,11 @@ block content
         .faq
             h2.faq__title 常见问题
             details.item(open)
-                summary 已经有 S3 或 WebDAV，还需要订阅思源云吗？
-                p 只想同步和备份笔记与附件，选自备存储就够了。若想免去存储配置、让不同网络下的设备更快收到更新，或需要图床和收集箱，可以选择思源云。两个方案的 WebDAV 接口均不支持#[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") 坚果云]。
+                summary 已有 S3 或 WebDAV，怎么选？
+                p 只需#[a.link(href="features/sync.html") 同步和备份]，选自备存储就够了。想省去存储配置，或需要同步感知、图床和收集箱，可以订阅思源云。
+                p 两个方案的 WebDAV 都不支持#[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") 坚果云]。
             details.item
-                summary 同步感知能让其他设备立即看到修改吗？
+                summary 开启同步感知后，多久能看到修改？
                 p 使用思源云作为同步目标，在各设备上选择自动同步并开启默认关闭的「同步感知」。一台设备上传变更后，其他在线设备会收到通知并尝试同步。实际延迟受网络和设备状态影响，不支持逐字实时协作。
             details.item
                 summary 同步图片需要使用图床吗？
@@ -72,7 +73,7 @@ block content
                 p 例如在手机上看到一段有用的摘录，可以先通过微信或 API 发到收集箱。即使思源没在运行也能收集。稍后打开思源，将摘录转为新文档或追加到已有文档。
             details.item
                 summary 使用 AI 要另外付费吗？
-                p 同步和备份方案不包含第三方模型的费用。使用 AI 编辑或智能体前，请先配置模型。如果接入外部服务，服务商会收到你的提示词和相关笔记内容，费用按服务商的计费规则计算。
+                p 同步和备份方案不包含第三方模型的费用。使用 #[a.link(href="features/ai.html") AI 编辑或智能体]前，请先配置模型。如果接入外部服务，服务商会收到你的提示词和相关笔记内容，费用按服务商的计费规则计算。
             details.item
                 summary 订阅后可以退款吗？
                 p 首次订阅和续订付款后均<b>不支持退款</b>。
@@ -109,3 +110,6 @@ block content
                             path(clip-rule="evenodd"
                                   d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z"
                                   fill-rule="evenodd")
+            details.item
+                summary 如何核实数码荔枝的授权？
+                p 查看#[a.link(href="distributors/lizhi.html") 数码荔枝的授权证明和销售渠道]，核对店铺地址。

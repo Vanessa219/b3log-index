@@ -102,6 +102,16 @@ body:not(.in-city) .forest-trees-icon,
     pointer-events: none;
 }
 
+@media (max-width: 900px) {
+    .in-forest .navigation,
+    .in-forest .navigation__toggle + .navigation__items {
+        background: rgb(var(--veil));
+    }
+    .in-forest .navigation::before {
+        content: none;
+    }
+}
+
 .in-forest .language-prompt {
     background: rgb(var(--mist) / 0.9);
 }

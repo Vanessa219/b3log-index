@@ -7,12 +7,12 @@ block content
     include ../layout/pricing.pug
     - const trialPath = "Settings - Account & Sync - Account - Free Trial Subscription";
     main.page.wrapper.page--pricing
-        h1.page__title Free forever on your device. Choose how you sync
-        p.page__intro Writing on one device? The free plan has you covered.
+        h1.page__title Choose how you sync
+        p.page__intro Local use is free forever
         .pricing__plans
             +plan("free")(
                 name="Free local use"
-                description="Write and search offline on your own device. No account needed."
+                description="Write and search offline without an account"
                 price="$0"
                 period="Lifetime"
                 note="Sponsor SiYuan"
@@ -25,21 +25,21 @@ block content
                 li.pricing__feature Flashcards and PDF annotations
             +plan("pro")(
                 name="Your own storage"
-                description="Already have S3 or WebDAV storage? Pay once for lifetime sync and backup."
+                description="Pay once to sync and back up with S3 or WebDAV"
                 price="$64"
                 period="Lifetime"
                 original="$96"
-                note="Storage not included. Nutstore unsupported."
+                note="Bring your own storage · No Nutstore support"
                 action="Enable sync and backup"
                 url="https://liuyun.io/one-time-pay/siyuan"
             )
                 li.pricing__feature All free features
-                li.pricing__feature Automatic sync for notes and attachments via S3 or WebDAV
+                li.pricing__feature Automatic sync for notes and attachments
                 li.pricing__feature End-to-end encrypted sync and backup
                 li.pricing__feature LAN sync acceleration
             +plan("subscription")(
                 name="SiYuan Cloud"
-                description="Sync and back up your notes with 8 GB of managed storage. No setup needed."
+                description="8 GB of cloud storage for sync and backup, ready to use"
                 price="$148"
                 period="Lifetime"
                 original="$296"
@@ -57,7 +57,7 @@ block content
             h2.faq__title Frequently asked questions
             details.item(open)
                 summary I already have S3 or WebDAV. Do I need SiYuan Cloud?
-                p Your own storage covers sync and backup, including attachments. Choose SiYuan Cloud if you want managed storage, faster notifications across networks, attachment hosting or Cloud Inbox. Neither plan supports #[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") Nutstore] via WebDAV.
+                p Your own storage covers #[a.link(href="features/sync.html") sync and backup], including attachments. Choose SiYuan Cloud if you want managed storage, faster notifications across networks, attachment hosting or Cloud Inbox. Neither plan supports #[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") Nutstore] via WebDAV.
             details.item
                 summary Does Sync perception make changes appear instantly on my other devices?
                 p Use SiYuan Cloud as your sync target, select Auto and turn on Sync perception on each device. It’s off by default. After one device uploads changes, other online devices can sync when notified. Timing varies with connectivity and device activity. Live co-editing isn’t supported.
@@ -69,7 +69,7 @@ block content
                 p For example, send a quote from your phone via the API while SiYuan is closed. Later, turn it into a new document or append it to an existing note.
             details.item
                 summary Does AI cost extra?
-                p Third-party AI fees are separate from your sync and backup plan. Set up a model before using AI editing or agents. External providers receive your prompts and relevant note content and may charge for usage.
+                p Third-party AI fees are separate from your sync and backup plan. Set up a model before using #[a.link(href="features/ai.html") AI editing or agents]. External providers receive your prompts and relevant note content and may charge for usage.
             details.item
                 summary Are refunds available after subscribing?
                 p Paid subscriptions are <b>nonrefundable</b>.

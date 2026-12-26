@@ -6,7 +6,7 @@ block page
 - const tr = (zh, en) => page.language === "zh" ? zh : en
 - var section = pageKey.split("/").pop();
 - var scenery = {download: "lake", pricing: "trail", community: "bridge"}[section] || "path";
-- var baseVersion = 24;
+- var baseVersion = 25;
 - var siteRoot = "https://b3log.org/siyuan/";
 - var xHandle = "siyuan_note";
 - var xProfile = "https://x.com/" + xHandle;
@@ -61,7 +61,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=32">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=33">');
                 let solarCity = false;
                 try { solarCity = localStorage.getItem("siyuan.scene") === "solarpunk"; } catch {}
                 (() => {
@@ -87,6 +87,13 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
             include platform.pug
         block content
         if section === "download"
+            script.
+                if (matchMedia("(max-width: 700px)").matches) {
+                    document.querySelectorAll(".resources--download details").forEach(item => item.open = false);
+                }
+                document.querySelector('a[href="#migration"]').addEventListener("click", () => {
+                    document.getElementById("migration").open = true;
+                });
             script.
                 initDownload((os, architecture) => {
                     let primary = true;
@@ -131,7 +138,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
                 }
             script.
                 const indexScript = document.createElement("script");
-                indexScript.src = assetRoot + "index.js?v=14";
+                indexScript.src = assetRoot + "index.js?v=15";
                 document.body.appendChild(indexScript);
                 if (document.body.classList.contains("in-forest") && window.AudioContext) {
                     const soundScript = document.createElement("script");

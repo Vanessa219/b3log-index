@@ -4,10 +4,10 @@ block page
     - var pageKey = decodeURIComponent(topicKey);
 
 block content
-    - const guideTitle = (entry) => entry.heading || entry.title.replace(/ (?:- 思源笔记|– SiYuan)$/, "")
+    - const guideTitle = page.heading || page.title.replace(/ (?:- 思源笔记|– SiYuan)$/, "")
     - const prefix = page.language === "zh" ? "features/" : "en/features/"
     main.page.wrapper.page--guide
-        h1.page__title= guideTitle(page)
+        h1.page__title= guideTitle
         p.page__intro= page.intro
         article.document.guide
             include layout/topics.pug
@@ -18,4 +18,14 @@ block content
                 h2= tr("更多指南", "More guides")
                 each entry, key in sitePages
                     if key.startsWith(prefix) && key !== pageKey
-                        a(href=key.slice(prefix.length)+".html")= guideTitle(entry)
+                        a(href=key.slice(prefix.length)+".html")= entry.label
+    -
+        const breadcrumbs = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+                {"@type": "ListItem", position: 1, name: tr("思源笔记", "SiYuan"), item: siteRoot + tr("", "en/")},
+                {"@type": "ListItem", position: 2, name: guideTitle, item: canonicalUrl}
+            ]
+        }
+    script(type="application/ld+json")!= JSON.stringify(breadcrumbs).replace(/</g, "\\u003c")
