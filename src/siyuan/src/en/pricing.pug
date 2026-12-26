@@ -5,7 +5,6 @@ block page
 
 block content
     include ../layout/pricing.pug
-    - const trialPath = "Settings - Account & Sync - Account - Free Trial Subscription";
     main.page.wrapper.page--pricing
         h1.page__title Choose how you sync
         p.page__intro Local use is free forever
@@ -17,7 +16,7 @@ block content
                 period="Lifetime"
                 note="Sponsor SiYuan"
                 noteUrl="sponsor.html"
-                action="Download for free"
+                action=freeDownloadLabel
                 url="download.html"
             )
                 li.pricing__feature Markdown and bidirectional links
@@ -52,9 +51,11 @@ block content
                 li.pricing__feature #[strong Sync perception] for near real-time sync across networks
                 li.pricing__feature #[strong Attachment hosting] for publishing posts with images
                 li.pricing__feature #[strong Cloud Inbox] to capture content via the API even when SiYuan is closed
-        p.pricing__trial Try SiYuan Cloud in the desktop app under #{trialPath}
+        p.pricing__trial#trial
+            | Try SiYuan Cloud in the desktop app
+            +trialPath()
         .faq
-            h2.faq__title Frequently asked questions
+            h2.faq__title FAQ
             details.item(open)
                 summary I already have S3 or WebDAV. Do I need SiYuan Cloud?
                 p Your own storage covers #[a.link(href="features/sync.html") sync and backup], including attachments. Choose SiYuan Cloud if you want managed storage, faster notifications across networks, attachment hosting or Cloud Inbox. Neither plan supports #[a.link(href="https://help.jianguoyun.com/?p=2064" target="_blank" rel="noopener") Nutstore] via WebDAV.
@@ -73,7 +74,7 @@ block content
             details.item
                 summary Are refunds available after subscribing?
                 p Paid subscriptions are <b>nonrefundable</b>.
-                p Try SiYuan Cloud before you buy. In the desktop app, select #{trialPath}.
+                p Try SiYuan Cloud before you buy. In the desktop app, select #[+trialPath()].
             details.item
                 summary What if I need more than 8 GB?
                 p SiYuan Cloud includes 8 GB per user. If you need more space, you can use your own S3 storage.

@@ -6,7 +6,12 @@ block page
 - const tr = (zh, en) => page.language === "zh" ? zh : en
 - var section = pageKey.split("/").pop();
 - var scenery = {download: "lake", pricing: "trail", community: "bridge"}[section] || "path";
-- var baseVersion = 25;
+- var baseVersion = 26;
+- const freeDownloadLabel = tr("免费下载思源", "Free download")
+- const comparePlansLabel = tr("比较方案与价格", "Compare plans")
+- const dockerGuideLabel = tr("Docker 部署指南", "Docker setup guide")
+- const sourceCodeLabel = tr("查看源码", "View source code")
+- const migrationLabel = tr("先试着导入三篇笔记", "Try importing three notes")
 - var siteRoot = "https://b3log.org/siyuan/";
 - var xHandle = "siyuan_note";
 - var xProfile = "https://x.com/" + xHandle;
@@ -61,7 +66,7 @@ html(lang=page.language === "zh" ? "zh-Hans" : "en")
         if section === "index"
             script.
                 const lang = !{JSON.stringify(page.language)};
-                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=33">');
+                styles.push('<link rel="stylesheet" id="forestStyle" href="' + assetRoot + 'forest.css?v=34">');
                 let solarCity = false;
                 try { solarCity = localStorage.getItem("siyuan.scene") === "solarpunk"; } catch {}
                 (() => {

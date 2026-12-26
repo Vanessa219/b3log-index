@@ -28,87 +28,13 @@ block content
                     span AppImage · ARM64 · 手动更新
             div(class="download__meta")
                 div v#{siyuanVersion}
-                div 本地永久免费，无需注册，离线可用
+                +downloadTerms()
                 div
-                    a.link(href="#migration") 先试着迁移三篇笔记
+                    a.link(href="#migration")= migrationLabel
                 div
                     | 也可以通过
                     a(target="_blank" rel="nofollow noopener" class="link" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
-        div(class="resources resources--download")
-            +downloadOption("windows", "Windows")
-                small(class="download__requirement") 需要 64 位 Windows 10 或更新版本
-                span
-                    | 安装包&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-win.exe") target="_blank") x86_64
-                    | 、
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-win-arm64.exe") target="_blank") arm64
-                span
-                    | 微软商店&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" target="_blank") x86_64
-                    | 、
-                    a(class="download__link" rel="nofollow noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" target="_blank") arm64
-                span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            +downloadOption("macos", "macOS")
-                small(class="download__requirement") 需要 macOS 13（Ventura）或更新版本
-                span
-                    | 苹果芯片安装包&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-mac-arm64.dmg") target="_blank") arm64
-                span
-                    | 英特尔芯片安装包&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-mac.dmg") target="_blank") x86_64
-                span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            +downloadOption("linux", "Linux")
-                span
-                    | AppImage&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux.AppImage") target="_blank") x86_64
-                    | 、
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.AppImage") target="_blank") arm64
-                span
-                    | deb&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux.deb") target="_blank") x86_64
-                    | 、
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.deb") target="_blank") arm64
-                span
-                    | rpm&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux.rpm") target="_blank") x86_64
-                    | 、
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.rpm") target="_blank") arm64
-                span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            +downloadOption("android", "Android")
-                span
-                    | 安卓安装包&nbsp;&nbsp;
-                    a(class="download__link" rel="nofollow noopener" href=siyuanRelease(".apk") target="_blank") APK
-                span
-                    | 可在应用市场下载
-                span
-                    | 适用于手机和平板
-                span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan-android" target="_blank" rel="noopener") 源代码
-            +downloadOption("ios", "iPhone/iPad")
-                a(class="download__link" href="https://apps.apple.com/cn/app/siyuan/id1583226508" target="_blank" rel="nofollow noopener") App Store
-                a(class="download__link" href="https://testflight.apple.com/join/BBLHMJ4g" target="_blank" rel="nofollow noopener") TestFlight
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan-ios" target="_blank" rel="noopener") 源代码
-            +downloadOption("harmonyos", "鸿蒙 NEXT")
-                span
-                    | 可在应用市场下载
-                span
-                    | 支持手机、平板、电脑及二合一设备
-                span
-                    a(class="download__link" href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener") 源代码
-            +downloadOption("chromium", "网页剪藏扩展")
-                a(class="download__link" href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank" rel="noopener") Chrome
-                a(class="download__link" href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank" rel="noopener") Edge
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener") 源代码
-            +downloadOption("docker", "自托管")
-                em 适合有服务器管理经验的用户
-                a.download__link(href="features/self-hosting.html") Docker 部署指南
-                a(class="download__link" href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow noopener") Docker 镜像
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener") 源代码
-            +downloadOption("dark", "历史版本")
-                a(class="download__link" href="https://github.com/siyuan-note/siyuan/releases" target="_blank" rel="nofollow noopener") 查看历史版本
+        include layout/download-options.pug
         div(class="faq")
             div(class="faq__inner")
                 h2(class="faq__title") 常见问题
@@ -157,15 +83,15 @@ block content
                         li
                             a(href="https://github.com/siyuan-note/siyuan-ios" target="_blank" rel="noopener" class="download__link") iOS 端
                         li
-                            a(href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener" class="download__link") 鸿蒙端
+                            a(href="https://github.com/siyuan-note/siyuan-harmony" target="_blank" rel="noopener" class="download__link") 鸿蒙 NEXT
                         li
-                            a(href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener" class="download__link") Chrome 剪藏扩展
+                            a(href="https://github.com/siyuan-note/siyuan-chrome" target="_blank" rel="noopener" class="download__link") Chrome 网页剪藏扩展
                 details.item
                     summary 哪些功能需要付费？
                     p 无论个人使用还是商业使用，大部分功能都免费。
                       br
                       | 跨设备同步和云端备份需要付费。
                       a(href="pricing.html" class="feature__a")
-                        span 比较自备存储和思源云的价格
+                        span #{comparePlansLabel}
                             svg(height="16" viewBox="0 0 16 16" width="16" fill="currentColor")
                                 path(clip-rule="evenodd" d="m8.21967 2.96967c.29289-.29289.76777-.29289 1.06066 0l4.24997 4.25c.2929.29289.2929.76777 0 1.06066l-4.24997 4.24997c-.29289.2929-.76777.2929-1.06066 0s-.29289-.7677 0-1.0606l2.96963-2.9697h-7.4393c-.41421 0-.75-.33579-.75-.75s.33579-.75.75-.75h7.4393l-2.96963-2.96967c-.29289-.29289-.29289-.76777 0-1.06066z" fill-rule="evenodd")

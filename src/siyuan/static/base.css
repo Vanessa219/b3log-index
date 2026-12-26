@@ -380,11 +380,29 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     transform: rotate(45deg);
 }
 
-.home__terms {
-    margin: 0 0 12px;
+.download__terms {
+    margin: 0;
     font-size: 14px;
     line-height: 1.7;
     text-wrap: balance;
+}
+
+.home__panel .download__terms {
+    margin-bottom: 12px;
+}
+
+.download__terms .download__separator {
+    white-space: pre;
+}
+
+@media (max-width: 540px) {
+    html:lang(en) .download__terms span:first-child {
+        display: block;
+    }
+
+    html:lang(en) .download__terms .download__separator:nth-child(2) {
+        display: none;
+    }
 }
 
 .second__highlights a, .feature__guide a {
@@ -444,7 +462,7 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
         font-size: clamp(21px, 6.6vw, 35px);
     }
 
-    .home__terms {
+    .download__terms {
         font-size: 13px;
     }
 
@@ -511,7 +529,7 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     text-wrap: balance;
 }
 
-.home__terms span,
+.download__terms span,
 .manifesto .page__intro span,
 .manifesto__closing span {
     display: inline-block;
@@ -2100,7 +2118,7 @@ html:has(.shot-preview[open]) {
     text-underline-offset: 3px;
 }
 
-.download__meta div + div {
+.download__meta > * + * {
     margin-top: 4px;
 }
 
@@ -2682,6 +2700,7 @@ html:has(.shot-preview[open]) {
     margin-top: 14px;
     font-size: 15px;
     line-height: 1.7;
+    text-wrap: balance;
 }
 
 .pricing__feature::before {
@@ -2694,9 +2713,21 @@ html:has(.shot-preview[open]) {
 
 .pricing__trial {
     text-align: center;
+    text-wrap: balance;
+    line-height: 1.7;
+    scroll-margin-top: 24px;
     margin: 22px auto 0;
     color: white;
     text-shadow: 0 1px 6px #101e1d, 0 2px 14px #101e1d;
+}
+
+.pricing__trial .pricing__path {
+    display: block;
+    margin-top: 4px;
+}
+
+.pricing__path span {
+    display: inline-block;
 }
 
 .page--pricing .faq {
@@ -3089,7 +3120,7 @@ html:has(.shot-preview[open]) {
         padding-block: 10px;
     }
 
-    .download__meta div + div {
+    .download__meta > * + * {
         margin-top: 0;
     }
 

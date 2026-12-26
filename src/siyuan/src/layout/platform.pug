@@ -1,10 +1,10 @@
-mixin downloadOption(icon, label)
-    details.item(open)
-        summary.resources__title
-            img(src=siteRoot + "static/logo-" + icon + ".svg" alt="")
-            h3= label
-        .resources__options
-            block
+mixin downloadTerms()
+    p.download__terms
+        span= tr("本地永久免费", "Always free for local use")
+        span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
+        span= tr("无需注册", "No account required")
+        span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
+        span= tr("离线可用", "Works offline")
 
 script.
     // 先按系统显示默认下载项，获取架构后再选择对应安装包。

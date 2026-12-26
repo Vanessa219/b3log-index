@@ -15,7 +15,7 @@ main.page.wrapper.page--guide.manifesto
         p= tr("我们希望你留下，是因为今天的思源依然值得选择。如果有一天你找到了更合适的工具，可以把笔记导出为 Markdown 文件，连同附件一起带走。", "We want you to stay because SiYuan is still the right choice for you. If another tool suits you better, you can export your notes as Markdown files and take them with you, attachments included.")
         include closing.pug
         nav.manifesto__links(aria-label=tr("了解思源如何实践这些理念", "See these principles in practice"))
-            a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= tr("查看源码", "View source code")
+            a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= sourceCodeLabel
             a(href="features/local-first.html")= tr("本地存储", "Local storage")
             a(href="community.html#bazaar")= tr("社区集市", "Community bazaar")
             a(href="features/migration.html")= tr("导入与导出", "Import and export")

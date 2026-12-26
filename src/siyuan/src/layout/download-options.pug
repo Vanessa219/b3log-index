@@ -1,0 +1,64 @@
+mixin downloadOption(icon, label)
+    details.item(open)
+        summary.resources__title
+            img(src=siteRoot + "static/logo-" + icon + ".svg" alt="")
+            h3= label
+        .resources__options
+            block
+
+mixin packages(label, x64, arm64)
+    span
+        | #{label}&nbsp;&nbsp;
+        a.download__link(href=x64 target="_blank" rel="nofollow noopener") x86_64
+        = " · "
+        a.download__link(href=arm64 target="_blank" rel="nofollow noopener") ARM64
+
+mixin sourceLink(project)
+    a.download__link(href="https://github.com/siyuan-note/" + project target="_blank" rel="noopener")= sourceCodeLabel
+
+.resources.resources--download
+    +downloadOption("windows", "Windows")
+        small.download__requirement= tr("需要 64 位 Windows 10 或更新版本", "Requires 64-bit Windows 10 or later")
+        +packages(tr("安装包", "Installer"), siyuanRelease("-win.exe"), siyuanRelease("-win-arm64.exe"))
+        - const storeUrl = "https://apps.microsoft.com/detail/9p7hpmxp73k4"
+        +packages(tr("微软商店", "Microsoft Store"), storeUrl, storeUrl)
+        +sourceLink("siyuan")
+    +downloadOption("macos", "macOS")
+        small.download__requirement= tr("需要 macOS 13（Ventura）或更新版本", "Requires macOS 13 (Ventura) or later")
+        span
+            | #{tr("苹果芯片安装包", "Apple silicon DMG")}&nbsp;&nbsp;
+            a.download__link(href=siyuanRelease("-mac-arm64.dmg") target="_blank" rel="nofollow noopener") ARM64
+        span
+            | #{tr("英特尔芯片安装包", "Intel DMG")}&nbsp;&nbsp;
+            a.download__link(href=siyuanRelease("-mac.dmg") target="_blank" rel="nofollow noopener") x86_64
+        +sourceLink("siyuan")
+    +downloadOption("linux", "Linux")
+        each format in ["AppImage", "deb", "rpm"]
+            +packages(format, siyuanRelease("-linux." + format), siyuanRelease("-linux-arm64." + format))
+        +sourceLink("siyuan")
+    +downloadOption("android", "Android")
+        span
+            | #{tr("安装包", "Installer")}&nbsp;&nbsp;
+            a.download__link(href=siyuanRelease(".apk") target="_blank" rel="nofollow noopener") APK
+        span= tr("可在应用市场下载", "Available in app stores")
+        span= tr("适用于手机和平板", "For phones and tablets")
+        +sourceLink("siyuan-android")
+    +downloadOption("ios", tr("iPhone 和 iPad", "iPhone and iPad"))
+        a.download__link(href="https://apps.apple.com/cn/app/siyuan/id1583226508" target="_blank" rel="nofollow noopener") App Store
+        a.download__link(href="https://testflight.apple.com/join/BBLHMJ4g" target="_blank" rel="nofollow noopener") TestFlight
+        +sourceLink("siyuan-ios")
+    +downloadOption("harmonyos", tr("鸿蒙 NEXT", "HarmonyOS NEXT"))
+        span= tr("可在应用市场下载", "Available in AppGallery")
+        span= tr("适用于手机、平板、电脑和二合一设备", "For phones, tablets, PCs and 2-in-1s")
+        +sourceLink("siyuan-harmony")
+    +downloadOption("chromium", tr("网页剪藏扩展", "Web clipper"))
+        a.download__link(href="https://chrome.google.com/webstore/detail/siyuan/hkcgjbeblifaincobbcfiffbpgoafepk" target="_blank" rel="noopener") Chrome
+        a.download__link(href="https://microsoftedge.microsoft.com/addons/detail/siyuan/lclhdlhleinlppggbbgimbekofanbkcf" target="_blank" rel="noopener") Edge
+        +sourceLink("siyuan-chrome")
+    +downloadOption("docker", tr("自托管", "Self-hosting"))
+        em= tr("适合有服务器管理经验的用户", "For users with server administration experience")
+        a.download__link(href="features/self-hosting.html")= dockerGuideLabel
+        a.download__link(href="https://hub.docker.com/r/b3log/siyuan" target="_blank" rel="nofollow noopener")= tr("Docker 镜像", "Docker image")
+        +sourceLink("siyuan")
+    +downloadOption("dark", tr("历史版本", "Previous versions"))
+        a.download__link(href="https://github.com/siyuan-note/siyuan/releases" target="_blank" rel="nofollow noopener")= tr("查看历史版本", "Browse previous versions")

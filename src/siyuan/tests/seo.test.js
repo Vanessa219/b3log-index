@@ -307,6 +307,31 @@ test("every footer follows the header's link order and page language", () => {
     }
 });
 
+test("the same download terms, separators and actions appear across pages in each language", () => {
+    for (const prefix of ["", "en/"]) {
+        const base = siteRoot + prefix;
+        const home = documents.get(base).html;
+        const download = documents.get(base + "download.html").html;
+        const pricing = documents.get(base + "pricing.html").html;
+        const terms = home.match(/<p class="download__terms">([\s\S]*?)<\/p>/)[1];
+        assert.equal(terms.replace(/<[^>]+>/g, "").replace(/\s+/g, " "), prefix
+            ? "Always free for local use · No account required · Works offline"
+            : "本地永久免费 · 无需注册 · 离线可用");
+        assert.equal(download.match(/<p class="download__terms">([\s\S]*?)<\/p>/)[1], terms);
+        const action = home.match(/<span class="home__download-card-content"><strong>([^<]+)<\/strong>/)[1];
+        assert.ok(pricing.includes('href="download.html">' + action + '</a>'));
+        for (const {key, html} of documents.values()) {
+            if (key === prefix + "index" || key.startsWith(prefix + "features/")) {
+                assert.ok(html.includes('download.html">' + action + '</a>'), key);
+            }
+        }
+        assert.equal(download.match(/<h2 class="faq__title">([^<]+)<\/h2>/)[1],
+            pricing.match(/<h2 class="faq__title">([^<]+)<\/h2>/)[1]);
+        assert.doesNotMatch(download, />arm64<\/a>/);
+        assert.equal((download.match(/>x86_64<\/a> · <a [^>]+>ARM64<\/a>/g) || []).length, 5);
+    }
+});
+
 test("download groups expose their links without JavaScript", () => {
     for (const prefix of ["", "en/"]) {
         const {html} = documents.get(siteRoot + prefix + "download.html");
@@ -441,10 +466,6 @@ test("both homepages link to each feature and include local previews and illustr
         const zoomable = tags(html, "button").filter(tag => tag.class?.startsWith("shot "));
         assert.ok(zoomable.length > 4 && zoomable.every(tag => tag["aria-haspopup"] === "dialog"));
         assert.equal((html.match(/class="shot__zoom"/g) || []).length, zoomable.length - 1);
-        const terms = html.match(/<p class="home__terms">([\s\S]*?)<\/p>/)[1];
-        assert.deepEqual(Array.from(terms.matchAll(/<span>([^<]+)<\/span>/g), match => match[1]), url === siteRoot
-            ? ["本地永久免费", "无需注册", "离线可用"]
-            : ["Always free for local use", "No account required", "Works offline"]);
         assert.doesNotMatch(html, /体验交互演示|Try the demo|home__choices|outlineShots|data-fold|feature4-2\.png/);
         assert.ok(html.includes("feature4-1.png"));
         assert.ok(html.indexOf("data-agent-demo") > html.indexOf('id="ai"'));

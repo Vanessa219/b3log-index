@@ -1,3 +1,11 @@
+mixin trialPath()
+    - const steps = tr(["「设置", "账号与同步", "账号", "免费试用订阅」"], ["Settings", "Account & Sync", "Account", "Free Trial Subscription"])
+    span.pricing__path
+        each step, index in steps
+            if index
+                = " "
+            span= step + (index === steps.length - 1 ? "" : " →")
+
 mixin plan(kind)
     - const {name, description, price, period, original, note, noteUrl, action, url} = attributes;
     - const external = kind === "free" ? {} : {target: "_blank", rel: "noopener"};

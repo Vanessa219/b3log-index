@@ -77,10 +77,10 @@ main.home
     p.second__highlights
         a(href="features/local-first.html")= tr("笔记保存在你的设备上", "Your notes stay on your device")
         span= tr("随时导出 Markdown，连同附件一起带走", "Export Markdown files and attachments anytime")
-    a.home__migration(href="features/migration.html")= tr("先带三篇旧笔记来试试", "Try it with three of your own notes")
+    a.home__migration(href="features/migration.html")= migrationLabel
     nav.home__principles(aria-label=tr("开源与社区", "Open source and community"))
         a.home__manifesto(href="manifesto.html")= tr("思源宣言", "The SiYuan Manifesto")
-        a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= tr("查看源码", "View source code")
+        a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= sourceCodeLabel
         a(href="community.html#bazaar")= tr("社区集市", "Community bazaar")
 nav.navigation(aria-label=tr("功能介绍", "Features"))
     .navigation__warp.wrapper
@@ -241,12 +241,12 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
             details.feature__detail
                 summary= tr("如何在自己的服务器上部署思源？", "How do I host SiYuan on my own server?")
                 p= tr("用 Docker 部署思源，把工作空间挂载到持久存储，再通过浏览器访问笔记。部署前请先设置访问权限，安排好备份。", "Run SiYuan in Docker, mount the workspace on persistent storage and access it in a browser. Plan access controls and backups before deploying.")
-                a(href="features/self-hosting.html")= tr("查看 Docker 部署说明", "See Docker instructions")
+                a(href="features/self-hosting.html")= dockerGuideLabel
                 +illustration("5-3", 916, 762, tr("自托管思源的服务器与浏览器", "A self-hosted SiYuan server and browser clients"))
             .feature__actions
-                a.feature__action(href="download.html")= tr("免费下载思源", "Free download")
-                a(href="pricing.html")= tr("比较同步方案", "Compare sync options")
-                a(href="privacy.html")= tr("隐私政策", "Privacy policy")
+                a.feature__action(href="download.html")= freeDownloadLabel
+                a(href="pricing.html")= comparePlansLabel
+                a(href="privacy.html")= tr("隐私政策", "Privacy Policy")
 
 dialog.shot-preview(aria-label=tr("查看完整截图", "Full screenshot"))
     button(type="button" aria-label=tr("关闭", "Close")) ×
