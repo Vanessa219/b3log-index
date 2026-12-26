@@ -15,7 +15,7 @@ function pack(block, buffers) {
     buffers.push(index.buffer);
     return {
         attributes, index, box: geometry.boundingBox, sphere: geometry.boundingSphere,
-        deck: block.deck, screens: block.screens,
+        deck: block.deck, screens: block.screens, depthStart: block.depthStart,
         displays: pack(block.displays, buffers),
         panes: pack(block.panes, buffers),
         groves: block.groves && Array.from(block.groves.values(), (part) => pack(part, buffers)),

@@ -1,6 +1,7 @@
 import {DoubleSide, ShaderMaterial, Vector4} from "three";
 import {Patch, v} from "./geometry.js";
 import {tau} from "./math.js";
+import {streamZ} from "./route.js";
 
 // 鱼身靠近头部较圆，尾柄收细。鳍与尾部跟身体共用同一条摆动曲线。
 function koi(index, material) {
@@ -42,16 +43,18 @@ function koi(index, material) {
 }
 
 // 同一条轨迹也用于回推上次摆尾时的位置，滚动或暂停不会改变已经散开的波心。
-function swim(p, t, i, stream) {
-    const u = t * 0.39 + i * 1.54 + 0.13;
-    const w = t * 0.43 + i * 2.14 + 0.52;
+function swim(p, t, i, lake) {
+    // 每侧两尾错开经过转弯处。以同一相位控制前进和转身，避免横纵周期漂移后相撞或突然掉头。
+    const u = t * 0.41 + i * 1.29 + 1.84 + 0.32 * Math.sin(t * 0.632 + i) + 0.12 * Math.sin(t * 0.953 - i);
     const side = i % 2 ? -1 : 1;
-    p.set(
-        side * (2.05 + 0.64 * Math.sin(u)),
-        -0.092 + 0.017 * Math.sin(t * 1.83 + i),
-        stream + side * 0.69 - 0.83 * Math.sin(w)
-    );
-    return Math.atan2(0.83 * 0.43 * Math.cos(w), side * 0.64 * 0.39 * Math.cos(u)) + 0.067 * Math.sin(t * 6 + i);
+    const s = Math.sin(u), c = Math.cos(u);
+    const x = side * (2.218 + 0.682 * s + 0.078 * Math.cos(2 * u + i));
+    const center = lake ? -72.62 + side * 0.69 : streamZ(x);
+    const radius = lake ? 0.876 : 0.683;
+    p.set(x, -0.106 + 0.017 * Math.sin(t * 1.83 + i), center + radius * c);
+    const dx = side * (0.682 * c - 0.156 * Math.sin(2 * u + i));
+    const slope = lake ? 0 : (streamZ(x + 0.05) - streamZ(x - 0.05)) * 10;
+    return Math.atan2(radius * s - slope * dx, dx) + 0.067 * Math.sin(t * 6 + i);
 }
 
 // 沿视线将鱼的虚像投到水面，保留岸边、桥栏和浮叶的遮挡。颜色仍取决于真实水深。
@@ -95,17 +98,17 @@ export function school(scene, uniforms) {
     const tail = v();
     uniforms.rings = {value: fish.map(() => new Vector4())};
     return (t, z) => {
-        const center = z < -40 ? -72.62 : -20.6;
+        const lake = z < -40;
         fish.forEach((mesh, i) => {
-            mesh.rotation.y = swim(mesh.position, t, i, center);
+            mesh.rotation.y = swim(mesh.position, t, i, lake);
             mesh.visible = z > mesh.position.z - 4 && z < mesh.position.z + 16;
             const ring = uniforms.rings.value[i];
             if (!mesh.visible) return ring.set(99, 99, 0, 0);
             const age = (t * 7.4 / (2 * tau) + i * 0.382) % 1;
-            const yaw = swim(tail, t - age * (2 * tau) / 7.4, i, center);
+            const yaw = swim(tail, t - age * (2 * tau) / 7.4, i, lake);
             const span = 0.21 * mesh.scale.x;
             ring.set(tail.x - span * Math.cos(yaw), tail.z + span * Math.sin(yaw),
-                0.57 * age, (1 - age) * (1 + 15 * (tail.y + 0.092)));
+                0.57 * age, (1 - age) * (1 + 15 * (tail.y + 0.106)));
         });
     };
 }

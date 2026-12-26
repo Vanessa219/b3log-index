@@ -20,11 +20,11 @@ function pergola(b, x, y, z, w, d, copper) {
         b.box(x, y + 2.89, z + k * d * 0.428, w, 0.144, 0.143, copper, metal);
     }
     for (let i = 0; i < 9; i++) b.box(x + (w * (i - 4)) / 8, y + 3, z, w * 0.068, 0.136, d, copper, metal);
-    b.slab(x, y + 0.063, z, w * 0.526, 0.391, d * 0.316, 0.16, 0x7c6041, finish.timber);
+    b.slab(x, y, z, w * 0.526, 0.459, d * 0.316, 0.16, 0x7c6041, finish.timber);
     b.slab(x, y + 0.458, z, w * 0.563, 0.063, d * 0.371, 0.17, white);
 }
 
-export function skyDeck(b, plants, rand, x, h, z, w, d, dir, depth, proportion, canopy = true, setback = 0) {
+export function skyDeck(b, plants, rand, x, h, z, w, d, dir, depth, proportion, canopy = true, setback = 0, wall = 0) {
     const width = w * proportion,
         projection = depth + 0.81;
     const right = dir !== 0;
@@ -40,13 +40,16 @@ export function skyDeck(b, plants, rand, x, h, z, w, d, dir, depth, proportion, 
     b.slab(X, h - 0.11, Z, dx - 0.124, 0.113, dz - 0.124, r - 0.042, 0xa58a68, finish.timber, 1, 0, 5);
     const edge = (u, level, f) => v(X + (right ? dir * f * dx : u * dx), h + level, Z + (right ? u * dz : f * dz));
     for (const u of [-0.286, 0.286]) {
-        const anchor = edge(u, -3.65, -0.467);
-        if (setback) {
-            b.casing(anchor.x, anchor.y, anchor.z, 0.369, 0.914, 0.571, 0.047, slate);
-            b.box(anchor.x - 0.058 * dir, anchor.y + 1.401, anchor.z, 0.23, 2.918, 0.305, steel, metal);
-        }
-        b.rod(anchor, edge(u, -0.741, 0.37), 0.246, steel, metal, 0.158, 10);
-        b.rod(edge(u, -0.991, 0.318), edge(u, -1.062, 0.3), 0.208, ink);
+        const anchor = edge(u, -3.65, 0);
+        if (right) anchor.x = x + dir * (w / 2 + wall + 0.093);
+        else anchor.z = z + d / 2 + 0.093;
+        const head = edge(u, -0.741, 0.37);
+        // 立座贴住悬挑下方的幕墙，接到梁底。端箍与支杆共轴。
+        if (setback) b.casing(anchor.x, anchor.y, anchor.z, 0.414, 0.914, 0.571, 0.047, slate);
+        else b.box(anchor.x, anchor.y, anchor.z, right ? 0.414 : 0.571, 0.816, right ? 0.571 : 0.414, slate, metal);
+        b.box(anchor.x, anchor.y + 1.395, anchor.z, 0.298, 2.918, 0.298, steel, metal);
+        b.rod(anchor, head, 0.219, steel, metal, 0.158, 10);
+        b.rod(head.clone().lerp(anchor, 0.071), head.clone().lerp(anchor, 0.123), 0.19, ink);
     }
     // 扶手沿挑板圆角连续回到楼体。每次转折都有底座、立柱和夹层玻璃。
     const widthAlong = right ? dz : dx;
@@ -100,6 +103,7 @@ export function skyDeck(b, plants, rand, x, h, z, w, d, dir, depth, proportion, 
         const t = (j - 4) * 0.096;
         if (j % 2 === 1) {
             const a = edge(t, 0.068, 0.239);
+            b.slab(a.x, h, a.z, right ? 1.115 : 1.648, 0.081, right ? 1.728 : 1.186, 0.274, slate, metal, 1, 0, 2);
             b.slab(a.x, a.y, a.z, right ? 1.23 : 1.79, 0.448, right ? 1.84 : 1.31, 0.32, ivory, finish.precast);
             if (setback) {
                 b.slab(a.x, a.y + 0.446, a.z, 1.064, 0.02, 1.657, 0.258, 0x403326, finish.soil);
@@ -112,8 +116,12 @@ export function skyDeck(b, plants, rand, x, h, z, w, d, dir, depth, proportion, 
             plants.tree(b, a.x, a.y + 0.414, a.z, 1.864 + rand() * 2.314);
         }
         if (j % 3 === 0) {
-            const a = edge(t, 0.074, 0.468);
-            plants.vine(b, a.x, a.y, a.z, 1.294 + rand() * 2.86);
+            const bed = j === 3 ? t : (j === 0 ? -0.288 : 0.288);
+            const along = Math.max(-across, min(across, bed * widthAlong)) / widthAlong;
+            const root = edge(bed, 0.514, 0.239 + 0.422 / projection);
+            const rail = edge(along, 1.123, 0.5 - 0.182 / projection);
+            const end = edge(along, 0.168, 0.5 + 0.075 / projection);
+            plants.vine(b, end.x, end.y, end.z, 1.294 + rand() * 2.86, root, rail);
         }
     }
     b.rod(edge(-0.392, -0.678, 0.481), edge(0.392, -0.678, 0.481), 0.057, 0xffca83, trim);
@@ -230,8 +238,14 @@ export function atrium(b, lot, index, plants) {
         for (let i = -1; i <= 1; i++) plants.tree(b, x + i * 1.79, y + 4.19, z + 1.27, 2.9 + rand() * 1.63);
     }
     // 两翼各自向外倾斜，支座跟随当前层的真实外缘，不能穿过窗面。
-    const setback = suites ? min(1.92, w * 0.109) * 0.391 / 0.826 - 0.057 : 0;
-    skyDeck(b, plants, rand, x, base + rise * 0.391, z, w, d, x < 0 ? 1 : -1, 3.68, 0.862, true, setback);
+    const dir = x < 0 ? 1 : -1;
+    const height = rise * (dir === 1 ? 1 : 0.826);
+    const lean = min(1.92, w * 0.109);
+    const level = rise * 0.391;
+    const setback = suites ? lean * level / height - 0.057 : 0;
+    const foot = (level - 3.65) / height;
+    const wall = lean * foot - (4 * foot % 1) * half * 0.01;
+    skyDeck(b, plants, rand, x, base + level, z, w, d, dir, 3.68, 0.862, true, setback, wall);
 }
 
 // 连桥旁的温室由弧形玻璃和铝肋合围，屋脊留一道采光天窗。
@@ -400,27 +414,30 @@ export function curvedTower(b, lot, index, plants) {
         const edgeColor = j % 3 === 0 && !central ? bronze : white;
         const planted = light && terraces[floors - j];
         if (planted) solarGarden(b, plants, rim, j, depth, planted);
+        const detailed = !!planted || (central && j >= 3);
         const finishes = [
-            [0x594d42, finish.timber],
+            detailed ? [0x98775a, finish.soffit] : [0x594d42, finish.timber],
             [slate, metal],
             [tint, trim],
-            [edgeColor, planted && edgeColor === white ? finish.precast : 0],
+            [edgeColor, detailed && edgeColor === white ? finish.precast : 0],
             [steel, metal],
             [0xa7a294, 0],
         ];
-        // 长按放大最显眼的三层露台。只细分挑檐曲线，玻璃和立柱仍按整块面板安装。
-        const divisions = planted ? 3 : 1;
+        // 近处只细分挑檐曲线，玻璃和立柱仍按整块面板安装。
+        const divisions = detailed ? 3 : 1;
         const first = b.uv.length;
         b.loft(
             steps.length,
             sides * divisions,
             (row, i) => rim(j, i / divisions, ...steps[row]),
             (i) => finishes[i],
-            (row) => planted ? steps[row][0] + 0.489 : row
+            (row) => row < 2 ? row : steps[row][0] + 0.489
         );
-        if (planted) {
+        if (detailed) {
+            // 檐底沿幕墙的分格排板，径向从窗面量到外沿。立面仍按米展开石材。
             const length = perimeter + tau * depth;
-            for (let i = first; i < b.uv.length; i += 2) b.uv[i] *= length;
+            for (let i = first; i < b.uv.length; i += 2)
+                b.uv[i] *= b.colors[i * 2 + 3] === finish.soffit ? sides : length;
         }
         for (let i = 0; i < sides; i++) {
             const a = rim(j, i, 1.11, depth - 0.31),
@@ -428,8 +445,13 @@ export function curvedTower(b, lot, index, plants) {
             b.rod(a, c, 0.051, steel, metal, 0.051, 6);
             if (suites(j) || planted) {
                 b.panes ??= new Block();
-                b.panes.quad(rim(j, i, 0.076, depth - 0.31), rim(j, i + 1, 0.076, depth - 0.31),
-                    c, a, 0x86aab2, finish.barrier);
+                const foot = rim(j, i, 0.076, depth - 0.31);
+                const next = rim(j, i + 1, 0.076, depth - 0.31);
+                b.panes.quad(foot, next, c, a, 0x86aab2, finish.barrier);
+                if (detailed) {
+                    b.rod(foot, next, 0.036, slate, metal, 0.036, 4);
+                    if (i % 2 === 0) b.rod(rim(j, i, 0, depth - 0.31), foot, 0.091, steel, metal, 0.076, 6);
+                }
             }
             if (i % 2 === 0) b.rod(rim(j, i, -0.016, depth - 0.31), a, 0.044, slate, metal, 0.044, 4);
             if (i % 4 === 0) {

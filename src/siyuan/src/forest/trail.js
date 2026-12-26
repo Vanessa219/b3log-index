@@ -122,10 +122,44 @@ function verge(patch, z0, z1, side) {
     }
 }
 
+// 枯叶沿中脉贴住坡面，卷边留下薄薄的底影。两片不等宽的叶缘共用中脊和叶尖。
+function fallenLeaf(patch, x, z, yaw, length, color) {
+    const dx = cos(yaw), dz = sin(yaw);
+    const base = at(x, z);
+    if (!dry(base)) return;
+    const end = at(x + length * dx, z + length * dz);
+    const side = at(x - length * dz, z + length * dx);
+    const along = end.sub(base), across = side.sub(base);
+    const up = v().crossVectors(across, along).normalize();
+    if (up.y < 0.89) return;
+    const curl = 0.036 + 0.023 * sin(31 * x + z);
+    const width = 0.277 + 0.097 * sin(16 * z);
+    const b = patch.solid;
+    const vertex = (t, s, span) => {
+        const lift = length * (curl * (1 - 4 * t * (1 - t)) + 0.052 * abs(s) * span);
+        const p = base.clone().addScaledVector(along, t)
+            .addScaledVector(across, width * span * (s + 0.18 * t - 0.09))
+            .addScaledVector(up, 0.004 + lift);
+        const n = up.clone().addScaledVector(across, -0.27 * s / length).normalize();
+        return b.vertex(p, n, s, t, color, 0.86 + 0.19 * t - 0.12 * abs(s), 1, 0, Surface.petal);
+    };
+    const first = vertex(0, 0, 0);
+    for (const [t, span] of [[0.29, 0.82], [0.54, 1], [0.8, 0.54]]) {
+        for (let s = -1; s <= 1; s++) {
+            const k = vertex(t, s, span);
+            if (s === -1) continue;
+            if (k <= first + 3) b.indices.push(first, k - 1, k);
+            else b.quad(k - 4, k - 3, k - 1, k);
+        }
+    }
+    const tip = vertex(1, 0, 0);
+    b.indices.push(tip - 3, tip - 2, tip, tip - 2, tip - 1, tip);
+}
+
 function litter(patch, z0, z1) {
     const r = patch.rand;
     const stones = [0xa1805c, 0x8b7f68, 0xa89880, 0xb49a70];
-    const leaves = [0x796331, 0xa58339, 0x9c803e, 0x788544, 0x9a7848];
+    const leaves = [0x967142, 0xc79a4b, 0xb07b34, 0x8c9342, 0xa95729, 0x856738, 0xc2a65d];
     for (let i = 0; i < 116; i++) {
         const z = lerp(z0, z1, r());
         const d = (i % 2 ? -1 : 1) * (0.1 + Math.sqrt(r()) * 1.45);
@@ -133,21 +167,16 @@ function litter(patch, z0, z1) {
         if (!dry(p)) continue;
         const size = 0.008 + r() ** 3 * 0.062 * abs(d);
         if (z < 18.7 && i % 4 === 0) {
-            const a = r() * tau,
-                l = 0.044 + r() * 0.079;
-            p.y += 0.005;
-            patch.spray(
-                p,
-                v(l * cos(a), 0.011, l * sin(a)),
-                v(-l * sin(a) * 0.74, 0.016, l * cos(a) * 0.74),
-                Sprig.leaf,
-                choose(r, leaves),
-                0.88,
-                0,
-                0,
-                0.016,
-                2
-            );
+            const a = r() * tau, l = 0.066 + r() * 0.103;
+            const color = choose(r, leaves);
+            // 落叶和石子不能共用奇偶序号，否则所有落叶都在路的同一侧。
+            const side = sin(i * 1.73 + z * 2.4) > 0 ? 1 : -1;
+            const x = bend(z) + side * trailWidth(z) * (0.08 + 0.76 * abs(d));
+            fallenLeaf(patch, x, z, a, l, color);
+            if (abs(d) > 0.79 && sin(z * 3.4) > 0.13) {
+                fallenLeaf(patch, x + 0.084 * side, z + 0.07, a + 2.6, l * 0.74, leaves[(i + 2) % leaves.length]);
+                fallenLeaf(patch, x - 0.12 * side, z - 0.026, a - 1.2, l * 0.85, leaves[i % leaves.length]);
+            }
         } else {
             p.y -= size * 0.061;
             patch.oval(p, size, 0.47 * size, 0.69 * size, choose(r, stones), -1, size > 0.054 ? 7 : 5,
@@ -159,13 +188,16 @@ function litter(patch, z0, z1) {
             x = bend(z) + (i % 2 ? 1 : -1) * (0.38 + r() * 0.66);
         if (!dry(at(x, z))) continue;
         const delta = 0.095 + r() * 0.16;
-        const a = at(x - delta * 0.33, z - delta),
-            b = at(x, z),
-            c = at(x + delta, z + delta * 0.52);
-        a.y += 0.009;
-        b.y += 0.011;
-        c.y += 0.005;
-        patch.tube([a, b, c], [0.007, 0.012, 0.004], 0x705034, 5, 4, Surface.bark);
+        const yaw = 23 * x + 11.7 * z;
+        const point = (angle, len, lift) => {
+            const p = at(x + cos(angle) * len, z + sin(angle) * len);
+            p.y += lift;
+            return p;
+        };
+        const a = point(yaw, -delta, 0.007), b = point(yaw, 0, 0.012);
+        const c = point(yaw + 0.52 * sin(9 * z), delta * 1.16, 0.005);
+        patch.tube([a, b, c], [0.008, 0.009, 0.003], 0x705034, 5, 4, Surface.bark);
+        if (sin(yaw) > 0.15) patch.limb(b, point(yaw + 1.03, 0.57 * delta, 0.003), 0.005, 0.001, 0x806345, 4);
     }
 }
 

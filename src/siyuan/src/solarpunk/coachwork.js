@@ -76,7 +76,7 @@ export function equipment(b, forward) {
 }
 
 // 顺着车壳的真实截面布置风挡骨架和嵌入式灯组，转弯时和外壳共用坐标系。
-export function surround(b, sample, steps, front, side) {
+export function surround(b, sample, steps, front) {
     const index = (t) => steps * (0.5 + ((front ? 1 : -1) * (1.03 + 3.77 * t)) / 9.6);
     const surface = (t, k, raise = 0) => {
         const j = Math.floor(k);

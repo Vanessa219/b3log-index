@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {registerHooks} from "node:module";
 import {test} from "node:test";
 import {
-    Color, DoubleSide, DynamicDrawUsage, Group, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera,
+    Color, DoubleSide, DynamicDrawUsage, Group, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera,
     Quaternion, Raycaster, Vector2, Vector3, Vector4,
 } from "three";
 
@@ -40,7 +40,7 @@ const {lens} = await import("../src/forest/lens.js");
 const {school} = await import("../src/forest/koi.js");
 const {waterSurface} = await import("../src/forest/terrain.js");
 const {footbridge} = await import("../src/forest/footbridge.js");
-const {beach, streamWidth, streamZ} = await import("../src/forest/route.js");
+const {beach, bridge, streamWidth, streamZ} = await import("../src/forest/route.js");
 const {monkeys} = await import("../src/forest/monkeys.js");
 const {visitors} = await import("../src/forest/visitors.js");
 const {botany} = await import("../src/forest/botany.js");
@@ -81,6 +81,9 @@ test("the stream and lake meet the banks without gaps and follow the shallows", 
         const {a, b, c} = hit.face;
         const weights = hit.barycoord;
         const bed = weights.x * depth.getX(a) + weights.y * depth.getX(b) + weights.z * depth.getX(c);
+        const {channel} = water.geometry.attributes;
+        const across = weights.x * channel.getX(a) + weights.y * channel.getX(b) + weights.z * channel.getX(c);
+        assert.ok(Math.abs(across - (z < -60 ? 0 : z - streamZ(x))) < 0.012);
         assert.ok(Math.abs(bed + ground(x, z)) < 0.09, `wrong depth at ${x}, ${z}`);
     };
     for (let x = -8; x <= 8; x += 0.25) {
@@ -156,6 +159,87 @@ test("moving branches and tail fur rotate around the rest pose without accumulat
     assert.deepEqual(new Vector3().fromBufferAttribute(normal, 2), direction);
 });
 
+test("frogs still land on the outward lily leaf after packing the plant meshes", () => {
+    const scene = new Group(), camera = new PerspectiveCamera(78, 2, 0.07, 1100);
+    const {lilyPads, finish} = botany(scene, mat);
+    camera.position.set(0, 1.75, -64.66);
+    finish()(-64.66, camera);
+    const anchors = [
+        [-2.6331, 0.021, -72.7559],
+        [2.4063, 0.0224, -71.7084],
+        [-0.9391, 0.0241, -70.2641],
+    ];
+    assert.equal(lilyPads.length, anchors.length);
+    const matrix = new Matrix4(), p = new Vector3();
+    for (const [i, {center}] of lilyPads.entries()) {
+        assert.ok(center.distanceTo(new Vector3(...anchors[i])) < 0.0001);
+        assert.ok(scene.children.some(mesh => {
+            if (!mesh.visible || mesh.material !== mat.foliage) return false;
+            const {index, attributes: {position}} = mesh.geometry;
+            for (let j = 0; j < mesh.count; j++) {
+                mesh.getMatrixAt(j, matrix);
+                if (p.setFromMatrixPosition(matrix).distanceTo(center) > 1) continue;
+                for (const k of index.array) {
+                    if (p.fromBufferAttribute(position, k).applyMatrix4(matrix).distanceTo(center) < 1e-5) return true;
+                }
+            }
+            return false;
+        }));
+    }
+});
+
+test("nettle stems join both leaf bases at each wind-animated node", () => {
+    const scene = new Group();
+    botany(scene, mat);
+    const leaves = scene.children.findIndex(({geometry: {attributes: {uv, effect}}}) =>
+        effect.getZ(0) === 24 && Math.floor(4 * uv.getX(0)) === 0 && Math.floor(4 * uv.getY(0)) === 1);
+    assert.ok(leaves > 0);
+    const stem = scene.children[leaves - 1], plant = scene.children[leaves];
+    assert.equal(stem.material, mat.solid);
+    assert.equal(stem.instanceMatrix.count, plant.instanceMatrix.count);
+    const leaf = plant.geometry.attributes, branch = stem.geometry.attributes;
+    const node = (attrs, indices) => {
+        const p = new Vector4(0, 0, 0, 0);
+        for (const k of indices) {
+            const {position, effect} = attrs;
+            p.add(new Vector4(position.getX(k), position.getY(k), position.getZ(k), effect.getY(k)));
+        }
+        return p.multiplyScalar(1 / indices.length);
+    };
+    let i = 0, roots = 0;
+    for (let j = 0; j < branch.position.count; j += 3) {
+        const p = node(branch, [j, j + 1, j + 2]);
+        if (p.y < 0) roots++;
+        else {
+            const join = node(leaf, [i + 2, i + 3, i + 6, i + 7]);
+            assert.ok(p.sub(join).length() < 0.00005);
+            i += 8;
+        }
+    }
+    assert.equal(roots, 13);
+    assert.equal(i, leaf.position.count);
+});
+
+test("only tree shadows omit the finest twigs and both perspective views restore them", () => {
+    const scene = new Group(), show = botany(scene, mat).finish();
+    const sun = new OrthographicCamera(-50, 50, 50, -50, 0.1, 140);
+    sun.position.set(0, 5, 36);
+    const camera = new PerspectiveCamera(65, 1.8, 0.07, 120);
+    for (const y of [-1.7, 1.7]) {
+        show(34, sun);
+        const trunks = scene.children.filter(m => m.geometry.drawRange.count < m.geometry.index.count);
+        assert.equal(trunks.length, 2);
+        for (const mesh of trunks) {
+            assert.equal(mesh.material, mat.solid);
+            assert.ok(mesh.geometry.drawRange.count > 0);
+            assert.equal(mesh.geometry.drawRange.count % 3, 0);
+        }
+        camera.position.set(0, y, -13);
+        show(-13, camera);
+        for (const mesh of trunks) assert.ok(mesh.geometry.drawRange.count >= mesh.geometry.index.count);
+    }
+});
+
 test("forest culling keeps each tint with its transform when switching camera views", () => {
     const scene = new Group(), camera = new PerspectiveCamera(55, 1, 0.07, 100);
     const {trees, finish} = botany(scene, mat);
@@ -183,9 +267,21 @@ test("forest culling keeps each tint with its transform when switching camera vi
     }
 });
 
-test("each bridge rope reuses its own vertices at a distance and returns to full detail up close", () => {
+test("bridge piles reach the streambed and ropes recover their full detail up close", () => {
     const scene = new Group();
-    const show = footbridge(new Patch(412, Surface.plain, 35), scene, mat);
+    const patch = new Patch(412, Surface.plain, 35);
+    const show = footbridge(patch, scene, mat);
+    const {xyz, effects} = patch.solid;
+    for (const side of [-1, 1]) {
+        let bottom = Infinity;
+        for (let i = 0; i < patch.solid.count; i++) {
+            if (effects[4 * i + 2] !== Surface.post) continue;
+            const x = xyz[3 * i], z = xyz[3 * i + 2];
+            if (x * side > 0 && Math.abs(z - bridge) < 0.25)
+                bottom = Math.min(bottom, xyz[3 * i + 1] - ground(x, z));
+        }
+        assert.ok(bottom < -0.1);
+    }
     show(-13);
     assert.equal(scene.children.length, 2);
     for (const mesh of scene.children) {
@@ -246,23 +342,45 @@ test("the cropped mirror keeps every visible water sample at its original pixel"
         camera.zoom = 0.91;
         camera.updateProjectionMatrix();
         for (const [z, y, pitch, yaw] of [[-40, 5, 0.14, -0.3], [-52.58, 3, -0.08, 0.29],
-            [-64.66, 1.6, 0.29, -0.16], [-13, 2.1, 0.12, 0], [-38, 4.3, 0.29, 0.52], [-40, 5, 0.14, -0.3]]) {
+            [-64.66, 1.6, 0.29, -0.16], [-13, 2.1, 0.12, 0], [-38, 4.3, 0.29, 0.52], [-40, 5, 0.14, -0.3],
+            [-5, 2.1, 0.24, 0.22], [bridge, 2.6, 0.43, -0.24], [bridge - 3.9, 2.4, 0.13, 0]]) {
             camera.position.set(0, -y, z);
             camera.rotation.set(pitch, yaw, 0, "YXZ");
-            assert.ok(frameReflection(camera, target, mirror));
-            if (z === -40) assert.ok(target.viewport.w < target.height);
+            const draw = frameReflection(camera, target, mirror);
+            if (z === -40 || z === -5) assert.ok(target.viewport.w < target.height);
+            if (z === bridge - 3.9 && aspect <= 1) assert.equal(draw, false);
             let visible = 0;
-            for (let i = 0; i < points.count; i += 7) {
+            for (let i = 0; i < points.count; i++) {
                 point.fromBufferAttribute(points, i);
+                if (z >= -36 && (point.z < -60 || point.distanceTo(camera.position) >= 23)) continue;
                 ndc.copy(point).applyMatrix4(mirror);
                 if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1 || ndc.z > 1) continue;
+                assert.ok(draw, "skipped visible water at " + z);
                 const row = (ndc.y + 1) * target.height / 2;
                 ndc.copy(point).project(camera);
                 assert.ok(Math.abs(ndc.y) <= 1 && ndc.z >= -1, "clipped water at " + z);
                 assert.ok(Math.abs(target.viewport.y + (ndc.y + 1) * target.viewport.w / 2 - row) < 1e-8);
                 visible++;
             }
-            assert.ok(visible > 0);
+            if (z !== bridge - 3.9) assert.ok(visible > 0);
+        }
+    }
+});
+
+test("fish stay submerged, clear the sloping banks and turn without crossing one another", () => {
+    const scene = new Group(), move = school(scene, {});
+    const p = new Vector3();
+    for (const z of [bridge, -64.66]) {
+        for (let t = 0; t < 180; t += 0.25) {
+            move(t, z);
+            for (const [i, fish] of scene.children.entries()) {
+                for (const x of [-0.246, 0, 0.176]) {
+                    p.set(x * fish.scale.x, 0, 0).applyQuaternion(fish.quaternion).add(fish.position);
+                    assert.ok(p.y > ground(p.x, p.z) + 0.08);
+                }
+                assert.ok(p.y + 0.073 * fish.scale.y < 0);
+                for (let j = 0; j < i; j++) assert.ok(fish.position.distanceTo(scene.children[j].position) > 0.5);
+            }
         }
     }
 });

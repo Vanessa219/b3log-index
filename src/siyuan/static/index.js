@@ -104,7 +104,9 @@
     if (textButton) {
       const reached = document.body.classList.contains("in-city") ||
         (window.scrollY > 0 && introRect.top <= window.innerHeight * 0.26 + 1);
-      const available = reached && !!document.querySelector(".forest-scene:not([hidden])");
+      // 只看风景时，切换场景会短暂移除画布，但观景段落仍在。退回静态背景才恢复正文。
+      const available = reached && (document.querySelector(".forest-scene:not([hidden])") ||
+        (sceneryOnly && document.querySelector(".forest-approach:not([hidden])")));
       if (!available && sceneryOnly) setSceneryOnly(false);
       textButton.hidden = !available;
     }

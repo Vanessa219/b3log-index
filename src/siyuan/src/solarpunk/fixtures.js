@@ -167,8 +167,8 @@ export function concourse(b, suspend) {
         const x = -2.352 + i * 0.104;
         for (let j = 0; j < 8; j++) {
             const z = 1.14 - 1.742 * j;
-            const p = (a, c) => v(x + a, 0.013, z + c);
-            b.quad(p(-0.036, -0.088), p(0.036, -0.032), p(0.036, 0.09), p(-0.036, 0.034), 0xffe6be);
+            const p = (a, c) => v(x + a, 0.001, z + c);
+            b.quad(p(-0.036, -0.088), p(0.036, -0.032), p(0.036, 0.09), p(-0.036, 0.034), 0xffda99, finish.paving);
         }
     }
 }

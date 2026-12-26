@@ -511,27 +511,36 @@ export const fragmentShader = `
         vec2 slab=p*vec2(.963,.618);
         slab.y+=.5*mod(floor(slab.x),2.);
         float tint=random2(floor(slab));
-        vec2 stony=p*.387+vec2(.51,.18);
+        // 相邻板材沿不同位置切出，纹理不会穿过板缝。倒角和缝内的积灰都随石粒起伏。
+        vec2 stony=p*.387+vec2(.51,.18)*tint;
         vec3 stone=tile(panels,stony,vec2(0.,1.));
         float aggregate=luma(tile(panels,p.yx*vec2(1.24,1.17)-.34*stone.xy,vec2(0.,1.)));
         float grit=luma(stone)*.72+.28*aggregate;
-        vec2 at=fract(slab+.5)-.5;
-        vec2 d=grid(slab+(aggregate-.47)*.0021,vec2(.0033,.0024));
-        vec2 e=grid(slab+vec2(.0041,.0033),vec2(.0057,.0031));
-        float seam=max(d.x,d.y);
-        float margin=min(abs(at.x),abs(at.y)*1.3);
-        float wear=1.-smoothstep(.0,.042+(grit-.42)*.047,margin);
-        // 石板略有冷暖色差。边缘粗糙的地方积灰更深，缺口也会打断倒角上的高光。
-        float pits=1.-smoothstep(.29,.431,aggregate);
-        color*=.448+.719*grit+.104*tint+.062*noise(p*.841);
-        color*=vec3(1.)+vec3(.036,.004,-.057)*(tint-.5);
-        color*=1.-wear*(.058+.139*(1.-aggregate)+.163*pits);
-        color+=max(e.x,e.y)*light*(.162+.053*tint)*(1.-.69*pits);
-        float fine=1.-smoothstep(.014,.059,length(fwidth(p)));
+        float pits=1.-smoothstep(.31,.46,aggregate);
+        vec2 pixel=fwidth(p);
+        float fine=1.-smoothstep(.014,.059,length(pixel));
         float marks=noise(p*vec2(26.,114.));
-        color+=light*.097*(aggregate-.492+.36*(marks-.5))*fine;
-        // 干燥的细磨石以漫反射为主，通行区只保留柔和的掠射光。
-        color+=light*(.023+.068*fres)*(.39+grit);
+        vec2 at=fract(slab+.5)-.5;
+        vec2 width=vec2(.0033,.0024)*(.92+.42*pits+.38*marks);
+        vec2 aa=max(pixel*vec2(.626,.402),vec2(.001));
+        vec2 d=abs(at+(aggregate-.49)*.003);
+        vec2 seam=1.-smoothstep(width-aa,width+aa,d);
+        vec2 bevel=1.-smoothstep(width-aa,width+aa,abs(at+width*1.56));
+        float joint=max(seam.x,seam.y);
+        float margin=min(d.x,d.y*1.38);
+        float wear=1.-smoothstep(0.,.024+.048*pits+.019*marks,margin);
+        float patina=noise(p*.841);
+        color*=.404+.745*grit+.137*tint+.079*patina;
+        color*=vec3(1.)+vec3(.074,.018,-.063)*(tint-.5);
+        color*=1.-wear*(.064+.146*(1.-aggregate)+.124*pits);
+        color+=max(bevel.x,bevel.y)*light*(.129+.101*lit)*(1.-.77*pits);
+        color+=light*.113*(aggregate-.492+.44*(marks-.5))*fine;
+        // 导向砖下的压缝与两旁磨亮的通行区沿弯道延伸。
+        float lane=abs(p.x+.7875-5.*smoothstep(31.,60.,-p.y));
+        float walk=1.-smoothstep(.18,1.22,abs(lane-.7)+.36*(patina-.5));
+        float border=1.-smoothstep(.084,.119+.032*pits,lane);
+        color*=1.-.21*border*step(-93.99,p.y);
+        color+=light*(.017+(.046+.086*walk)*fres)*(.24+grit);
         // 只有种植舱的回水槽及露台两侧花池外沿局部潮湿，夜间也不扩大范围。
         float bed=min(length((p-vec2(2.86,-63.8))*vec2(1.5,.74)),length((p-vec2(7.49,-71.9))*vec2(1.4,.61)));
         float edge=length(vec2(abs(p.x-5.)-4.22,(p.y+89.13)*1.84));
@@ -546,7 +555,7 @@ export const fragmentShader = `
             vec3 ref=.46*texture2D(puddles,uv).rgb+.27*(texture2D(puddles,uv-blur).rgb+texture2D(puddles,uv+blur).rgb);
             color=mix(color*(1.-wet*.16),ref,wet*(.23+.195*fres));
         }
-        color*=1.-.53*seam;
+        color*=1.-.52*joint;
         return color;
     }
 
@@ -959,6 +968,19 @@ export const fragmentShader = `
             vec3 boards=tile(wood,p*vec2(.947,.467),vec2(1.,0.));
             color*=.594+.148*ring+.108*fibers+boards*.745;
             color+=key*(.114*spec+.073*fres)*(.69+.61*ring);
+        }else if(kind==98){
+            // 檐底从窗边压暗到外缘，窄木条接缝朝外放射。灯槽随外沿转弯。
+            float span=st.y;
+            vec2 seam=grid(st.xx*vec2(6.,1.),vec2(.028,.009));
+            float grain=luma(tile(wood,vec2(st.x*1.21,span*.92),vec2(1.,0.)));
+            float strip=random2(vec2(floor(st.x*6.),floor(point.y+.5)));
+            float rim=abs(span-.883);
+            float slot=1.-smoothstep(.018,.018+max(.011,fwidth(span)),rim);
+            color*=(.71+.51*grain+.138*strip)*(.47+.53*smoothstep(.012,.71,span));
+            color*=1.-.36*seam.x-.26*seam.y-.33*slot;
+            float bulb=1.-smoothstep(.102,.135,abs(fract(st.x*.5)-.48));
+            color+=vec3(1.,.778,.49)*(.024+.169*night)*exp(-rim*10.);
+            color+=vec3(1.,.873,.653)*slot*bulb*(.353+.81*night);
         }else if(kind==60){
             vec2 p=vec2(st.x,st.y);
             float tileTone=random2(vec2(floor(st.x*.25),.3));
@@ -1107,18 +1129,24 @@ export const fragmentShader = `
             color*=.695+.55*worn-.707*groove.x*groove.y-.446*seam;
             color+=light*(.26*bevel.x*bevel.y+.167*border);
         }else if(kind==58){
-            // 嵌入地面的导向砖和磨圆的防滑凸棱，按屏幕像素宽度抗锯齿。
-            vec2 ribs=vec2(st.x*3.,point.z*2.);
-            float edge=abs(st.x-.5);
-            vec2 rib=grid(ribs+.5,vec2(.252,.421));
-            vec2 joint=grid(ribs,vec2(.019,.011));
-            vec2 glint=grid(ribs+vec2(.702,.467),vec2(.052,.412));
+            // 站台边缘用圆点提示停步，通道用长条指向前方。凸起的圆肩一侧受光，背面压出短影。
+            bool warning=point.x< -2.;
+            vec2 pitch=warning?vec2(st.x*4.,point.z*18.):vec2(st.x*3.,point.z*2.);
+            vec2 cell=fract(pitch)-.5;
+            vec2 d=cell;
+            if(!warning)d.y=sign(d.y)*max(0.,abs(d.y)-.391)*9.;
+            float radius=length(d);
+            float aa=clamp(.59*length(fwidth(pitch)),.013,.39);
+            float fade=1.-smoothstep(.15,.37,aa);
+            float raised=1.-smoothstep(.245-aa,.245+aa,radius);
+            float rim=raised*smoothstep(.123-aa,.21+aa,radius);
+            float shadow=1.-smoothstep(.26-aa,.31+aa,length(d+vec2(.069,-.062)));
             float worn=luma(tile(panels,local.xz*.97,vec2(1.,0.)));
-            float crown=rib.x*rib.y;
-            float shadow=grid(ribs+vec2(.281,.513),vec2(.067,.41)).x*rib.y;
-            color*=.566+.61*worn+.122*crown-.28*joint.y-.133*shadow;
-            color+=light*(glint.x*glint.y*(.189+.113*worn)+.047*fres);
-            color*=1.-.5*smoothstep(.432,.482,edge);
+            float joint=grid(vec2(st.x,point.z*2.),vec2(.022,.009)).y;
+            float flank=dot(d,vec2(-.91,.414));
+            color*=.62+.59*worn-.33*joint+fade*(.135*raised-.272*shadow*(1.-raised));
+            color+=light*(fade*rim*(1.72*flank+.114)+(.023+.058*raised*fade)*fres);
+            color*=1.-.43*smoothstep(.421,.487,abs(st.x-.5));
         #else
         }else if(kind==11){
             color=albedo*(.71+.18*sin(17.*st.y))+.09;

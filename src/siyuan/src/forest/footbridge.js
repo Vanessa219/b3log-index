@@ -3,6 +3,7 @@ import {Indices} from "../vertices.js";
 import {Patch, Surface, v} from "./geometry.js";
 import {Sprig} from "./textures.js";
 import {bridge, span, level} from "./route.js";
+import {ground} from "./ground.js";
 import {blade} from "./wildflowers.js";
 import {random, tau} from "./math.js";
 
@@ -254,8 +255,10 @@ export function footbridge(patch, scene, mat) {
             const crown = post(height);
             crown.x += 0.004 * (rand() - 0.5);
             crown.z += 0.004 * (rand() - 0.5);
+            // 桥头与中央的承重桩埋入河床，短桩只穿到纵梁。
+            const foot = i % 3 === 0 ? Math.min(-0.35, ground(base, z) - level(z) - 0.24) : -0.24;
             patch.tube(
-                [post(i % 3 === 0 ? -1.35 : -0.24), post(0.022), post(0.53), post(height - 0.017), crown],
+                [post(foot), post(0.022), post(0.53), post(height - 0.017), crown],
                 [radius + 0.023, radius + 0.017, radius + 0.008, radius + 0.004, radius],
                 0x79563d,
                 15,

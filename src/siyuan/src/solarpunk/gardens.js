@@ -1,6 +1,7 @@
 import {random, tau} from "../forest/math.js";
 import {terraceTree, leaflet} from "./trees.js";
 import {finish, v} from "./geometry.js";
+import {axis} from "./route.js";
 
 const {sin, cos} = Math;
 const leaves = [0x458244, 0x6d9e37, 0x94bc38, 0x23604a, 0x569944, 0xb6d74a, 0x3c7852];
@@ -300,7 +301,21 @@ export function gardens(seed) {
                 crop(b, px, y + 0.579, pz, size * (0.918 + scatter() * 0.182), species);
                 if (rand() < 0.46) rosette(b.detail ?? b, px + 0.057, y + 0.583, pz - 0.061, size * 0.69, 7);
             }
-        if (tall) tree(b, x, y + 0.59, z, (z > -14 ? 3.67 : 3.99) + (0.32 + 0.91 * rand()), true);
+        if (!tall) return;
+        tree(b, x, y + 0.59, z, (z > -14 ? 3.67 : 3.99) + (0.32 + 0.91 * rand()), true);
+        // 少量落叶聚在背风的盆脚，沿用花箱自己的随机序列，不占用导向砖。
+        const side = Math.sign(axis(-z) - x);
+        const tints = [0x879043, 0xa18437, 0xbe833d, 0x687432, 0x956738];
+        const center = z + (scatter() - 0.5) * length * 0.64;
+        const count = 4 + Math.floor(scatter() * 5);
+        for (let i = 0; i < count; i++) {
+            const px = x + side * (w * 0.52 + 0.09 + scatter() ** 2 * 0.61);
+            const pz = i < 3 ? center + 0.28 * (scatter() - 0.5) : z + length * (scatter() - 0.5);
+            const l = 0.076 + 0.081 * scatter();
+            const tone = tints[Math.floor(scatter() * tints.length)];
+            leaflet(b, v(px, y + 0.002, pz), scatter() * tau, l, l * 0.217,
+                0.009 * scatter(), l * 0.097, tone, 0.16 * scatter() - 0.08);
+        }
     }
     function vine(b, x, y, z, length, root, rail) {
         const shade = green();

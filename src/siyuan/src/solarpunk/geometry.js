@@ -100,6 +100,7 @@ export const finish = {
     turf: 95,
     handrail: 96,
     mulch: 97,
+    soffit: 98,
 };
 export const ivory = 0xf5f5eb,
     steel = 0x8aa5b2,

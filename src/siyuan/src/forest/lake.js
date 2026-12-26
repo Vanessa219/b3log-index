@@ -1,4 +1,5 @@
 import {sunGLSL, lightGLSL} from "./sun.js";
+import {bridge, streamSlope} from "./route.js";
 import {BackSide, Mesh, ShaderMaterial, SphereGeometry} from "three";
 
 // 镜像相机在水下。水面投影从地平线往上延伸，离岸越远，能出现在倒影里的范围越窄。
@@ -20,8 +21,21 @@ export function frameReflection(camera, target, mirrorSpace) {
     const rise = -0.5 * y * e[5] / Math.cos(pitch);
     // 涟漪的偏移随距离减小。上下各留出一圈供鱼尾、双线性过滤和前后两帧的视差使用。
     const margin = distance < 8 ? 0.17 : 0.014 + 0.136 * Math.max(0.235, 8 / distance);
-    const bottom = Math.max(0, Math.floor(height * (horizon - margin)));
-    const top = Math.min(height, Math.ceil(height * (horizon + rise / camera.near + margin)));
+    let first = camera.near, last = Infinity;
+    if (z >= -36) {
+        // 此时湖面完全透明。溪流两岸都在 z - slope * x = bridge 两侧的窄带内。
+        // 两次弯曲、最大半宽和岸下延伸合计 4.53 米，视锥四角给出前后边缘的保守深度。
+        const reach = 4.54;
+        const center = z - streamSlope * camera.position.x - bridge;
+        const axis = m[10] - streamSlope * m[8];
+        const spread = (Math.abs(m[2] - streamSlope * m[0]) +
+            Math.abs(m[6] - streamSlope * m[4]) / camera.aspect) / e[0];
+        if (axis + spread > 0) first = Math.max(first, (center - reach) / (axis + spread));
+        last = axis > spread ? Math.min(23, (center + reach) / (axis - spread)) : 23;
+        if (last < first) return false;
+    }
+    const bottom = Math.max(0, Math.floor(height * (horizon + rise / last - margin)));
+    const top = Math.min(height, Math.ceil(height * (horizon + rise / first + margin)));
     const rows = top - bottom;
     if (rows <= 0) return false;
     target.viewport.set(0, bottom, width, rows);
@@ -32,12 +46,14 @@ export function frameReflection(camera, target, mirrorSpace) {
 }
 
 const vertexShader = `
-    attribute float waterDepth;
+    attribute float waterDepth, channel;
+    varying float acrossStream;
     varying float depth;
     varying vec3 point;
     void main(){
         point=(modelMatrix*vec4(position,1.)).xyz;
         depth=waterDepth;
+        acrossStream=channel;
         gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
     }
 `;
@@ -121,7 +137,7 @@ const waterShader =
     uniform mat4 mirrorSpace;
     uniform vec2 mirrorRows;
     varying vec3 point;
-    varying float depth;
+    varying float depth,acrossStream;
     void main(){
         vec3 direction=point-cameraPosition;
         float distanceToEye=length(direction);
@@ -131,14 +147,17 @@ const waterShader =
         float t=clock*.021;
         vec2 xz=point.xz;
         // 主波顺着林间来风传播，短波在不同方向交错。用长波扰动短波的波峰，打散整排平行的反光。
-        vec2 along=mat2(.932,-.362,.362,.932)*xz;
-        vec2 across=mat2(.792,.61,-.61,.792)*xz;
+        // 溪流按离河心的距离展开，主流挟着细浪顺弯道经过桥下，靠岸处保留细碎的回波。
+        bool creek=point.z> -60.;
+        vec2 current=creek?vec2(xz.x-clock*.234,acrossStream):xz;
+        vec2 along=mat2(.932,-.362,.362,.932)*current;
+        vec2 across=mat2(.792,.61,-.61,.792)*current;
         vec3 swell=texture2D(grain,along*vec2(.116,.072)-vec2(t*1.29,t*.26)).rgb;
         vec3 ripple=texture2D(grain,across*vec2(.25,.41)-vec2(t*.52,t*1.43)+swell.rb*.127).rgb;
         vec3 chop=texture2D(grain,along*vec2(.81,.55)-vec2(t*2.16,t*.89)+ripple.br*.057).rgb;
         vec2 slope=.27*(swell.br-.5)+.38*(ripple.bg-.5)+.41*(chop.gb-.5);
         // 风掠过水面形成明暗相间的细浪。远处按像素覆盖的相位滤掉短波，留下山影。
-        float phase=dot(xz,vec2(3.7,18.4))-clock*2.19+6.3*swell.r+2.3*ripple.g;
+        float phase=dot(current,vec2(3.7,18.4))-clock*2.19+6.3*swell.r+2.3*ripple.g;
         float crest=sin(phase)*(1.-smoothstep(1.2,4.8,fwidth(phase)));
         float breeze=smoothstep(.34,.67,.7*swell.b+.3*ripple.r);
         slope*=.76+.47*breeze;
@@ -169,20 +188,22 @@ const waterShader =
         float gaze=clamp(-dot(ray,normal),0.,1.);
         float fresnel=.025+.975*pow(1.-gaze,5.);
         float shoal=1.-smoothstep(5.5,13.,distanceToEye+swell.r*2.3);
-        vec3 c=mix(vec3(.047,.243,.264),vec3(.105,.323,.28),shoal);
+        vec3 c=mix(vec3(.045,.226,.261),vec3(.131,.332,.271),shoal);
         c*=.86+.24*swell.r;
+        if(creek)c=mix(c,vec3(.219,.278,.215),.36*shoal);
         float lit=sunLit(point);
         c*=mix(vec3(.61,.69,.72),vec3(1.),lit);
         c*=mix(1.,.33,night);
         float reflectedLight=.35+.63*fresnel;
         reflectedLight+=.078*(swell.b-.5)+.067*slope.y;
-        reflectedLight*=.96-.08*chop.r;
+        // 岸边向下看时，短波下的砾石能透过水面，掠射角仍看得见完整的山影。
+        reflectedLight*=.96-.08*chop.r-.26*shoal*gaze;
         float stone=texture2D(grain,point.xz*.54+delta*3.).r;
-        c+=shoal*(stone-.5)*.116;
+        c+=shoal*(stone-.5)*.171;
         c=mix(c,reflection,reflectedLight);
         // 掠水时能看见天空的漫反射。近岸水色仍由水深决定，不把浅滩染成镜面的颜色。
         vec3 skylight=mix(vec3(.41,.594,.716),vec3(.083,.134,.223),night);
-        float veil=farBank*(.135+.064*(swell.g-.5))+.045*breeze;
+        float veil=farBank*(.118+.092*(swell.g-.5))+.037*breeze;
         c=mix(c,skylight,veil);
         vec3 mirror=reflect(ray,normal);
         float sharp=max(0.,dot(mirror,light));
@@ -200,10 +221,12 @@ const waterShader =
         c+=tint*lit*streak*(.039+.72*flash);
         c+=.092*slope.y+.046*(chop.g-.5)+(.064-.031*night)*(capillary.r-.5);
         // 透过几厘米深的水看见湿沙和砾石。斜视时增加水中光程，逐渐恢复完整山影。
-        float bed=(1.-smoothstep(.028,.59,depth+.13*slope.y))*smoothstep(.051,.38,gaze);
+        float bed=(1.-smoothstep(.029,creek?.967:.748,depth+.154*slope.y))*smoothstep(.051,.367,gaze);
         float focus=1.-smoothstep(.0,.071,abs(chop.b-ripple.g+.19*(capillary.g-.5)));
-        c+=vec3(.164,.182,.126)*focus*bed*lit*(1.-night);
-        gl_FragColor=vec4(c,clear*(1.-.78*bed));
+        float edge=1.-smoothstep(.0,.032,abs(depth-.014+.018*crest+.09*(chop.g-.5)));
+        c+=vec3(.191,.215,.146)*focus*bed*lit*(1.-night);
+        c+=tint*edge*bed*(.083+.166*flash)*(.41+.59*lit);
+        gl_FragColor=vec4(c,clear*(1.-.817*bed));
     }
 `;
 

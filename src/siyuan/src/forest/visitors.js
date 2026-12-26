@@ -50,13 +50,26 @@ function companions(scene, mat, day) {
     rock.oval(v(0, 0.057, 0), 0.59, 0.329, 0.53, 0x73695a, 0.42, 28, 0.19, Surface.rock);
     rock.oval(v(0.211, 0.033, 0.351), 0.296, 0.174, 0.341, 0x68614b, 0.2, 12, 0.38, Surface.rock);
     origin.y += 0.057;
-    const stone = rock.mesh(mat);
-    stone.position.copy(origin);
-    scene.add(stone);
     family.position.copy(origin);
     day.add(family);
     const tuxedo = kitten(family, mat, false);
     const tabby = kitten(family, mat, true);
+    // 用坐姿在岩面上预烘焙腹下的漫反射遮蔽。前爪和尾巴仍投射实时阴影，夜间空石不留暗斑。
+    const {xyz, effects} = rock.solid;
+    const p = v();
+    for (const cat of family.children) {
+        cat.updateMatrix();
+        const inverse = cat.matrix.clone().invert();
+        for (let i = 0; i < rock.solid.count; i++) {
+            p.fromArray(xyz, 3 * i).applyMatrix4(inverse);
+            if (p.y < -0.13) continue;
+            const shade = 0.5 * exp(-44 * p.x ** 2 - 21 * (p.z + 0.012) ** 2);
+            effects[4 * i] = Math.max(effects[4 * i], 1 + shade);
+        }
+    }
+    const stone = rock.mesh(mat);
+    stone.position.copy(origin);
+    scene.add(stone);
     return (time, z) => {
         family.visible = z < -4 && z > -35;
         if (!family.visible) return;
@@ -73,7 +86,7 @@ function companions(scene, mat, day) {
 function foreleg(cat, mat, ginger, s, coatColor, cream, stripe) {
     const leg = new Patch(302 + s, Surface.pelt, 19);
     const x = s * 0.043;
-    const floor = ginger ? 0.004 : -0.008;
+    const floor = ginger ? 0.004 : -0.004;
     const reach = 0.119 + (ginger ? -s : s) * 0.009;
     const shoulder = v(s * 0.048, 0.266, 0.081);
     const elbow = v(s * 0.049, 0.164, 0.072);
@@ -105,6 +118,12 @@ function foreleg(cat, mat, ginger, s, coatColor, cream, stripe) {
     leg.oval(v(x, floor + 0.02, reach + 0.016), 0.031, 0.021, 0.038, cream, 0, 15);
     for (let j = -1; j <= 1; j++) {
         leg.oval(v(x + j * 0.014, floor + 0.013, reach + 0.043 - abs(j) * 0.004), 0.012, 0.014, 0.016, cream, 0, 11);
+    }
+    // 爪底只接到少量石面的反射光。
+    const {xyz, colors} = leg.solid;
+    for (let i = 0; i < xyz.length; i += 3) {
+        const light = 0.68 + 0.32 * smoothstep(xyz[i + 1] - floor, 0, 0.052);
+        for (let k = 0; k < 3; k++) colors[i + k] *= light;
     }
     const moving = ginger && s > 0;
     const mesh = leg.mesh(mat, moving ? DynamicDrawUsage : undefined);
@@ -295,23 +314,24 @@ function kitten(family, mat, ginger) {
     head.add(face.mesh(mat));
     cat.add(body.mesh(mat));
     const brush = new Patch(57, Surface.pelt, 19);
+    const tip = ginger ? v(-0.26, -0.114, 0.083) : v(0.342, -0.125, -0.052);
     brush.tube(
         ginger
             ? [
                   v(0, 0, 0),
                   v(-0.044, -0.055, -0.077),
                   v(-0.14, -0.108, -0.096),
-                  v(-0.232, -0.131, -0.073),
-                  v(-0.275, -0.122, 0.008),
-                  v(-0.26, -0.095, 0.083),
+                  v(-0.232, -0.157, -0.073),
+                  v(-0.275, -0.149, 0.008),
+                  tip,
               ]
             : [
                   v(0, 0, 0),
-                  v(0.02, -0.015, -0.087),
-                  v(0.095, -0.048, -0.153),
-                  v(0.207, -0.084, -0.175),
-                  v(0.293, -0.101, -0.122),
-                  v(0.342, -0.069, -0.052),
+                  v(0.02, -0.049, -0.087),
+                  v(0.095, -0.09, -0.153),
+                  v(0.207, -0.126, -0.175),
+                  v(0.293, -0.131, -0.122),
+                  tip,
               ],
         [0.032, 0.028, 0.027, 0.023, 0.021, 0.014],
         coatColor,
@@ -319,7 +339,7 @@ function kitten(family, mat, ginger) {
         28
     );
     brush.oval(
-        ginger ? v(-0.26, -0.095, 0.083) : v(0.342, -0.069, -0.052),
+        tip,
         0.014,
         0.017,
         0.016,
@@ -355,7 +375,7 @@ function kitten(family, mat, ginger) {
         head.position.x = (ginger ? 0.002 : -0.025) * nuzzle;
         head.position.z = 0.105 + (ginger ? 0.044 : 0.009) * nuzzle;
         lift?.(tap);
-        tail.rotation.set(0.105 * sin(1.84 * t + phase), 0.142 * sin(1.37 * t + phase), 0.034 * cos(1.13 * t));
+        tail.rotation.set(0.034 * sin(1.84 * t + phase), 0.044 * sin(1.37 * t + phase), 0.012 * cos(1.13 * t));
         for (let i = 0; i < 2; i++) {
             const blink = 1 - 0.96 * exp(-(((((t + phase) % 4.72) - 2.62) * 18) ** 2));
             eyes[i].scale.y = blink * (1 - 0.74 * nuzzle ** 3);

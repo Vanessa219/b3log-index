@@ -10,7 +10,8 @@ import {
     bedWidth, crossings, cycleHalfWidth, cycleOffset, footingLip, piers, railPiers, roadCenter, treeBeds,
 } from "../src/solarpunk/street.js";
 import {curvedTower} from "../src/solarpunk/terraces.js";
-import {lots} from "../src/solarpunk/skyline.js";
+import {buildingDepth, lots} from "../src/solarpunk/skyline.js";
+import {lifts} from "../src/solarpunk/lifts.js";
 import {streetPose, vehicleCount} from "../src/solarpunk/port.js";
 import {consist, timetable} from "../src/solarpunk/transit.js";
 import {bouquets} from "../src/solarpunk/bouquets.js";
@@ -20,6 +21,48 @@ import {Block, finish, v} from "../src/solarpunk/geometry.js";
 import {ambientVolume, raster} from "../src/solarpunk/ambient.js";
 import {avenueTree} from "../src/solarpunk/trees.js";
 import {Indices} from "../src/vertices.js";
+
+test("the skyline depth pass reuses only large faces without reordering the color pass", () => {
+    const b = new Block();
+    const panel = side => b.quad(v(), v(side, 0, 0), v(side, side, 0), v(0, side, 0), 0xffffff);
+    panel(1);
+    buildingDepth(b);
+    assert.equal(b.depthStart, undefined);
+    panel(3);
+    panel(0.1);
+    const original = b.faces.array.slice(0, b.faces.length);
+    buildingDepth(b);
+    assert.equal(b.depthStart, original.length);
+    const indices = b.faces.array.subarray(0, b.faces.length);
+    assert.deepEqual(indices.subarray(0, b.depthStart), original);
+    assert.deepEqual(indices.subarray(b.depthStart), original.subarray(6, 12));
+});
+
+test("both lift counterweights clear the landings along their entire travel", () => {
+    const solids = [];
+    const update = lifts((block, shade, glass) => {
+        const mesh = new Mesh(block.geometry());
+        if (!glass) solids.push(mesh);
+        return mesh;
+    });
+    const {geometry: {attributes: {position}, index}} = solids.pop();
+    const triangle = new Triangle();
+    for (const [car, weight] of [[solids[0], solids[1]], [solids[2], solids[3]]]) {
+        const travel = new Box3();
+        for (let t = 0; t <= 40; t++) {
+            update(t);
+            const load = new Box3().setFromObject(weight);
+            assert.ok(!load.intersectsBox(new Box3().setFromObject(car)));
+            travel.union(load);
+        }
+        // Allow the back of the weight to engage its guide rail.
+        travel.min.z += 0.01;
+        for (let i = 0; i < index.count; i += 3) {
+            triangle.setFromAttributeAndIndices(position, index.getX(i), index.getX(i + 1), index.getX(i + 2));
+            assert.ok(!travel.intersectsTriangle(triangle));
+        }
+    }
+});
 
 test("deck culling keeps exposed corners, the curved bridge and the edge of the lookout", () => {
     const box = new Box3(v(-4, -30, -63), v(9, -8, -30));

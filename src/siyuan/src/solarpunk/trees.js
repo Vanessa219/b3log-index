@@ -260,14 +260,15 @@ export function gardenRow(b, at, trees, seed) {
     const rand = random(seed), fill = random(seed + 417);
     for (let j = 0; j < 32; j++) {
         const p = at((j + rand()) / 32, 0.08 + rand() * 0.84);
-        const size = 0.208 + rand() * 0.241;
+        // 低灌木成团长在树干之间，留出几段能看见土面和根颈的空隙。
+        const size = 0.322 + rand() * 0.34 + 0.118 * sin(j * 0.812 + seed);
         for (let k = 0; k < 4; k++) {
             const a = k * 2.4 + rand();
             const dir = v(cos(a), 0.72 + rand(), sin(a)).normalize();
             spray(b, p, dir, size, a, j % 3, foliage[k % 3], rand);
             if (k < 2) {
                 const tip = p.clone().addScaledVector(dir, size * (0.74 + fill() * 0.53));
-                frond(b, p, tip, 0.104, j % 3, fill, 7, shoots[j % 3], true);
+                frond(b, p, tip, size * 0.262, j % 3, fill, 7, shoots[j % 3], true);
             }
         }
     }

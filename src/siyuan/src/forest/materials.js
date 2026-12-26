@@ -216,25 +216,34 @@ const fragmentShader = (canopy) => `
                 bool oak=bark && variant<.68;
                 vec2 cell=oak?vec2(0.):vec2(1.,bark?1.:0.);
                 vec2 uv=bark?vec2(coords.x,coords.y*(oak?.326:.61)):coords;
+                // 让纵裂随树节和树瘤偏折，打破沿整圈截面重复的竖纹。
+                if(bark)uv+=vec2(.041,.024)*(pattern.bg-.5);
                 Scan trunk=readScan(wood,woodRelief,uv,cell,vec2(1.,oak?2.:1.));
                 color=trunk.base*(bark?vec3(1.07,1.07,1.09):tint*vec3(2.36,2.41,2.49));
                 cavity=trunk.cavity;
                 roughness=clamp(cavity,.48,.98);
                 if (bark) {
-                    float base=1.-smoothstep(.66,2.21,p.y-.51*pattern.r);
-                    float moss=smoothstep(.67,.86,pattern.g*.57+.43*pattern.r+.21*base+.15*n.y);
-                    color=mix(color,vec3(.239,.302,.114)*(.51+.97*pattern.g),moss*.78);
+                    float base=1.-smoothstep(.52,2.51,p.y-.72*pattern.r);
+                    // 背阴、积水一侧的树根偏暗，浅色地衣则沿树皮高处断续生长。
+                    float sheltered=.18*base+.084*n.y-.054*n.x+.063*n.z;
+                    float tuft=.44*pattern.g+.36*pattern.r+.2*pattern.b+sheltered;
+                    float moss=smoothstep(.62,.82,tuft+.08*(1.-cavity));
+                    float fleck=smoothstep(.57,.708,.61*pattern.b+.22*pattern.g+.17*cavity+.036*n.x);
+                    color=mix(color,vec3(.395,.433,.32)*(.52+.59*cavity),fleck*.58);
+                    color=mix(color,vec3(.233,.301,.111)*(.32+1.19*pattern.g),moss*.84);
                     if(variant<0.){
                         float lichen=smoothstep(.49,.72,pattern.g*.62+trunk.cavity*.31+n.y*.17);
                         color=mix(color*.84,vec3(.22,.267,.1)*(.4+trunk.cavity),lichen*.88);
                         wet=.23*(1.-lichen);
                     }else if(variant>1.5){
-                        vec2 mark=vec2(coords.x*1.26,coords.y*4.2);
+                        // 桦树皮上的皮孔沿树围短促断开，根部露出褐色的旧皮。
+                        vec2 mark=vec2(coords.x*.83,coords.y*5.6)+.19*(pattern.gr-.5);
                         vec3 stripe=texture2D(grain,mark).rgb;
-                        float dark=smoothstep(.664,.79,.56*stripe.b+.44*stripe.g+.12*pattern.g);
-                        vec3 white=vec3(.806,.782,.704)*(.83+.27*trunk.cavity+.11*stripe.r);
-                        color=mix(white*tint,trunk.base*.69,max(dark,.46*base));
-                    }else color*=.76+.22*pattern.b+.21*variant;
+                        float dark=smoothstep(.59,.75,.54*stripe.b+.46*stripe.g+.14*(pattern.g-.43));
+                        float peel=smoothstep(.52,.76,.41*pattern.r+.3*stripe.g+.29*stripe.b+.17*base);
+                        vec3 white=vec3(.82,.804,.744)*(.73+.32*trunk.cavity+.15*stripe.r);
+                        color=mix(white*tint,trunk.base*.71,max(dark,.47*base+.32*peel));
+                    }else color*=.68+.25*pattern.b+.26*variant+.07*cavity;
                     cavity*=1.-base*.15;
                 } else {
                     // 踩踏处露出磨浅的木纤维，两边和板缝吸水更久，潮斑沿纹理断续蔓延。
@@ -310,10 +319,10 @@ const fragmentShader = (canopy) => `
                 Scan bed=groundMap(uv*.26,vec2(1.,0.));
                 float margin=coords.x+.82*(pattern.g-.5)+.79*(pattern.b-.5);
                 float scrub=smoothstep(-.39,.62,margin);
-                float strand=p.y+.054*(pattern.g-.5)+.014*sin(4.*p.x+p.z)+.006*cos(clock*1.46+p.z*2.7);
+                float strand=p.y+.079*(pattern.g-.5)+.014*sin(4.*p.x+p.z)+.006*cos(clock*1.46+p.z*2.7);
                 wet=1.-smoothstep(.015,.084,strand);
                 vec3 beach=mix(tint,sand.base*vec3(1.19,1.16,1.09),.36);
-                beach*=.81+.34*pattern.r+.11*pattern.b-.37*wet;
+                beach*=.69+.49*pattern.r+.17*pattern.b-.36*wet;
                 beach+=.059*(1.-smoothstep(.0,.025,abs(strand-.125)));
                 vec3 cover=bed.base*mix(vec3(.8,.93,.54),vec3(.39,.62,.31),smoothstep(.0,1.43,margin));
                 color=mix(beach,cover,scrub);
@@ -341,6 +350,7 @@ const fragmentShader = (canopy) => `
                 cavity=dot(vec3(x.cavity,y.cavity,z.cavity),weights)*(.77+.23*max(0.,n.y));
                 wet=1.-smoothstep(.0,.24,p.y+.033*(pattern.g-.5));
                 color*=1.-.33*wet;
+                color*=1.-max(0.,variant-1.)*(1.-night);
                 vec3 fine=vec3(0.,x.relief.yx)*weights.x+vec3(y.relief.x,0.,y.relief.y)*weights.y+
                           vec3(z.relief,0.)*weights.z;
                 n=normalize(n+(fine-n*dot(fine,n))*1.24);
@@ -361,7 +371,10 @@ const fragmentShader = (canopy) => `
                 float litter=border*(.38+.36*pattern.g)+spur*(.118+.075*pattern.b);
                 float margin=smoothstep(-.14,.7,edge);
                 color=mix(mix(sand.base,stones.base,rock),bed.base*vec3(.74,.79,.76),litter);
-                color*=vec3(.97,.961,.945)*(.73+.49*pattern.r+.12*pattern.g);
+                // 雨水沿脚步踩实的凹处和路肩聚集，干土由石缝之间显露。
+                float worn=1.-smoothstep(.17,.93,abs(coords.x)+.27*(pattern.g-.5));
+                float dampSoil=smoothstep(.46,.76,.58*pattern.b+.3*pattern.r+.12*(1.-stones.cavity)+.1*border);
+                color*=vec3(.984,.965,.94)*(.687+.51*pattern.r+.136*pattern.g+.081*worn-.147*dampSoil);
                 color=mix(color,color*vec3(.66,.87,.57),margin);
                 color*=1.+.094*spur*(1.-margin);
                 float shore=1.-smoothstep(.075,.33,p.y);
@@ -374,7 +387,7 @@ const fragmentShader = (canopy) => `
                 // 最近一层湿沙比晒干的沙子更深。水退后留下断续的细砾带。
                 float strand=p.y+.087*(pattern.r-.5)+.052*(pattern.g-.5)+.013*sin(5.*p.x+p.z);
                 float damp=1.-smoothstep(.064,.149,strand);
-                wet=max(.22*pattern.r,.45*shore+.55*damp);
+                wet=max(.16*pattern.r+.23*dampSoil,.45*shore+.55*damp);
                 color*=1.-.38*wet;
                 color+=.049*(1.-smoothstep(.004,.038,abs(strand-.16)))*sand.cavity;
             } else if(kind==9.) {
@@ -402,9 +415,10 @@ const fragmentShader = (canopy) => `
                 roughness=.76;
             } else if(kind==14.) {
                 float hair=texture2D(grain,coords*vec2(2.1,.37)).g;
-                float rimLight=pow(1.-abs(dot(v,n)),3.);
-                color*=.78+.39*hair+.139*pattern.a;
-                color+=rimLight*vec3(.106,.094,.074);
+                float rimLight=pow(max(0.,1.-abs(dot(v,n))),3.);
+                color*=.728+.394*hair+.128*pattern.a;
+                color+=rimLight*vec3(.12,.109,.095);
+                cavity=.86+.14*n.y;
                 roughness=.978;
                 scatter=.073;
             } else if(kind==-1.) {
@@ -437,13 +451,16 @@ const fragmentShader = (canopy) => `
                 float value=dot(coatColor,vec3(.26,.64,.1));
                 float wool=smoothstep(.147,.313,value);
                 vec3 local=vec3(abs(tint.x),tint.yz);
-                vec3 white=vec3(.986,.954,.908)*(.435+1.05*value);
+                // 背部的针毛比腹部偏褐，贴地的软毛受草丛和身体遮蔽。
+                float mantle=smoothstep(-.52,-.13,local.y)*(1.-smoothstep(-.31,.52,local.z));
+                vec3 white=mix(vec3(.99,.952,.884),vec3(.872,.795,.704),mantle)*(.382+1.13*value);
+                cavity=.45+.55*smoothstep(-1.,-.59,local.y);
                 float ear=smoothstep(.59,.687,local.y)*wool*smoothstep(.476,.663,local.z);
                 white=mix(white,vec3(.924,.667,.643),ear*.64);
                 color=mix(.57*coatColor,white,wool);
-                color*=.925+.145*texture2D(grain,coords*vec2(4.,2.)).a;
+                color*=.853+.247*texture2D(grain,coords*vec2(4.,2.)).g;
                 scatter=.037;
-                color+=wool*.08*pow(1.-abs(dot(v,n)),3.);
+                color+=wool*.08*pow(max(0.,1.-abs(dot(v,n))),3.);
                 float nose=length((local-vec3(0.,.327,.996))*vec3(1.,1.45,1.));
                 color=mix(vec3(.619,.339,.323),color,smoothstep(.039,.062,nose));
                 vec3 iris=local-vec3(.218,.448,.756);
@@ -460,6 +477,7 @@ const fragmentShader = (canopy) => `
                 vec3 cream=vec3(.985,.917,.772)*(.81+.39*value);
                 float under=(1.-smoothstep(-.29,-.115,local.y))*(1.-smoothstep(.1,.235,local.x))
                     *smoothstep(-.67,-.39,local.z)*(1.-smoothstep(.04,.19,local.z));
+                cavity=(1.-.31*under)*(.55+.45*smoothstep(-1.,-.8,local.y));
                 float back=(1.-smoothstep(.011,.046,local.x))*smoothstep(.071,.136,local.y)
                     *(1.-smoothstep(.13,.33,local.z));
                 float fade=1.-smoothstep(-.43,-.16,local.y);
@@ -507,7 +525,7 @@ const fragmentShader = (canopy) => `
                 float reflection=length(iris-vec3(-.002,.005,.003));
                 color+=lid*.82*(1.-smoothstep(.0012,.0054,reflection));
                 wet=.42*lid+.27*nose;
-                color+=.12*vec3(1.,.84,.64)*pow(1.-abs(dot(v,n)),3.);
+                color+=.12*vec3(1.,.84,.64)*pow(max(0.,1.-abs(dot(v,n))),3.);
             }
         #endif
         vec3 normal=normalize(normalWS);
@@ -526,12 +544,14 @@ const fragmentShader = (canopy) => `
         float gloss=mix(1.-roughness,.79,wet);
         float shine=pow(max(0.,dot(halfAngle,n)),5.+gloss*71.);
         vec3 specular=incident*shine*facing*(.014+.073*wet+.025*scatter);
-        float rim=pow(1.-abs(dot(n,v)),3.);
+        float rim=pow(max(0.,1.-abs(dot(n,v))),3.);
         specular+=ambient*(.003+.025*wet)*rim;
         vec3 flux=color*color*irradiance+specular;
         vec3 moon=flux*vec3(.094,.16,.253)+vec3(.002,.004,.012)*(.36+up);
         // 月光下让向上的表面接到冷色天光。林隙里的直射高光不再叠加补光。
-        moon+=color*color*ambient*vec3(.133,.144,.172)*(1.-key*.82);
+        moon+=color*color*ambient*vec3(.143,.158,.203)*(1.-key*.82);
+        // 月光从林隙掠过，叶缘与迎光的树干比背阴一侧稍亮。
+        moon+=vec3(.008,.016,.029)*rim*lit*(.17+scatter+.27*up)*cavity;
         flux=mix(flux,moon,night);
         flux=atmosphere(flux,-v,distanceToEye,p,pattern.g);
         vec3 image=expose(flux);

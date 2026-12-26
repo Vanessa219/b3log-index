@@ -118,13 +118,12 @@ function scaffold({solid}) {
     };
 }
 
-// 榛树的每组四个顶点定义一簇叶片的生长范围。保留原来的分枝与树冠轮廓，独立生成互生的单叶。
+// 按枝梢的起止位置生成互生的单叶，保留原来的分枝与树冠轮廓。
 export function hazel(patch, shoots) {
     const {rand} = patch;
     const branch = scaffold(patch);
-    for (let i = 0; i < shoots.length; i += 4) {
-        const base = shoots[i].lerp(shoots[i + 1], 0.5);
-        const tip = shoots[i + 2].lerp(shoots[i + 3], 0.5);
+    for (let i = 0; i < shoots.length; i += 2) {
+        const base = shoots[i], tip = shoots[i + 1];
         const angle = Math.atan2(tip.z - base.z, tip.x - base.x);
         const size = base.distanceTo(tip);
         const {joint, wind} = branch(base);
@@ -161,13 +160,12 @@ export function hazel(patch, shoots) {
     }
 }
 
-// 白桦每簇的前九点是交叉叶面，后四点给出垂枝的范围。沿细枝螺旋长出单叶，侧枝分散在不同深度。
+// 白桦沿垂枝螺旋长出单叶，侧枝分散在不同深度。
 export function birch(patch, shoots) {
     const {rand} = patch;
     const branch = scaffold(patch);
-    for (let i = 0; i < shoots.length; i += 13) {
-        const base = shoots[i + 9].lerp(shoots[i + 10], 0.5);
-        const end = shoots[i + 11].lerp(shoots[i + 12], 0.5);
+    for (let i = 0; i < shoots.length; i += 2) {
+        const base = shoots[i], end = shoots[i + 1];
         const {joint, wind} = branch(base);
         const yaw = Math.atan2(end.z - base.z, end.x - base.x);
         const length = base.distanceTo(end);

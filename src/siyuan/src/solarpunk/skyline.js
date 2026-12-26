@@ -385,7 +385,28 @@ function stationDistrict(place) {
     for (const b of [east, west, row]) place(b, false, false, false);
 }
 
-export async function skyline(place, signal) {
+// 为近处的遮挡预绘制保留墙面、楼板等大三角形，使用原来的顶点和材质。
+// 追加索引而不重排原表面，保留共面装饰的绘制顺序。玻璃、叶簇和广告屏仍各自独立。
+export function buildingDepth(block) {
+    const {xyz, faces} = block;
+    const full = faces.length;
+    const a = v(), ab = v(), ac = v();
+    const indices = faces.array;
+    for (let i = 0; i < full; i += 3) {
+        const u = indices[i], w = indices[i + 1], k = indices[i + 2];
+        a.fromArray(xyz, 3 * u);
+        ab.fromArray(xyz, 3 * w).sub(a);
+        ac.fromArray(xyz, 3 * k).sub(a);
+        if (ab.cross(ac).lengthSq() > 4) faces.push(u, w, k);
+    }
+    if (faces.length > full) block.depthStart = full;
+}
+
+export async function skyline(insert, signal) {
+    function place(block, shade, glass, reflect) {
+        if (!glass) buildingDepth(block);
+        insert(block, shade, glass, reflect);
+    }
     stationDistrict(place);
     const rand = random(8825),
         plants = gardens(771);

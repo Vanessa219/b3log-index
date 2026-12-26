@@ -74,7 +74,8 @@ export function bend(z) {
 export const boulder = {x: bend(-30.35) + 1.36, z: -30.35};
 export const trailWidth = (z) =>
     0.93 + 0.1 * sin(1.05 * z) + 0.155 * cos(0.38 * z + 0.42) + 0.18 * smoothstep(z, 16, 23);
-export const streamZ = (x) => bridge + 0.55 * sin(0.72 * x) + 0.56 * sin(0.28 * x) + 0.24 * x;
+export const streamSlope = 0.24;
+export const streamZ = (x) => bridge + 0.55 * sin(0.72 * x) + 0.56 * sin(0.28 * x) + streamSlope * x;
 export const streamWidth = (x) => 2.05 + 0.29 * sin(0.94 * x) + 0.15 * cos(x * 1.08);
 export const beach = (x) =>
     -69.56 + 0.15 * sin(2.1 * x) + 0.36 * cos(x * 0.87) + 0.85 * sin(0.31 * x) + 0.46 * cos(x * 0.49);

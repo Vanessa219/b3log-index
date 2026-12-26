@@ -170,6 +170,7 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
         const top = anchor?.getBoundingClientRect().top;
         for (const item of document.querySelectorAll(".forest-approach, .forest-chapter")) item.hidden = !visible;
         if (anchor) window.scrollBy({top: anchor.getBoundingClientRect().top - top, behavior: "instant"});
+        if (!visible) window.dispatchEvent(new Event("forestvisibilitychange"));
     }
     function load({manual = false, paused = false, reloadScripts = false} = {}) {
         button.hidden = true;
@@ -213,7 +214,7 @@ siyuanShowcase.src = (localPreview ? siyuanShowcase.dataset.localSrc : siyuanSho
             };
         }
         if (window.SiYuanForest && !reloadScripts) return start();
-        const src = new URL("forest.js?v=49", style.href);
+        const src = new URL("forest.js?v=50", style.href);
         if (reloadScripts) {
             // 仅在用户重试加载失败的场景时清空旧分包，避免新入口再次执行旧模块。
             window.SiYuanForest = undefined;
@@ -268,7 +269,7 @@ if (variants) {
         if (variants.includes(image.dataset.screenshot)) image.src = folder + image.dataset.screenshot;
     });
 }</script><script>const indexScript = document.createElement("script");
-indexScript.src = assetRoot + "index.js?v=12";
+indexScript.src = assetRoot + "index.js?v=13";
 document.body.appendChild(indexScript);
 if (document.body.classList.contains("in-forest") && window.AudioContext) {
     const soundScript = document.createElement("script");

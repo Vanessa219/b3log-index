@@ -54,6 +54,36 @@ function fern(patch, radius, height) {
     }
 }
 
+// 荨麻只有成对的对生叶。每节取两片叶基部的中点，茎和叶柄使用相同的风摆幅度。
+export function nettleStems({sprays, solid}) {
+    const {xyz, effects} = sprays;
+    let last = 0;
+    function ring(p, radius, wind, join) {
+        const start = solid.count;
+        for (let j = 0; j < 3; j++) {
+            const normal = radial(j * Math.PI * 2 / 3);
+            const point = p.clone().addScaledVector(normal, radius);
+            const k = solid.vertex(point, normal, 0, 0, 0x839549, 0.78 + 0.29 * p.y, 0, wind, Surface.plain);
+            if (join) {
+                const next = start + (j + 1) % 3;
+                solid.quad(k - 3, next - 3, k, next);
+            }
+        }
+    }
+    for (let i = 0; i < sprays.count; i += 8) {
+        const node = v();
+        let wind = 0;
+        for (const k of [i + 2, i + 3, i + 6, i + 7]) {
+            node.add(v().fromArray(xyz, 3 * k));
+            wind += effects[k * 4 + 1];
+        }
+        node.multiplyScalar(0.25);
+        if (!i || node.y < last) ring(v(node.x, -0.04, node.z), 0.006, 0, false);
+        ring(node, 0.0056 - 0.0031 * node.y, wind * 0.25, true);
+        last = node.y;
+    }
+}
+
 function bilberry(patch, radius, height) {
     const {rand, solid} = patch;
     for (let i = 0; i < 12; i++) {
@@ -87,11 +117,9 @@ function bilberry(patch, radius, height) {
 }
 
 // 保留原模型的占地和高度，按各顶点离根部的距离分配风摆，叶柄和主干在接点处同动。
-export function understory(patch, name, bounds) {
-    const size = bounds.getSize(v());
-    const radius = size.x / 2;
-    if (name === "fern") fern(patch, radius, size.y);
-    else bilberry(patch, radius, size.y);
+export function understory(patch, name, radius, height) {
+    if (name === "fern") fern(patch, radius, height);
+    else bilberry(patch, radius, height);
     const {xyz, effects} = patch.solid;
     for (let i = 0; i < xyz.length; i += 3) {
         const reach = Math.hypot(xyz[i], xyz[i + 1], xyz[i + 2]);

@@ -287,7 +287,7 @@ function carriage(front, back, panes) {
     if (front || back) equipment(b, front);
     for (const side of [-1, 1]) {
         const p = (i, j) => hull(i, side < 0 ? 2 * n - j : j);
-        if (front || back) surround(b, p, steps, front, side);
+        if (front || back) surround(b, p, steps, front);
         const lo = back ? -1.1 : -4.73,
             hi = front ? 1.1 : 4.73;
         b.box(side * 1.334, 2.342, (lo + hi) / 2, 0.029, 0.041, hi - lo, 0xffdda1, finish.trim);

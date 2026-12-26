@@ -188,8 +188,7 @@ export function station(place) {
         b.box(-3.324, 0.071, -s, 0.071, 0.009, 0.846, 0x1e2931);
     }
     b.box(-3.332, 0.009, -4, 0.763, 0.018, 20, 0x526774);
-    b.box(-2.81, 0.012, -4, 0.22, 0.02, 20, gold, finish.tactile);
-    for (let i = -4; i < 14; i++) b.box(-2.81, 0.024, -i, 0.24, 0.014, 0.045, ink);
+    b.box(-2.81, 0.004, -4, 0.22, 0.008, 20, gold, finish.tactile);
     for (const s of [3, 11]) {
         plants.planter(b, 3.46, 0, -s, 1.36, 2.88, true);
         for (const offset of [-1.55, 1.55]) {
@@ -210,11 +209,6 @@ export function station(place) {
             0x55a9c7,
             finish.glass
         );
-    }
-    // 沿候车区外侧铺设细条防滑带，列车门口让出通道。
-    for (let i = 0; i < 96; i++) {
-        const z = 3.6 - i * 0.18;
-        for (const x of [-2.85, -2.775]) b.ball(x, 0.022, z, 0.017, 0.006, 0.037, 0xf9ca67, 0, 5);
     }
     for (const [x, s, w, idx] of [
         [-3.76, 5.85, 2.45, 0],
@@ -258,6 +252,40 @@ export function crossing(place) {
     place(glass, false, true);
 }
 
+// 吊盆四角的吊杆固定在玻璃顶的纵梁间，底下两道托梁承重。近处才能看清木格栅和紧固件。
+function cradle(b, suspend, s) {
+    const detail = b.detail;
+    for (const side of [-1, 1]) {
+        const z = -s + 0.668 * side;
+        b.box(5, 5.012, z, 3.51, 0.135, 0.129, 0x6f7773, finish.metal);
+        for (const x of [3.53, 6.47]) {
+            suspend(x, -z, 5.44);
+            detail.slab(x, 5.46, z, 0.205, 0.074, 0.205, 0.101, 0x465048, finish.metal);
+            detail.slab(x, 4.929, z, 0.11, 0.021, 0.11, 0.055, 0x323735, finish.metal);
+            detail.slab(x, 4.902, z, 0.067, 0.031, 0.067, 0.033, steel, finish.metal, 1, 0, 2);
+        }
+        detail.box(5, 4.942, z, 2.53, 0.027, 0.089, 0x232e2e, finish.metal);
+        detail.box(5, 4.925, z, 2.46, 0.012, 0.046, 0xffedc8, finish.trim);
+    }
+    // 两端的切口沿托盘内缘收弧，贴住底板的背面不用再封一层。
+    const slat = (x, end) => {
+        const edge = Math.max(0, Math.abs(x) - 0.787);
+        return v(5 + x, 5.009, -s + end * Math.sqrt(1.145 ** 2 - edge ** 2));
+    };
+    const up = v(0, 0.067, 0);
+    const wood = [0xb58758, 0xc09669, 0xc59966, 0xba9165, 0xb68153];
+    for (let i = -13; i <= 13; i++) {
+        const a = i * 0.141 - 0.061, c = a + 0.122;
+        const rim = [slat(a, -1), slat(c, -1), slat(c, 1), slat(a, 1)];
+        const tone = wood[(i + 13) % wood.length];
+        detail.quad(...rim, tone, finish.plank);
+        for (let j = 0; j < 4; j++) {
+            const p = rim[j], q = rim[(j + 1) % 4];
+            detail.quad(q, p, p.clone().add(up), q.clone().add(up), tone, finish.plank);
+        }
+    }
+}
+
 export function farm(place) {
     const b = new Block(),
         glass = new Block(),
@@ -293,7 +321,7 @@ export function farm(place) {
             if (i % 2) plants.vine(b, 5 + 2.41 * Math.cos(a), 5.515, -s + 1.529 * Math.sin(a),
                 1.11 + 0.66 * Math.sin(s + i * 7.24), v(x, 5.489, z));
         }
-        for (const x of [3.5, 6.5]) suspend(x, s, 5.447);
+        cradle(b, suspend, s);
         b.light(v(5, 4.898, -s), 0xffecc9, 6.37, 0.77);
     }
     for (const side of [-1, 1]) {

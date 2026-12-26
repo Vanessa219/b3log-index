@@ -99,7 +99,19 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
         // 先画近景，再画天际线。大楼和整条车道的包围盒常与镜头相交，中心深度不能代表实际遮挡顺序。
         const near = mesh.layers.isEnabled(1);
         if (!near && !mesh.material.transparent) mesh.renderOrder = 1;
-        const occluder = near && !shop;
+        const {depthStart} = args[0];
+        if (depthStart) {
+            mesh.geometry.setDrawRange(0, depthStart);
+            // 日照烘焙也使用 depth，只在主镜头预写深度时切到大面片，随后立即恢复。
+            mesh.onBeforeRender = (_, world, view, geometry) => {
+                if (view === camera && world.overrideMaterial === depth)
+                    geometry.setDrawRange(depthStart, geometry.index.count - depthStart);
+            };
+            mesh.onAfterRender = (_, world, view, geometry) => {
+                if (geometry.drawRange.start) geometry.setDrawRange(0, depthStart);
+            };
+        }
+        const occluder = depthStart ? 155 : near && !shop ? 27 : 0;
         volume.add(mesh, bounds, args[0].lights);
         blocks.push({mesh, bounds, mirror, shop, occluder, reflective: mesh.layers.isEnabled(3)});
         return mesh;
@@ -218,9 +230,9 @@ export async function createCity(scene, renderer, camera, signal, redraw) {
             mesh.visible = direct || reflected;
             if (direct) mesh.layers.enable(0);
             else mesh.layers.disable(0);
-            // 烘焙全城阴影后，第 4 层只预绘制近处的主要遮挡物，远景、商品与远树在着色时直接写深度。
+            // 先遮掉建筑背面的室内和幕墙，远树与细小景物在着色时直接写深度。
             if (direct && occluder && mesh.geometry.drawRange.start === 0 &&
-                bounds.distanceToPoint(camera.position) < 27) mesh.layers.enable(4);
+                bounds.distanceToPoint(camera.position) < occluder) mesh.layers.enable(4);
             else mesh.layers.disable(4);
             if (reflected) mesh.layers.enable(3);
             else mesh.layers.disable(3);

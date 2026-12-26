@@ -913,7 +913,18 @@ test("scenery mode needs a visible forest at the open source section and restore
     window.scrollY = 8000;
     listeners.scroll();
     assert.ok(!button.hidden && body["scenery-only"]);
+    elements[".forest-approach:not([hidden])"] = {};
     delete elements[".forest-scene:not([hidden])"];
+    body["in-city"] = true;
+    listeners.forestvisibilitychange();
+    listeners.resize();
+    assert.ok(!button.hidden && body["scenery-only"], "the controls stay usable while replacing the canvas");
+    elements[".forest-scene:not([hidden])"] = {};
+    listeners.forestvisibilitychange();
+    assert.ok(body["scenery-only"] && button.title === "显示文字");
+    body["in-city"] = false;
+    delete elements[".forest-scene:not([hidden])"];
+    delete elements[".forest-approach:not([hidden])"];
     listeners.forestvisibilitychange();
     assert.ok(button.hidden && !body["scenery-only"]);
     assert.equal(button.title, "隐藏文字");

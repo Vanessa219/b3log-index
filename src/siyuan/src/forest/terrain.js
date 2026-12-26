@@ -13,12 +13,14 @@ export function waterSurface() {
     const geometry = new BufferGeometry();
     const xyz = [],
         depths = [],
+        channel = [],
         indices = [];
-    function strip(x, rows, first) {
+    function strip(x, rows, first, center) {
         const width = rows.length;
         for (const [i, z] of rows.entries()) {
             const k = depths.length;
             xyz.push(x, 0, z);
+            channel.push(center === undefined ? 0 : z - center);
             depths.push(Math.abs(x) < 13 && z > -74 ? -ground(x, z) : 1);
             if (!first && i) indices.push(k - width - 1, k - 1, k, k, k - width, k - width - 1);
         }
@@ -32,10 +34,11 @@ export function waterSurface() {
         const x = i * 0.5 - 28,
             z = streamZ(x),
             w = streamWidth(x);
-        strip(x, [z + w + 0.93, z + w, z + w - 0.58, z, z - w + 0.58, z - w, z - w - 0.93], i === 0);
+        strip(x, [z + w + 0.93, z + w, z + w - 0.58, z, z - w + 0.58, z - w, z - w - 0.93], i === 0, z);
     }
     geometry.setAttribute("position", new Float32BufferAttribute(xyz, 3));
     geometry.setAttribute("waterDepth", new Float32BufferAttribute(depths, 1));
+    geometry.setAttribute("channel", new Float32BufferAttribute(channel, 1));
     geometry.setIndex(indices);
     return geometry;
 }
@@ -118,6 +121,29 @@ function shore(side, j) {
     return {edge, width};
 }
 
+// 朝水的岩脊从林缘断续伸进湖里。水面以下的部分留给水体遮挡，露出的岩面也能进入倒影。
+function outcrops(patch) {
+    const rand = patch.rand;
+    for (const [side, center, size] of [
+        [-1, 37, 0.56], [-1, 44, 0.32], [-1, 49, 0.21],
+        [1, 36, 0.42], [1, 46, 0.64], [1, 54, 1.09], [1, 57, 0.37],
+    ]) {
+        for (let i = 0; i < 13; i++) {
+            const row = center + 5 * (rand() + rand() - 1);
+            const d = (2.3 * rand() - 0.97) * size;
+            const width = size * (i ? 0.13 + 0.68 * rand() ** 2 : 1);
+            const height = width * (0.53 + 0.41 * rand());
+            const x = side * (shore(side, row).edge + d);
+            const p = v(x, 0.114 * d - 0.17 * height, -66 - row * 0.57);
+            const tint = rand() < 0.56 ? 0x817966 : 0x656452;
+            patch.oval(p, width, height, width * 0.81, tint, width < 0.3 ? -1 : 0, width < 0.3 ? 5 : 8,
+                0.47, Surface.rock, side * (0.08 + 0.31 * rand()));
+            if (d > 0.24 && width > 0.21)
+                patch.grass(v(x + side * width, p.y, p.z), 0.27 + 0.48 * rand(), 0x899447);
+        }
+    }
+}
+
 function headlands(patch) {
     const r = patch.rand;
     for (const side of [-1, 1]) {
@@ -180,6 +206,17 @@ function riverBend(patch) {
             }
         }
     }
+    // 弯道外侧几块大石伸到水里，周围的碎石顺坡散开。按河床标高埋入，水线由水面自然切出。
+    for (const [x, size] of [[-6.12, 0.46], [-4.86, 0.28], [-2.47, 0.33], [1.84, 0.24], [4.27, 0.37], [5.52, 0.57]]) {
+        for (let i = 0; i < 7; i++) {
+            const dx = i ? x + (r() - 0.5) * size * 3.8 : x;
+            const p = at(dx, streamZ(dx) - streamWidth(dx) + (i ? 0.57 * r() : 0.136));
+            const radius = i ? size * (0.16 + 0.48 * r()) : size;
+            p.y -= radius * 0.144;
+            patch.oval(p, radius * 1.42, radius * (0.622 + 0.364 * r()), radius, 0x84725a,
+                0.39, i ? 6 : 11, 0.49, Surface.rock, 0.57 * (r() - 0.5));
+        }
+    }
 }
 
 export async function terrain(scene, mat, trees, signal) {
@@ -195,6 +232,7 @@ export async function terrain(scene, mat, trees, signal) {
     const bank = lake.plant(scene, mat);
     const ridge = new Patch(5751, Surface.plain, 0, trees);
     headlands(ridge);
+    outcrops(ridge);
     const horizon = ridge.mesh(mat);
     // 两侧岬角的林地只进入画面与水中倒影，超出近景阴影的范围。
     horizon.traverse((object) => object.layers.disable(1));

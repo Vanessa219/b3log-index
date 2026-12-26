@@ -6,7 +6,7 @@ import {at, makeRoom} from "./ground.js";
 import {random, tau} from "./math.js";
 import {birch, hazel} from "./broadleaf.js";
 import {grove} from "./grove.js";
-import {understory} from "./understory.js";
+import {nettleStems, understory} from "./understory.js";
 import data from "./maps/flora.bin";
 
 const names = [
@@ -46,33 +46,12 @@ function nursery() {
     let cursor = 0;
     for (const [cell, name] of names.entries()) {
         const patch = new Patch(200 + cell, Surface.plain, name === "birch" ? 34 : name === "hazel" ? 26 : 17);
-        const footprint = name === "fern" || name === "bilberry" ? new Box3() : null;
-        const shoots = [];
         const groups = raw[cursor++];
+        let trunk;
         for (let m = 0; m < groups; m++) {
             const leaf = raw[cursor++],
                 count = raw[cursor++],
                 indices = raw[cursor++];
-            if (footprint) {
-                // 交叉面片只用于还原生长范围，实际枝叶由模型生成。
-                const point = v();
-                for (let i = 0; i < count; i++, cursor += 6) {
-                    footprint.expandByPoint(point.fromArray(signed, cursor).multiplyScalar(1 / 1536));
-                }
-                cursor += indices;
-                continue;
-            }
-            if (leaf && (name === "hazel" || name === "birch")) {
-                // 只读取原叶簇的枝梢位置。木质部分解码后再连接新枝条。
-                for (let i = 0; i < count; i++, cursor += 6)
-                    shoots.push(
-                        v()
-                            .fromArray(signed, cursor)
-                            .multiplyScalar(1 / 1536)
-                    );
-                cursor += indices;
-                continue;
-            }
             const batch = leaf ? patch.sprays : patch.solid;
             const offset = batch.xyz.length / 3,
                 point = v(),
@@ -109,25 +88,38 @@ function nursery() {
             }
             for (let i = 0; i < indices; i++) batch.indices.push(offset + raw[cursor++]);
         }
-        if (footprint) understory(patch, name, footprint);
-        if (name === "birch") birch(patch, shoots);
-        if (name === "hazel") hazel(patch, shoots);
-        stock[name] = {patch, sites: []};
+        if (!groups) {
+            // 越橘和蹄盖蕨按原来的冠幅与高度生成，不再解码废弃的交叉面。
+            const width = raw[cursor++] / 1536, height = raw[cursor++] / 1536;
+            understory(patch, name, width / 2, height);
+        } else if (name === "nettle") {
+            nettleStems(patch);
+        } else if (name === "hazel" || name === "birch") {
+            // 每簇只保留枝条两端的中点。高度非负，额外的一位精度保留原面片的半格偏移。
+            const count = raw[cursor++], shoots = [];
+            for (let i = 0; i < count * 2; i++, cursor += 3) {
+                shoots.push(v(signed[cursor], raw[cursor + 1], signed[cursor + 2]).multiplyScalar(1 / 3072));
+            }
+            // 阳光下的主干和枝杈仍参与投影，叶簇内部的小枝比阴影贴图的一个像素还细。
+            trunk = patch.solid.indices.length;
+            if (name === "birch") birch(patch, shoots);
+            else hazel(patch, shoots);
+        }
+        stock[name] = {patch, trunk, sites: []};
     }
     return stock;
 }
 
-function instances(scene, mat, {patch, sites, tones, distant, fine}) {
+function instances(scene, mat, {patch, sites, tones, distant, fine, trunk}) {
     const parts = [];
-    const bounds = new Box3();
+    let sway = 0;
     for (const [batch, material] of [
         [patch.solid, mat.solid],
         [patch.sprays, mat.foliage],
     ]) {
         if (!batch.indices.length) continue;
         const geometry = batch.geometry();
-        geometry.computeBoundingBox();
-        bounds.union(geometry.boundingBox);
+        for (let i = 0; i < batch.count; i++) sway = Math.max(sway, Math.abs(batch.effects[4 * i + 1]));
         const mesh = new InstancedMesh(geometry, material, sites.length);
         // 无色差的树干使用白色，所有植被共用带实例颜色的着色器，避免再编译整套材质。
         mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(sites.length * 3).fill(1), 3);
@@ -139,13 +131,21 @@ function instances(scene, mat, {patch, sites, tones, distant, fine}) {
         scene.add(mesh);
         const tinted = tones && (batch === patch.sprays || !patch.sprays.indices.length);
         const visible = new Int32Array(sites.length).fill(-1);
-        parts.push({mesh, tinted, twig: fine && batch === patch.solid, visible});
+        parts.push({mesh, tinted, twig: fine && batch === patch.solid, visible, trunk: batch === patch.solid && trunk});
     }
     // 不同镜头共用同一批实例。先剔除整片林地，只检查剩余地块中的树和枝条。
     const reach = patch.solid.reach;
     const tiles = new Map();
+    // 先旋转枝叶再求包围盒。旋转整块外接长方体会把树冠外的大片空隙也算进可见范围。
+    const point = v();
+    const margin = v(1.03, 0.15, 0.47).multiplyScalar(sway).addScalar(0.002);
     for (const [i, matrix] of sites.entries()) {
-        const box = bounds.clone().applyMatrix4(matrix).expandByScalar(0.18);
+        const box = new Box3();
+        for (const {mesh} of parts) {
+            const xyz = mesh.geometry.attributes.position.array;
+            for (let j = 0; j < xyz.length; j += 3) box.expandByPoint(point.fromArray(xyz, j).applyMatrix4(matrix));
+        }
+        box.expandByVector(margin);
         const position = matrix.elements;
         const key = Math.floor(position[12] / 8) + "," + Math.floor(position[14] / 8);
         if (!tiles.has(key)) tiles.set(key, {box: new Box3(), rows: []});
@@ -220,10 +220,11 @@ function instances(scene, mat, {patch, sites, tones, distant, fine}) {
                 }
             }
         }
-        for (const {mesh, count, changed, tinted} of parts) {
+        for (const {mesh, count, changed, tinted, trunk} of parts) {
             if (shadow && !mesh.layers.isEnabled(1)) continue;
             mesh.visible = count > 0;
             mesh.count = count;
+            if (trunk) mesh.geometry.setDrawRange(0, shadow ? trunk : Infinity);
             if (changed) {
                 upload(mesh.instanceMatrix, count);
                 if (tinted) upload(mesh.instanceColor, count);
@@ -237,6 +238,12 @@ export function botany(scene, mat) {
     const rand = random(9017);
     function plant(id, p, size, angle = tau * rand()) {
         const m = new Matrix4().makeRotationY(angle).scale(v(size, size, size));
+        if (id === "birch") {
+            // 小桦树向林隙舒展，成对的树冠向两侧分开，根部和附生苔藓共用同一个变换。
+            const side = Math.sign(p.x - bend(p.z));
+            const lean = side * (size > 0.5 ? 0.042 : -0.082) + 0.032 * Math.sin(angle);
+            m.premultiply(new Matrix4().makeRotationZ(lean));
+        }
         stock[id].sites.push(m.setPosition(p));
         if (id === "birch" && p.z < 9) {
             // 悬垂的苔藓挂在白桦最低的一处分枝，位置随树干旋转和缩放。
@@ -308,11 +315,12 @@ export function botany(scene, mat) {
         verge("lupine", z - 0.4, s, 1.05, 0.62);
         verge("clover", z + 0.21, s, 0.23, 0.94);
     }
-    // 睡莲模型中朝外的宽叶，取叶心顶点，和整丛共用旋转、缩放及水面高度。
+    // 睡莲朝外宽叶的叶心用模型坐标记录，合并重复顶点或重排索引不影响蛙的落脚点。
+    const leafCenter = v(69, 15, 724).multiplyScalar(1 / 1536);
     const lilyPads = [];
     function lilies(p, size, angle) {
         const matrix = plant("lily", p, size, angle);
-        const center = v().fromArray(stock.lily.patch.sprays.xyz, 297 * 3).applyMatrix4(matrix);
+        const center = leafCenter.clone().applyMatrix4(matrix);
         lilyPads.push({center, size});
     }
     // 岸边留出视线和浅滩。苔草、香蒲靠水扎根，睡莲只落在水面上。

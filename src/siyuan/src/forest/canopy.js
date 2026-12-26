@@ -134,7 +134,7 @@ function climber(patch, trunk, radius, side) {
 
 // 前排树根随坡度贴地。横枝高低错开，拱顶之间的天光沿小径形成明暗交替。
 const perch = [-1, -55.17, 2.29, 0.4, 3.55, 3.68];
-function trunkShape(at, side, z, offset, radius, reach, high) {
+function trunkShape(at, [side, z, offset, radius, , high]) {
     const x = bend(z) + side * offset;
     const foot = at(x, z);
     const sway = sin(z * 1.23);
@@ -159,14 +159,15 @@ function trunkMesh(patch, {trunk, radii}, rich) {
 
 // 接触面与画面使用同一棵树、同样的环向起伏和细分。
 export function squirrelTree(at) {
-    const shape = trunkShape(at, ...perch);
+    const shape = trunkShape(at, perch);
     const patch = new Patch(0, Surface.bark);
     const centerline = trunkMesh(patch, shape, true);
     return {foot: shape.foot, bark: patch.solid, centerline};
 }
 
-function oldTree(patch, at, side, z, offset, radius, reach, high, rich) {
-    const shape = trunkShape(at, side, z, offset, radius, reach, high);
+function oldTree(patch, at, row, rich) {
+    const [side, z, , radius, reach] = row;
+    const shape = trunkShape(at, row);
     const {trunk, x, elbow, sway} = shape;
     const r = patch.rand;
     trunkMesh(patch, shape, rich);
@@ -237,7 +238,7 @@ export async function woods(scene, mat, at, trees, signal) {
     for (const [i, rows] of stands.entries()) {
         await yieldToPage(signal);
         const patch = new Patch(285 + i * 57, Surface.bark, 33, trees);
-        for (const row of rows) oldTree(patch, at, ...row, i !== 2 && i !== 5);
+        for (const row of rows) oldTree(patch, at, row, i !== 2 && i !== 5);
         groups.push(patch.plant(scene, mat));
     }
     return (z) => {

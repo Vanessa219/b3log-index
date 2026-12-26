@@ -11,7 +11,7 @@ function unpack(data) {
     g.boundingBox = new Box3().copy(data.box);
     g.boundingSphere = new Sphere().copy(data.sphere);
     return {
-        geometry: () => g, deck: data.deck, screens: data.screens,
+        geometry: () => g, deck: data.deck, screens: data.screens, depthStart: data.depthStart,
         displays: unpack(data.displays), panes: unpack(data.panes),
         groves: data.groves?.map(unpack),
     };
