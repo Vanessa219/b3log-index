@@ -8,11 +8,13 @@ block content
     - const trialPath = "设置 - 账号与同步 - 账号 - 免费试用订阅";
     main.page.wrapper.page--pricing
         h1.page__title 本地永久免费，同步方式由你选
-        p.page__intro 两个付费方案都能同步和备份笔记与附件。已有存储可直接接入，也可以交给思源云
+        p.page__intro
+            span 只在一台设备上记笔记？
+            span 免费版就够了。
         .pricing__plans
             +plan("free")(
                 name="本地使用"
-                description="笔记保存在自己的设备上，无需注册，离线也能使用"
+                description="无需注册，离线也能写作和搜索"
                 price="￥0"
                 period="终身"
                 note="赞助思源"
@@ -25,12 +27,12 @@ block content
                 li.pricing__feature 闪卡与 PDF 标注
             +plan("pro")(
                 name="自备存储"
-                description="已有 S3 或 WebDAV？一次付费，终身使用同步和备份功能"
+                description="接入自己的 S3 或 WebDAV，一次付费，终身使用"
                 price="￥80"
                 period="终身"
                 original="￥96"
-                note="需自备存储空间"
-                action="购买同步和备份接口"
+                note="需自备存储，不支持坚果云"
+                action="开通自备存储同步与备份"
                 url="https://ld246.com/one-time-pay/siyuan"
             )
                 li.pricing__feature 包含全部免费功能
@@ -39,7 +41,7 @@ block content
                 li.pricing__feature 局域网同步加速
             +plan("subscription")(
                 name="思源云订阅"
-                description="含 8 GB 官方云存储，开通即可同步和备份，无需搭建服务"
+                description="含 8 GB 云存储，开通即可同步和备份"
                 price="￥148"
                 period="每年"
                 original="￥192"

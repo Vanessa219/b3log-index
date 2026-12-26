@@ -17,7 +17,11 @@ mixin forestChapter(index)
     section.forest-chapter(hidden data-chapter=index)
         h2= forestChapters[index]
 mixin forestScene()
-    div.forest-chapter(hidden data-chapter="5" aria-hidden="true")
+    .home__closing
+        div.forest-chapter(hidden data-chapter="5" aria-hidden="true")
+        .home__signature
+            include closing.pug
+            a(href="manifesto.html")= tr("思源宣言", "The SiYuan Manifesto")
     canvas.forest-scene(hidden aria-hidden="true")
     span.forest-controls
         button.forest-switch(hidden type="button" data-city=forestEnglish ? "Switch to Solarpunk City" : "切换到光合都市" data-forest=forestEnglish ? "Switch to Forest Lake" : "切换到森林湖泊")
@@ -36,6 +40,12 @@ mixin forestScene()
             svg(width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true")
                 path.forest-pause(d="M5 4h3v12H5zm7 0h3v12h-3z")
                 path.forest-play(d="M5 3l12 7-12 7z")
+        - const stillLabel = tr("切换到静态背景", "Switch to a static background")
+        button.forest-still(hidden type="button" title=stillLabel aria-label=stillLabel)
+            svg(width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+                rect(x="2.5" y="4" width="19" height="16" rx="3")
+                circle(cx="8" cy="9" r="1.6")
+                path(d="m3 17 4-4 3.5 3.5 6-7 5 6")
         button.forest-sound(hidden type="button" aria-pressed="false" aria-label=forestEnglish ? "Nature sounds" : "自然环境声"
             data-play=forestEnglish ? "Play nature sounds" : "开启自然环境声"
             data-mute=forestEnglish ? "Mute nature sounds" : "关闭自然环境声"
@@ -44,9 +54,14 @@ mixin forestScene()
                 path(d="M3 9h4l5-4v14l-5-4H3z")
                 path.forest-muted(d="m16 10 5 5m0-5-5 5")
                 path.forest-waves(d="M16 9a4.5 4.5 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12")
+        span.forest-tip(hidden role="status"
+            data-forest=tr("滚动游览森林和湖泊，按 Esc 恢复文字。", "Scroll through the forest to the lake. Press Esc to show the text.")
+            data-forest-touch=tr("上下滑动游览，轻点眼睛图标恢复文字。", "Swipe up or down to explore. Tap the eye to show the text.")
+            data-city=tr("拖动环顾，按住鼠标放大，单击回正。按 Esc 恢复文字。", "Drag to look around, hold to zoom and click to recenter. Press Esc to show the text.")
+            data-city-touch=tr("左右滑动环顾，轻点回正。轻点眼睛图标恢复文字。", "Swipe sideways to look around. Tap to recenter or tap the eye to show the text."))
         div.forest-hint(hidden)
             span(role="status")= forestEnglish ? "Animation running slowly?" : "动画有些卡顿？"
-            button(type="button" data-still)= forestEnglish ? "Switch to a static background" : "切换到静态背景"
+            button(type="button" data-still)= stillLabel
             button(type="button" data-dismiss aria-label=forestEnglish ? "Keep playing" : "继续播放") ×
     script.
         (() => {
@@ -54,6 +69,7 @@ mixin forestScene()
             if (!style.sheet) return;
             document.body.classList.add("in-forest");
             const button = document.querySelector(".forest-motion");
+            const still = document.querySelector(".forest-still");
             const key = "siyuan.forest.preferStatic";
             const switcher = document.querySelector(".forest-switch");
             let release;
@@ -90,8 +106,11 @@ mixin forestScene()
                     for (const section of document.querySelectorAll(".home__ownership, .feature, .feature__two, .feature__link .feature__desc")) {
                         if (section.getBoundingClientRect().top <= innerHeight * 0.36) anchor = section;
                     }
+                    const signature = document.querySelector(".home__signature");
+                    const rect = signature.getBoundingClientRect();
                     const footer = document.querySelector(".footer");
-                    if (footer?.getBoundingClientRect().top < innerHeight) anchor = footer;
+                    if (rect.top <= innerHeight / 2 && rect.bottom >= innerHeight / 2) anchor = signature;
+                    else if (footer?.getBoundingClientRect().top < innerHeight) anchor = footer;
                 }
                 const top = anchor?.getBoundingClientRect().top;
                 for (const item of document.querySelectorAll(".forest-approach, .forest-chapter")) item.hidden = !visible;
@@ -115,7 +134,16 @@ mixin forestScene()
                     return showChapters(false);
                 }
                 showChapters(true);
+                let dispose;
+                still.hidden = false;
+                still.onclick = () => {
+                    dispose?.();
+                    fallback(true);
+                    button.focus({preventScroll: true});
+                };
                 function recycle() {
+                    still.hidden = true;
+                    still.onclick = null;
                     release = undefined;
                     if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
                     canvas.replaceWith(canvas.cloneNode(false));
@@ -123,7 +151,11 @@ mixin forestScene()
                 function fallback(preferStatic, retry = false) {
                     showChapters(false);
                     if (preferStatic) {
-                        try { sessionStorage.setItem(key, "1"); } catch {}
+                        try {
+                            localStorage.setItem(key, "1");
+                        } catch {
+                            try { sessionStorage.setItem(key, "1"); } catch {}
+                        }
                     }
                     // 主动释放后的 WebGL 上下文无法复用，手动重试使用新画布。
                     recycle();
@@ -131,9 +163,10 @@ mixin forestScene()
                 }
                 function start() {
                     if (manual) {
+                        try { localStorage.removeItem(key); } catch {}
                         try { sessionStorage.removeItem(key); } catch {}
                     }
-                    const dispose = window.SiYuanForest.start(gl, fallback, solarCity, paused);
+                    dispose = window.SiYuanForest.start(gl, fallback, solarCity, paused);
                     if (dispose) release = () => {
                         dispose();
                         recycle();
@@ -152,11 +185,13 @@ mixin forestScene()
                 script.src = src;
                 script.onload = () => {
                     script.remove();
+                    if (!canvas.isConnected) return;
                     if (window.SiYuanForest && !gl.isContextLost()) start();
                     else fallback(false, !window.SiYuanForest);
                 };
                 script.onerror = () => {
                     script.remove();
+                    if (!canvas.isConnected) return;
                     fallback(false, true);
                 };
                 document.head.appendChild(script);
@@ -167,7 +202,8 @@ mixin forestScene()
                     return;
                 }
                 let preferStatic = false;
-                try { preferStatic = sessionStorage.getItem(key) === "1"; } catch {}
+                try { preferStatic = localStorage.getItem(key) === "1"; } catch {}
+                try { preferStatic ||= sessionStorage.getItem(key) === "1"; } catch {}
                 if (preferStatic || matchMedia("(prefers-reduced-motion: reduce)").matches) offerPlay();
                 else load();
             }

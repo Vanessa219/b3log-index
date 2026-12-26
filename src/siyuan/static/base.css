@@ -240,8 +240,22 @@ html:lang(en) .home__slogan {
     font-size: clamp(16px, 1.4vw, 19px);
     line-height: 1.7;
     max-width: 40em;
-    margin: 16px auto 0;
+    margin: 22px auto 0;
     text-wrap: balance;
+}
+
+html:lang(zh) .home__intro span,
+html:lang(zh) .page--pricing .page__intro span {
+    display: inline-block;
+}
+
+html:lang(zh) :is(.home__slogan, .homepage .feature__title, .page--pricing .page__title, .page__title:has(+ .download__intro)) {
+    letter-spacing: .015em;
+    line-height: 1.42;
+}
+
+html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__storage-summary, .pricing__feature) {
+    letter-spacing: .035em;
 }
 
 .home__download-wrap {
@@ -249,7 +263,7 @@ html:lang(en) .home__slogan {
     align-items: stretch;
     justify-content: center;
     gap: 12px;
-    margin: 20px auto 10px;
+    margin: 28px auto 14px;
     flex-wrap: wrap;
 }
 
@@ -367,7 +381,7 @@ html:lang(en) .home__slogan {
 }
 
 .home__terms {
-    margin: 0;
+    margin: 0 0 12px;
     font-size: 14px;
     line-height: 1.7;
     text-wrap: balance;
@@ -478,22 +492,21 @@ html:lang(en) .home__slogan {
     font-size: clamp(22px, 3.2vw, 42px);
     line-height: 1.4;
     font-weight: 600;
-    margin: 26px auto 12px;
+    margin: 42px auto 22px;
     text-align: center;
     text-wrap: balance;
 }
 
 .second__highlights {
-    margin: 0 auto 10px;
+    margin: 0 auto 18px;
+    max-width: 32em;
     text-align: center;
     color: var(--muted);
-    line-height: 1.6;
+    line-height: 2;
     text-wrap: balance;
 }
 
 .home__terms span,
-.second__type span,
-.second__highlights span,
 .manifesto .page__intro span,
 .manifesto__closing span {
     display: inline-block;
@@ -520,26 +533,71 @@ html:lang(en) .home__slogan {
 
 .home__ownership {
     scroll-margin-top: 12vh;
-}
-
-.home__principles {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: center;
     text-align: center;
 }
 
-.home__principles .home__manifesto {
-    grid-column: 1 / -1;
-    justify-self: center;
-    font-size: clamp(21px, 2vw, 28px);
-    font-weight: 700;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 7px;
+.second__highlights span {
+    display: block;
+}
+
+.home__principles {
+    margin-block: 14px 26px;
+    column-gap: clamp(22px, 3.5vw, 46px);
+}
+
+.home__principles a,
+.second__highlights a {
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.home__migration {
+    display: inline-block;
+    padding: 10px 4px;
+    color: var(--accent);
+    font-weight: 600;
+    text-underline-offset: 5px;
+}
+
+.home__migration::after {
+    content: " \2192";
 }
 
 .home__principles a:hover {
     color: inherit;
+}
+
+.home__closing {
+    display: grid;
+    align-items: center;
+    text-align: center;
+    /* 静态图也给落款留出居中空间，避免退出 3D 时被页尾截断滚动距离。 */
+    min-height: max(300px, 100svh - 190px);
+}
+
+.home__closing > * {
+    grid-area: 1 / 1;
+}
+
+.home__signature {
+    padding: 56px clamp(42px, 9vw, 140px);
+}
+
+.home__signature .manifesto__closing {
+    margin: 0 0 14px;
+    font: 600 clamp(20px, 3vw, 42px)/1.6 "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+    letter-spacing: .02em;
+    text-wrap: balance;
+}
+
+.home__signature .manifesto__closing span {
+    display: block;
+}
+
+.home__signature a {
+    display: inline-block;
+    padding: 10px;
+    text-underline-offset: 5px;
+    color: var(--accent);
 }
 
 .navigation {
@@ -624,7 +682,7 @@ html:lang(en) .home__slogan {
 }
 
 .feature__hr {
-    height: clamp(32px, 4vw, 64px);
+    height: clamp(48px, 5vw, 78px);
 }
 
 .feature > .feature__hr:first-child {
@@ -874,12 +932,13 @@ html:lang(en) .home__slogan {
 
 .homepage .feature__desc {
     font-size: clamp(16px, 1.6vw, 20px);
-    line-height: 1.85;
+    line-height: 1.95;
     color: var(--muted);
+    text-wrap: pretty;
 }
 
 .feature__title + .feature__desc {
-    margin-top: 16px;
+    margin-top: 20px;
 }
 
 .feature__imgs {
@@ -924,7 +983,7 @@ html:lang(en) .home__slogan {
     color: var(--accent);
     font-size: clamp(16px, 1.5vw, 20px);
     font-weight: 600;
-    margin-bottom: 10px;
+    margin-bottom: 14px;
 }
 
 .feature__link h3 {
@@ -1006,6 +1065,16 @@ html:lang(en) .home__slogan {
     margin-bottom: 16px;
 }
 
+.long-document {
+    max-width: 38em;
+    margin-inline: auto;
+    padding-inline: 18px;
+}
+
+.long-document .shot {
+    margin-bottom: 18px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .feature__detail summary::after {
         transition: transform 200ms ease;
@@ -1064,6 +1133,7 @@ html:lang(en) .home__slogan {
 }
 
 .shot {
+    position: relative;
     display: block;
     margin: auto;
     padding: 0;
@@ -1072,6 +1142,31 @@ html:lang(en) .home__slogan {
     background: none;
     cursor: zoom-in;
     max-width: 100%;
+}
+
+.shot__zoom {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px;
+    border-radius: 20px;
+    background: rgb(17 31 33 / 80%);
+    color: white;
+    font: 13px/16px system-ui, sans-serif;
+}
+
+.shot:not(:hover, :focus-visible, .shot--1-4) .shot__zoom span {
+    display: none;
+}
+
+.shot--1-4 .shot__zoom {
+    position: static;
+    justify-content: center;
+    background: none;
+    margin-bottom: 6px;
 }
 
 .shot--1-4 {
@@ -1429,7 +1524,7 @@ html:has(.shot-preview[open]) {
 @media (max-width: 900px) {
     .feature__two {
         flex-direction: column;
-        gap: 24px;
+        gap: 32px;
     }
 
     .feature__two .feature__info {
@@ -2346,7 +2441,7 @@ html:has(.shot-preview[open]) {
 }
 
 .page--pricing .page__intro {
-    margin: 12px auto 36px;
+    margin: 18px auto 44px;
 }
 
 .pricing__card {
@@ -2384,10 +2479,10 @@ html:has(.shot-preview[open]) {
 }
 
 .pricing__storage-summary {
-    margin: 10px 0 0;
+    margin: 14px 0 0;
     color: var(--muted);
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.8;
 }
 
 .pricing__price {
@@ -2447,9 +2542,9 @@ html:has(.shot-preview[open]) {
 .pricing__feature {
     position: relative;
     padding-left: 22px;
-    margin-top: 10px;
+    margin-top: 14px;
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.7;
 }
 
 .pricing__feature::before {

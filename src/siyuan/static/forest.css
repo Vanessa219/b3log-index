@@ -139,6 +139,8 @@ body:not(.in-city) .forest-trees-icon,
 .in-forest .home__terms,
 .in-forest .second__type,
 .in-forest .second__highlights,
+.in-forest .home__migration,
+.in-forest .home__signature,
 .in-forest .home__principles,
 .in-forest .feature {
     color: var(--forest-ink);
@@ -147,11 +149,14 @@ body:not(.in-city) .forest-trees-icon,
         0 3px 18px rgb(3 16 13 / 0.4);
 }
 .in-forest .home__slogan span,
+.in-forest .home__signature a,
+.in-forest .home__migration,
 .in-forest .home__principles a {
     color: var(--leaf);
 }
 
 .in-forest .feature__guide,
+.in-forest .long-document,
 .in-forest .feature__answer {
     background: rgb(var(--veil) / 0.72);
     color: var(--forest-ink);
@@ -283,7 +288,8 @@ body:not(.in-city) .forest-trees-icon,
     display: grid;
     gap: 8px;
 }
-.forest-hint:not([hidden]) {
+.forest-hint:not([hidden]),
+.forest-tip:not([hidden]) {
     position: absolute;
     right: calc(100% + 10px);
     bottom: 0;
@@ -297,6 +303,15 @@ body:not(.in-city) .forest-trees-icon,
     box-shadow: 0 2px 16px #061e2636;
     font-size: 14px;
     line-height: 1.5;
+}
+.forest-tip:not([hidden]) {
+    padding: 10px 14px;
+    width: min(22em, 100vw - 88px);
+    text-wrap: balance;
+    pointer-events: none;
+}
+.forest-controls:has(.forest-hint:not([hidden])) .forest-tip {
+    display: none;
 }
 .forest-hint button {
     display: block;
@@ -408,6 +423,12 @@ body:not(.scenery-only) .forest-eye-off,
         display: none;
     }
 }
+@media (max-height: 330px) {
+    .in-forest .forest-controls {
+        gap: 0;
+        bottom: 4px;
+    }
+}
 @media (max-width: 760px) {
     .in-forest .forest-chapter h2 {
         max-width: 89%;
@@ -431,6 +452,23 @@ body:not(.scenery-only) .forest-eye-off,
     height: calc(122lvh + 100px);
     background: none;
     padding-top: 0;
+}
+
+.in-forest .home__signature {
+    background: radial-gradient(ellipse 58% 50%, rgb(var(--veil) / .7), rgb(var(--veil) / .47) 60%, transparent);
+}
+.in-forest .home__signature a {
+    text-shadow: 0 1px 3px #071a19, 0 0 10px #071a19;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .forest-chapter:not([hidden]) + .home__signature {
+            animation: forest-arrive linear both;
+            animation-timeline: view();
+            animation-range: cover 18% cover 48%;
+        }
+    }
 }
 
 @media print, (forced-colors: active) {

@@ -8,11 +8,11 @@ block content
     - const trialPath = "Settings - Account & Sync - Account - Free Trial Subscription";
     main.page.wrapper.page--pricing
         h1.page__title Free forever on your device. Choose how you sync
-        p.page__intro Both paid plans sync and back up your notes and attachments. Use your own storage or let us manage it
+        p.page__intro Writing on one device? The free plan has you covered.
         .pricing__plans
             +plan("free")(
                 name="Free local use"
-                description="Keep notes on your device and work offline without an account"
+                description="Write and search offline on your own device. No account needed."
                 price="$0"
                 period="Lifetime"
                 note="Sponsor SiYuan"
@@ -25,12 +25,12 @@ block content
                 li.pricing__feature Flashcards and PDF annotations
             +plan("pro")(
                 name="Your own storage"
-                description="Already have S3 or WebDAV? Pay once for lifetime sync and backup"
+                description="Already have S3 or WebDAV storage? Pay once for lifetime sync and backup."
                 price="$64"
                 period="Lifetime"
                 original="$96"
-                note="Storage not included"
-                action="Buy sync and backup connectors"
+                note="Storage not included. Nutstore unsupported."
+                action="Enable sync and backup"
                 url="https://liuyun.io/one-time-pay/siyuan"
             )
                 li.pricing__feature All free features
@@ -39,7 +39,7 @@ block content
                 li.pricing__feature LAN sync acceleration
             +plan("subscription")(
                 name="SiYuan Cloud"
-                description="Get 8 GB for sync and backup. We manage the storage for you"
+                description="Sync and back up your notes with 8 GB of managed storage. No setup needed."
                 price="$148"
                 period="Lifetime"
                 original="$296"

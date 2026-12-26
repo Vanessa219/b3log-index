@@ -13,9 +13,7 @@ main.page.wrapper.page--guide.manifesto
         p= tr("哪怕一个想法只对你有用，也值得实现。你可以直接修改源码或开发插件，不必等我们把它列入开发计划。你也可以把作品分享到社区集市。", "Even if an idea helps only you, it’s worth pursuing. You can change the source code or build a plugin without waiting for us to put it on our roadmap. You can also share your work in the community bazaar.")
         h2= tr("我们也为离开的人设计思源", "We design SiYuan for people who leave, too")
         p= tr("我们希望你留下，是因为今天的思源依然值得选择。如果有一天你找到了更合适的工具，可以把笔记导出为 Markdown 文件，连同附件一起带走。", "We want you to stay because SiYuan is still the right choice for you. If another tool suits you better, you can export your notes as Markdown files and take them with you, attachments included.")
-        p.manifesto__closing
-            = tr("愿你写下的文字，", "May the words you write ")
-            span= tr("比我们写下的代码更长久", "outlive the code we write")
+        include closing.pug
         nav.manifesto__links(aria-label=tr("了解思源如何实践这些理念", "See these principles in practice"))
             a(href="https://github.com/siyuan-note/siyuan" target="_blank" rel="noopener")= tr("查看源码", "View source code")
             a(href="features/local-first.html")= tr("本地存储", "Local storage")

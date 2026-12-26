@@ -17,12 +17,12 @@
         span.home__download-card-content
             strong= tr("免费下载思源", "Free download")
             small(data-home-download-platform)= tr("适用于 Windows", "Available for Windows")
-    a.home__download-all(href="download.html")= tr("查看全部下载", "All downloads")
+    a.home__download-all(href="download.html")= tr("其他平台", "Other platforms")
 p.home__terms
     span= tr("本地永久免费", "Always free for local use")
-    | &emsp;
+    = tr("　·　", "　")
     span= tr("无需注册", "No account required")
-    | &emsp;
+    = tr("　·　", "　")
     span= tr("离线可用", "Works offline")
 script.
     initDownload((os, architecture) => {

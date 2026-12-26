@@ -288,11 +288,15 @@ test("language suggestions respect browser language, explicit legacy links and d
     }
 });
 
-test("homepage descriptions include all three product priorities as static content", () => {
-    assert.ok(documents.get(siteRoot).html.includes("开源、本地优先、隐私优先的个人知识管理软件"));
-    assert.ok(documents.get(siteRoot + "en/").html.includes("open-source, local-first, privacy-first app for personal knowledge management"));
+test("homepages keep the original slogan and explain local use, open source and privacy", () => {
     for (const url of [siteRoot, siteRoot + "en/"]) {
-        assert.ok(documents.get(url).html.includes(`const lang = "${url === siteRoot ? "zh" : "en"}";`));
+        const {html} = documents.get(url);
+        const zh = url === siteRoot;
+        const slogan = html.match(/<h1 class="home__slogan">([\s\S]*?)<\/h1>/)[1].replace(/<[^>]+>/g, "");
+        assert.equal(slogan, zh ? "让每一次记录，都能成为下一次思考的起点" : "Every note can spark a new idea");
+        assert.ok(html.includes(zh ? "开源的本地笔记软件" : "open-source, local-first note-taking app"));
+        assert.ok(tags(html, "meta").find(tag => tag.name === "description").content.includes(zh ? "隐私" : "privacy"));
+        assert.ok(html.includes(`const lang = "${zh ? "zh" : "en"}";`));
     }
 });
 
@@ -302,6 +306,9 @@ test("both homepages introduce the manifesto, source code and community bazaar b
         const home = documents.get(base).html;
         const principles = home.match(/<nav class="home__principles"[\s\S]*?<\/nav>/);
         assert.ok(principles && principles.index < home.indexOf('id="feature1"'));
+        const migration = home.match(/<a class="home__migration" href="features\/migration.html">([^<]+)<\/a>/);
+        assert.ok(migration && migration.index < principles.index);
+        assert.match(migration[1], prefix ? /three/ : /三篇/);
         assert.equal(tags(principles[0], "a")[0].class, "home__manifesto");
         assert.deepEqual(tags(principles[0], "a").map(a => a.href), [
             "manifesto.html", "https://github.com/siyuan-note/siyuan", "community.html#bazaar",
@@ -314,6 +321,9 @@ test("both homepages introduce the manifesto, source code and community bazaar b
         assert.ok(community.includes(`>${title}</a>`));
         assert.equal(tags(manifesto, "h2").length, 4);
         assert.ok(manifesto.includes(prefix ? "outlive the code we write" : "比我们写下的代码更长久"));
+        const closing = manifesto.match(/<p class="manifesto__closing">[\s\S]*?<\/p>/)[0];
+        assert.ok(home.indexOf(closing) > home.indexOf('id="feature5"'));
+        assert.ok(home.includes(closing + '<a href="manifesto.html">' + title + '</a>'));
         const bazaar = community.match(/<section [^>]*id="bazaar"[\s\S]*?<\/section>/)[0];
         const projects = tags(bazaar.match(/<ul class="bazaar__projects">[\s\S]*?<\/ul>/)[0], "a");
         assert.equal(new Set(projects.map(link => link.href)).size, 5);
@@ -321,13 +331,16 @@ test("both homepages introduce the manifesto, source code and community bazaar b
     }
 });
 
-test("intro lines omit trailing periods and hero and guide copy stays separate from metadata", () => {
+test("guide intros use a single line and hero and guide copy stay separate from metadata", () => {
     for (const {key, html} of documents.values()) {
         const intro = html.match(/<p class="(?:home|page)__intro">([\s\S]*?)<\/p>/)?.[1];
-        if (intro) assert.doesNotMatch(intro, /[。.]\s*(?:<br\s*\/?>|<\/span>|$)/, key);
+        if (intro && !key.endsWith("index") && !key.endsWith("pricing")) {
+            assert.doesNotMatch(intro, /[。.]\s*(?:<br\s*\/?>|<\/span>|$)/, key);
+        }
         if (key.includes("features/") || key.endsWith("index")) {
             assert.ok(intro, key);
-            assert.doesNotMatch(intro, /<span>|<br>/, key);
+            if (key.endsWith("index")) assert.match(intro, key === "index" ? /随时找回/ : /find the passage/i);
+            else assert.doesNotMatch(intro, /<span>|<br>/, key);
             assert.notEqual(intro, tags(html, "meta").find(tag => tag.name === "description").content);
         }
     }
@@ -347,7 +360,12 @@ test("both homepages link to each feature and include local previews and illustr
         assert.match(html, /<h1 class="home__slogan">/);
         const allDownloads = tags(html, "a").find(a => a.class === "home__download-all");
         assert.equal(allDownloads.href, "download.html");
-        assert.ok(html.includes(url === siteRoot ? "查看全部下载" : "All downloads"));
+        assert.ok(html.includes(url === siteRoot ? "其他平台" : "Other platforms"));
+        const testDoc = html.match(/<details class="feature__detail long-document">[\s\S]*?<\/details>/)[0];
+        assert.ok(testDoc.includes("feature1-4.png") && testDoc.includes(url === siteRoot ? "1,046,624" : "619,919"));
+        const zoomable = tags(html, "button").filter(tag => tag.class?.startsWith("shot "));
+        assert.ok(zoomable.length > 4 && zoomable.every(tag => tag["aria-haspopup"] === "dialog"));
+        assert.equal((html.match(/class="shot__zoom"/g) || []).length, zoomable.length - 1);
         const terms = html.match(/<p class="home__terms">([\s\S]*?)<\/p>/)[1];
         assert.deepEqual(Array.from(terms.matchAll(/<span>([^<]+)<\/span>/g), match => match[1]), url === siteRoot
             ? ["本地永久免费", "无需注册", "离线可用"]
@@ -409,7 +427,7 @@ test("the forest is confined to the homepages and adds no empty sections without
             assert.equal(forest.length, 0, url);
             continue;
         }
-        for (const item of ["forest-scene", "forest-approach", "forest-motion", "forest-sound", "forest-text"]) {
+        for (const item of ["forest-scene", "forest-approach", "forest-motion", "forest-sound", "forest-text", "forest-still"]) {
             assert.equal(forest.filter((tag) => tag.class === item).length, 1, item);
         }
         assert.doesNotMatch(html, /<section class="forest-chapter"[^>]*>\s*<span/);
@@ -674,8 +692,10 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
         const {html} = documents.get(url);
         const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g), (m) => m[1]);
         const loader = scripts.find((s) => s.includes("failIfMajorPerformanceCaveat"));
-        for (const reason of ["unavailable", "software", "reduced", "chosen", "blocked storage"]) {
+        for (const reason of ["unavailable", "software", "reduced", "chosen", "session", "blocked storage", "cancel loading"]) {
             let play, contexts = 0, released = 0, stored = reason === "chosen" ? "1" : null;
+            let session = reason === "session" || reason === "cancel loading" ? "1" : null;
+            const still = {hidden: true};
             const scripts = [];
             const chapters = [{hidden: true}, {hidden: true}];
             const button = {
@@ -685,7 +705,7 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                     contains() { return this.still; },
                     toggle(name, value) { this.still = value; },
                 },
-                setAttribute() {}, addEventListener(event, fn) { if (event === "click") play = fn; },
+                setAttribute() {}, focus() { this.focused = true; }, addEventListener(event, fn) { if (event === "click") play = fn; },
             };
             const gl = {
                 isContextLost: () => false,
@@ -693,6 +713,7 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                 getExtension: (name) => name === "WEBGL_lose_context" ? {loseContext() { released++; }} : null,
             };
             const canvas = {
+                isConnected: true,
                 getContext(name, options) {
                     contexts++;
                     assert.equal(name, "webgl2");
@@ -709,20 +730,25 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
             const choices = [];
             vm.runInNewContext(loader, {
                 window, URL, Event, solarCity: false,
-                localStorage: {setItem(key, value) {
-                    if (reason === "blocked storage") throw new Error("Storage blocked");
-                    choices.push([key, value]);
-                }},
-                sessionStorage: {
-                    getItem(key) { assert.equal(key, "siyuan.forest.preferStatic"); if (reason === "blocked storage") throw new Error(); return stored; },
-                    setItem(key, value) { stored = value; },
+                localStorage: {
+                    getItem: () => stored,
                     removeItem() { stored = null; },
+                    setItem(key, value) {
+                        if (reason === "blocked storage") throw new Error("Storage blocked");
+                        if (key === "siyuan.forest.preferStatic") stored = value;
+                        choices.push([key, value]);
+                    },
+                },
+                sessionStorage: {
+                    getItem(key) { assert.equal(key, "siyuan.forest.preferStatic"); if (reason === "blocked storage") throw new Error(); return session; },
+                    setItem(key, value) { session = value; },
+                    removeItem() { session = null; },
                 },
                 matchMedia: () => ({matches: reason === "reduced"}),
                 document: {
                     body: {classList: {add() {}, toggle() {}}},
                     getElementById: () => ({sheet: {}, href: siteRoot + "static/forest.css"}),
-                    querySelector: (s) => s === ".forest-motion" ? button : s === ".forest-switch" ? switcher : canvas,
+                    querySelector: (s) => s === ".forest-motion" ? button : s === ".forest-switch" ? switcher : s === ".forest-still" ? still : canvas,
                     querySelectorAll(selector) {
                         assert.equal(selector, ".forest-approach, .forest-chapter");
                         return chapters;
@@ -757,15 +783,26 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
                 stop = fallback;
                 return () => {};
             }};
+            if (reason === "cancel loading") {
+                still.onclick();
+                canvas.isConnected = false;
+                scripts[0].onload();
+                assert.deepEqual(starts, [], "a late script cannot restart a discarded canvas");
+                assert.equal(released, 1);
+                assert.ok(!button.hidden && still.hidden && chapters.every(el => el.hidden));
+                continue;
+            }
             scripts[0].onload();
             assert.deepEqual(starts, [[true, false]], "use the selection current at script completion");
+            assert.equal(session, null);
             stop(true);
             assert.ok(chapters.every(el => el.hidden));
-            assert.equal(stored, "1");
+            assert.equal(reason === "blocked storage" ? session : stored, "1");
             assert.equal(released, 1);
             assert.equal(button.hidden, false);
             play();
             assert.equal(stored, null);
+            assert.equal(session, null);
             assert.equal(contexts, 2);
             assert.equal(scripts.length, 1);
             switcher.click();
@@ -794,6 +831,18 @@ test("static homepages avoid the 3D bundle and allow an explicit retry after cho
             switcher.click();
             assert.deepEqual(starts.at(-1), [true, false]);
             assert.equal(scripts.length, 3, "reuse the recovered entry");
+            assert.equal(still.hidden, false);
+            still.onclick();
+            assert.ok(still.hidden && button.focused && !button.hidden);
+            assert.equal(reason === "blocked storage" ? session : stored, "1");
+            assert.ok(chapters.every(el => el.hidden));
+            const count = contexts;
+            switcher.click();
+            assert.equal(contexts, count, "switching static images does not recreate WebGL");
+            play();
+            assert.equal(contexts, count + 1);
+            assert.equal(stored, null);
+            assert.equal(session, null);
         }
     }
 });
@@ -880,15 +929,22 @@ test("scenery mode needs a visible forest at the open source section and restore
     };
     const window = {scrollY: 0, innerHeight: 800, addEventListener(name, fn) { listeners[name] = fn; }};
     const body = {classList: {contains(name) { return !!body[name]; }, toggle(name, value) { body[name] = value; }}};
+    const tip = {dataset: {forestTouch: "Swipe", cityTouch: "Pan"}};
+    const preferences = new Map();
+    let dismiss;
     const elements = {
         ".navigation": {querySelectorAll: () => [{hash: "#feature"}], querySelector() {}, toggleAttribute() {}},
         ".home__ownership": {getBoundingClientRect: () => ({top: 1120 - window.scrollY, bottom: 1420 - window.scrollY})},
         "#feature": {getBoundingClientRect: () => ({bottom: 0})},
         ".in-forest .forest-text": button,
+        ".forest-tip": tip,
         ".forest-scene:not([hidden])": {},
     };
     vm.runInNewContext(script, {
         document: {body, querySelector: selector => elements[selector], querySelectorAll: () => []},
+        matchMedia: query => ({matches: query === "(pointer: coarse)"}),
+        localStorage: {getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value)},
+        setTimeout(callback) { dismiss = callback; }, clearTimeout() {},
         window, getComputedStyle: () => ({scrollMarginTop: "64px"}),
     });
     assert.ok(button.hidden);
@@ -910,6 +966,9 @@ test("scenery mode needs a visible forest at the open source section and restore
     button.click();
     assert.ok(body["scenery-only"]);
     assert.equal(button["aria-label"], "显示文字");
+    assert.ok(!tip.hidden && tip.textContent === "Swipe");
+    dismiss();
+    assert.ok(tip.hidden);
     window.scrollY = 8000;
     listeners.scroll();
     assert.ok(!button.hidden && body["scenery-only"]);
@@ -919,14 +978,18 @@ test("scenery mode needs a visible forest at the open source section and restore
     listeners.forestvisibilitychange();
     listeners.resize();
     assert.ok(!button.hidden && body["scenery-only"], "the controls stay usable while replacing the canvas");
+    assert.equal(preferences.size, 1, "wait for the second scene to become visible");
     elements[".forest-scene:not([hidden])"] = {};
     listeners.forestvisibilitychange();
     assert.ok(body["scenery-only"] && button.title === "显示文字");
+    assert.ok(!tip.hidden && tip.textContent === "Pan");
+    assert.equal(preferences.size, 2);
     body["in-city"] = false;
     delete elements[".forest-scene:not([hidden])"];
     delete elements[".forest-approach:not([hidden])"];
     listeners.forestvisibilitychange();
     assert.ok(button.hidden && !body["scenery-only"]);
+    assert.ok(tip.hidden);
     assert.equal(button.title, "隐藏文字");
     listeners.scroll();
     assert.ok(button.hidden);
@@ -934,6 +997,7 @@ test("scenery mode needs a visible forest at the open source section and restore
     listeners.forestvisibilitychange();
     assert.ok(!button.hidden && !body["scenery-only"]);
     button.click();
+    assert.ok(tip.hidden, "returning to the forest does not repeat its instructions");
     listeners.keydown({key: "Escape"});
     assert.equal(body["scenery-only"], false);
     button.click();
@@ -1313,6 +1377,8 @@ test("pricing distinguishes storage options and preserves regional billing and c
         assert.equal(cards.length, 3);
         assert.match(cards[1], /S3/);
         assert.match(cards[1], /WebDAV/);
+        const limitation = cards[1].indexOf(prefix ? "Nutstore" : "不支持坚果云");
+        assert.ok(limitation >= 0 && limitation < cards[1].indexOf("pricing__button"));
         assert.match(cards[2], /8 GB/);
         assert.match(cards[2], prefix ? /Lifetime/ : /每年/);
         for (const feature of prefix ? ["Sync perception", "Attachment hosting", "Cloud Inbox"] : ["同步感知", "资源文件图床", "云端收集箱"]) {

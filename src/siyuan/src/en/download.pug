@@ -8,27 +8,29 @@ block content
         h1(class="page__title") Download SiYuan
         div(class="download__intro")
             div(class="download__address" id="download")
-                a(style="display: none" target="_blank" rel="noopener" href=siyuanRelease("-mac-arm64.dmg") class="download__button" data-os="macOS" data-architecture="arm64") Apple silicon
-                    span Download again to update
-                a(style="display: none" target="_blank" rel="noopener" href=siyuanRelease("-mac.dmg") class="download__button" data-os="macOS" data-architecture="amd64") Intel processor
-                    span Download again to update
+                a(style="display: none" target="_blank" rel="noopener" href=siyuanRelease("-mac-arm64.dmg") class="download__button" data-os="macOS" data-architecture="arm64") Download for macOS
+                    span Apple silicon · Manual updates
+                a(style="display: none" target="_blank" rel="noopener" href=siyuanRelease("-mac.dmg") class="download__button" data-os="macOS" data-architecture="amd64") Download for macOS
+                    span Intel · Manual updates
                 a(style="display: none" target="_blank" rel="nofollow noopener" href="https://apps.apple.com/cn/app/siyuan/id1583226508" class="download__button" data-os="iOS") App Store
                     span For iPhone and iPad
-                a(target="_blank" rel="nofollow noopener" href=siyuanRelease("-win.exe") class="download__button" data-os="Windows" data-architecture="amd64") x86_64 installer
-                    span Download again to update
-                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-win-arm64.exe") class="download__button" data-os="Windows" data-architecture="arm64") arm64 installer
-                    span Download again to update
-                a(target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" class="download__button download__button--outline" data-os="Windows") Microsoft Store
+                a(target="_blank" rel="nofollow noopener" href=siyuanRelease("-win.exe") class="download__button" data-os="Windows" data-architecture="amd64") Download for Windows
+                    span x86_64 · Manual updates
+                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-win-arm64.exe") class="download__button" data-os="Windows" data-architecture="arm64") Download for Windows
+                    span ARM64 · Manual updates
+                a(target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9p7hpmxp73k4" class="download__button download__button--outline" data-os="Windows") Install from Microsoft Store
                     span Updates via the Store
-                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease(".apk") class="download__button" data-os="Android") Android APK
-                    span Download again to update
-                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-linux.AppImage") class="download__button" data-os="Linux" data-architecture="amd64") Linux AppImage
-                    span Download again to update
-                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.AppImage") class="download__button" data-os="Linux" data-architecture="arm64") Linux arm64 AppImage
-                    span Download again to update
+                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease(".apk") class="download__button" data-os="Android") Download for Android
+                    span APK · Manual updates
+                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-linux.AppImage") class="download__button" data-os="Linux" data-architecture="amd64") Download for Linux
+                    span AppImage · x86_64 · Manual updates
+                a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.AppImage") class="download__button" data-os="Linux" data-architecture="arm64") Download for Linux
+                    span AppImage · ARM64 · Manual updates
             div(class="download__meta")
                 div v#{siyuanVersion}
-                div Always free for local use. No account required. Works offline. &nbsp; #[a.link(href="#migration") Import and export notes]
+                div Always free for local use. No account required. Works offline.
+                div
+                    a.link(href="#migration") Try importing three notes
         div(class="resources resources--download")
             div(class="item")
                 div(class="resources__title")
@@ -135,7 +137,7 @@ block content
                 h2(class="faq__title") FAQ
                 div(class="item")
                     h3#migration How do I import and export my notes?
-                    p Export a few notes as Markdown from your current app. Keep the relative paths to images and other attachments intact. In SiYuan for desktop, create a test notebook, import the files or folder and check the headings, images and links.
+                    p Back up your notes and choose three to try. Pick a plain text note, one with images and one that links to another note. Export them as Markdown, keeping relative attachment paths intact. Import them into a new notebook in the desktop app and check the text, images and links.
                     p Export your notes as Markdown with attachments, or choose PDF, Word or HTML. Other apps may handle block references and database relations differently. Try a small export first and keep your original files and a workspace backup.
                     a.link(href="features/migration.html") How to move notes from Obsidian or Notion
                 div(class="item")

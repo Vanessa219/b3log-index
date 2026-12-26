@@ -74,11 +74,32 @@
   const controls = document.querySelector(".forest-controls");
   const footer = document.querySelector(".footer");
   const textButton = document.querySelector(".in-forest .forest-text");
+  const tip = document.querySelector(".forest-tip");
+  const shownTips = new Set();
+  let tipTimer;
   let sceneryOnly = false;
+  function updateTip() {
+    if (!tip) return;
+    clearTimeout(tipTimer);
+    tip.hidden = true;
+    if (!sceneryOnly || !document.querySelector(".forest-scene:not([hidden])")) return;
+    const scene = document.body.classList.contains("in-city") ? "city" : "forest";
+    const key = "siyuan.sceneryTip." + scene;
+    if (shownTips.has(scene)) return;
+    shownTips.add(scene);
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {}
+    tip.textContent = tip.dataset[scene + (matchMedia("(pointer: coarse)").matches ? "Touch" : "")];
+    tip.hidden = false;
+    tipTimer = setTimeout(() => { tip.hidden = true; }, 5500);
+  }
   function positionControls() {
-    // 页脚隐藏时，按钮留在右下角，不跟着页脚向上移动。
+    // 随页脚上移时，横屏手机也要能点到最上面的按钮。纯观景时页脚隐藏。
     if (!controls || !footer) return;
-    const offset = sceneryOnly ? 0 : Math.min(0, footer.getBoundingClientRect().top - window.innerHeight);
+    const overlap = sceneryOnly ? 0 : Math.min(0, footer.getBoundingClientRect().top - window.innerHeight);
+    const offset = overlap ? Math.min(0, Math.max(overlap, 4 - controls.offsetTop)) : 0;
     controls.style.transform = offset ? "translateY(" + offset + "px)" : "";
   }
   function setSceneryOnly(value) {
@@ -86,6 +107,7 @@
     document.body.classList.toggle("scenery-only", value);
     textButton.title = value ? textButton.dataset.show : textButton.dataset.hide;
     textButton.setAttribute("aria-label", textButton.title);
+    updateTip();
     positionControls();
   }
   if (textButton) {
@@ -100,7 +122,7 @@
 
   const updateHome = () => {
     const introRect = intro.getBoundingClientRect();
-    // 车站从首屏即可观景；森林从“代码向世界开放”段落开始。
+    // 车站从首屏即可观景，森林从笔记归属说明开始。
     if (textButton) {
       const reached = document.body.classList.contains("in-city") ||
         (window.scrollY > 0 && introRect.top <= window.innerHeight * 0.26 + 1);
@@ -139,7 +161,10 @@
     }
   };
   window.addEventListener("scroll", updateHome, {passive: true});
-  window.addEventListener("forestvisibilitychange", updateHome);
+  window.addEventListener("forestvisibilitychange", () => {
+    updateHome();
+    if (sceneryOnly) updateTip();
+  });
   window.addEventListener("resize", updateHome);
   window.addEventListener("load", updateHome);
   updateHome();
