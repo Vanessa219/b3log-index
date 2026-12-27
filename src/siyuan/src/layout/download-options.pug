@@ -1,10 +1,9 @@
 mixin downloadOption(icon, label)
-    details.item(open)
-        summary.resources__title
+    .item
+        .resources__title
             img(src=siteRoot + "static/logo-" + icon + ".svg" alt="")
             h3= label
-        .resources__options
-            block
+        block
 
 mixin packages(label, x64, arm64)
     span
@@ -62,3 +61,28 @@ mixin sourceLink(project)
         +sourceLink("siyuan")
     +downloadOption("dark", tr("历史版本", "Previous versions"))
         a.download__link(href="https://github.com/siyuan-note/siyuan/releases" target="_blank" rel="nofollow noopener")= tr("查看历史版本", "Browse previous versions")
+
+template#mobile-download
+    details.item
+        summary.resources__title
+        .resources__options
+script.
+    const mobileDownloads = matchMedia("(max-width: 700px)");
+    document.querySelectorAll(".resources--download .item").forEach(card => {
+        const [title, ...options] = card.children;
+        const details = document.getElementById("mobile-download").content.firstElementChild.cloneNode(true);
+        const summary = details.querySelector("summary");
+        const updateCard = () => {
+            if (mobileDownloads.matches) {
+                summary.append(...title.childNodes);
+                details.querySelector(".resources__options").append(...options);
+                card.replaceWith(details);
+            } else {
+                title.append(...summary.childNodes);
+                card.append(...options);
+                details.replaceWith(card);
+            }
+        };
+        if (mobileDownloads.matches) updateCard();
+        mobileDownloads.addEventListener("change", updateCard);
+    });

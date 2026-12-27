@@ -332,13 +332,13 @@ test("the same download terms, separators and actions appear across pages in eac
     }
 });
 
-test("download groups expose their links without JavaScript", () => {
+test("download cards are static and expose their links without JavaScript", () => {
     for (const prefix of ["", "en/"]) {
         const {html} = documents.get(siteRoot + prefix + "download.html");
-        const options = [...html.matchAll(/<details class="item" open><summary class="resources__title">([\s\S]*?)<\/details>/g)];
+        const options = [...html.matchAll(/<div class="item"><div class="resources__title">([\s\S]*?)<\/div>([\s\S]*?)<\/div>/g)];
         assert.equal(options.length, 9);
-        for (const [, group] of options) {
-            assert.match(group, /<h3>[^<]+<\/h3>/);
+        for (const [, title, group] of options) {
+            assert.match(title, /<h3>[^<]+<\/h3>/);
             assert.ok(tags(group, "a").some(a => a.href));
         }
     }
