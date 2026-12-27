@@ -1,9 +1,10 @@
 +row(tr("AI 编辑", "AI editing"),
-    tr("提取摘要，核对关键线索", "Check a summary for missing clues"),
-    tr("用 AI 提取摘要，再对照原文，看看有没有漏掉线索", "Summarize the passage with AI, then check the original for missing clues"), true)
+    tr("先看摘要，再核对原文", "Check the summary against the original"),
+    tr("选中文字，点击「提取摘要」。对照原文看看，「偶尔发光」漏掉了什么细节？", "Select a passage and choose “Extract summary”. What detail did “sometimes glowed” leave out?"), true)
     .paper-example
         .example-bar= tr("原文与摘要示例", "Sample passage and summary")
         .example-body
+            strong= tr("原文", "Original")
             p= tr("一段时间以来，许多船只在海上遇到了一个庞然大物。它狭长如梭，有时发出磷光，比鲸大得多，行动也比鲸迅速得多。", "For some time past, vessels had been met by “an enormous thing,” a long object, spindle-shaped, occasionally phosphorescent, and infinitely larger and more rapid in its movements than a whale.")
             .example-result
                 strong= tr("摘要", "Summary")

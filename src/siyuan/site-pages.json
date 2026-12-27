@@ -2,8 +2,8 @@
   "index": {
     "language": "zh",
     "alternate": "en/index",
-    "title": "思源笔记 - 开源、本地优先的笔记与个人知识管理软件",
-    "description": "思源笔记注重隐私，无需注册即可免费离线使用。支持 Markdown 写作、双向链接、PDF 标注、数据库、闪卡和 AI 智能体，可选端到端加密同步。"
+    "title": "思源笔记 - 开源、本地优先的笔记软件与个人知识管理工具",
+    "description": "思源笔记注重隐私，笔记和附件保存在本地，无需注册即可免费离线使用。支持 Markdown 写作、双向链接和 PDF 标注。你可以直接引用另一篇笔记里的段落，点开引用就能回到原文。"
   },
   "manifesto": {
     "language": "zh",
@@ -55,8 +55,8 @@
   "en/index": {
     "language": "en",
     "alternate": "index",
-    "title": "SiYuan – Open-Source, Local-First Note-Taking App",
-    "description": "SiYuan keeps notes on your device for privacy. Write offline for free without an account, link Markdown notes, annotate PDFs and opt into end-to-end encrypted sync."
+    "title": "SiYuan – Open-Source Note-Taking and Personal Knowledge Management",
+    "description": "SiYuan keeps notes and attachments on your device for privacy. Write offline for free without an account, link passages across Markdown notes and annotate PDFs."
   },
   "en/manifesto": {
     "language": "en",

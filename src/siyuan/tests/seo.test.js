@@ -76,21 +76,24 @@ test("all pages have distinct metadata, correct language and reciprocal language
     for (const [url, {key, html}] of documents) {
         const english = key.startsWith("en/");
         assert.equal(tags(html, "html")[0].lang, english ? "en" : "zh-Hans");
-        assert.equal(tags(html, "meta").find((tag) => tag.property === "og:url").content, url);
-        assert.equal(tags(html, "meta").find((tag) => tag.name === "twitter:url").content, url);
-        assert.equal(tags(html, "meta").find((tag) => tag.property === "og:locale").content,
-            english ? "en_US" : "zh_CN");
-        assert.ok(tags(html, "meta").find((tag) => tag.name === "description").content.length > 10);
+        const metadata = tags(html, "meta");
+        assert.equal(metadata.find(tag => tag.property === "og:locale").content, english ? "en_US" : "zh_CN");
+        const description = metadata.find(tag => tag.name === "description").content;
+        assert.ok(description.length > 10);
         const title = html.match(/<title>(.*?)<\/title>/)[1];
         assert.ok(!titles.has(title), key);
+        for (const [field, value] of Object.entries({url, title, description})) {
+            assert.equal(metadata.find(tag => tag.property === "og:" + field).content, value, key);
+            assert.equal(metadata.find(tag => tag.name === "twitter:" + field).content, value, key);
+        }
         assert.equal(tags(html, "h1").length, 1, key);
         assert.match(html, /<main\b[^>]*>(?:(?!<\/main>)[\s\S])*?<h1\b/, key);
-        const preview = tags(html, "meta").find(tag => tag.property === "og:image");
+        const preview = metadata.find(tag => tag.property === "og:image");
         assert.ok(preview.content.startsWith(siteRoot + "static/" + (english ? "feature" : "zh/feature")), key);
-        assert.equal(tags(html, "meta").find(tag => tag.name === "twitter:image").content, preview.content);
+        assert.equal(metadata.find(tag => tag.name === "twitter:image").content, preview.content);
         const image = fs.readFileSync(path.join(root, preview.content.slice(siteRoot.length)));
         for (const [name, offset] of [["width", 16], ["height", 20]]) {
-            assert.equal(Number(tags(html, "meta").find(tag => tag.property === "og:image:" + name).content), image.readUInt32BE(offset), key);
+            assert.equal(Number(metadata.find(tag => tag.property === "og:image:" + name).content), image.readUInt32BE(offset), key);
         }
         const illustrations = tags(html, "img").filter(img => img.src?.endsWith(".png") && img.src.includes("/feature"));
         if (illustrations.length) assert.ok(illustrations.some(img => img.src === preview.content), key);
@@ -392,7 +395,7 @@ test("both homepages introduce the manifesto, source code and community bazaar b
         assert.ok(principles && principles.index < home.indexOf('id="feature1"'));
         const migration = home.match(/<a class="home__migration" href="features\/migration.html">([^<]+)<\/a>/);
         assert.ok(migration && migration.index < principles.index);
-        assert.match(migration[1], prefix ? /three/ : /三篇/);
+        assert.equal(migration[1], prefix ? "Read the note migration guide" : "查看笔记迁移指南");
         assert.equal(tags(principles[0], "a")[0].class, "home__manifesto");
         assert.deepEqual(tags(principles[0], "a").map(a => a.href), [
             "manifesto.html", "https://github.com/siyuan-note/siyuan", "community.html#bazaar",
@@ -415,6 +418,18 @@ test("both homepages introduce the manifesto, source code and community bazaar b
     }
 });
 
+test("homepages explain localized sync choices and link to the migration steps", () => {
+    for (const prefix of ["", "en/"]) {
+        const home = documents.get(siteRoot + prefix).html;
+        const section = home.slice(home.indexOf('id="feature5"'));
+        const note = section.match(/<p class="feature__note">([^<]+)<\/p>/)[1];
+        assert.match(note, prefix ? /SiYuan Cloud.*pay once.*S3.*WebDAV/ : /按年订阅思源云.*一次付费.*S3.*WebDAV/);
+        if (prefix) assert.doesNotMatch(note, /annual|yearly/i);
+        assert.match(section, prefix ? /three Markdown notes/ : /三篇 Markdown 笔记/);
+        assert.match(section, /href="features\/migration\.html">[^<]*Obsidian[^<]*Notion/);
+    }
+});
+
 test("standalone introductions and card descriptions omit trailing periods", () => {
     const copy = [
         /<p class="(?:home__intro|page__intro|second__highlights|feature__desc|pricing__storage-summary)">([\s\S]*?)<\/p>/g,
@@ -424,7 +439,7 @@ test("standalone introductions and card descriptions omit trailing periods", () 
     for (const {key, html} of documents.values()) {
         for (const pattern of copy) {
             for (const [, text] of html.matchAll(pattern)) {
-                assert.doesNotMatch(text, /[。.]\s*(?:<br\s*\/?>|<\/(?:span|a)>|$)/, key + " " + text);
+                assert.doesNotMatch(text.replace(/<\/?span>/g, ""), /[。.]\s*(?:<br\s*\/?>|<\/a>|$)/, key + " " + text);
             }
         }
     }
@@ -433,12 +448,12 @@ test("standalone introductions and card descriptions omit trailing periods", () 
 test("guide intros use a single line and hero and guide copy stay separate from metadata", () => {
     for (const {key, html} of documents.values()) {
         const intro = html.match(/<p class="(?:home|page)__intro">([\s\S]*?)<\/p>/)?.[1];
-        if (key === "index") assert.equal(intro.replace(/<[^>]+>/g, ""), "开源的本地笔记软件，随时找回写过的那一句");
+        if (key === "index") assert.equal(intro.replace(/<[^>]+>/g, ""), "开源的本地笔记软件，随时找回并引用写过的那段话");
         if (key.includes("features/") || key.endsWith("index")) {
             assert.ok(intro, key);
-            if (key.endsWith("index")) assert.match(intro, key === "index" ? /随时找回/ : /find the passage/i);
+            if (key.endsWith("index")) assert.match(intro, key === "index" ? /随时找回并引用/ : /find and link to a passage/i);
             else assert.doesNotMatch(intro, /<span>|<br>/, key);
-            assert.notEqual(intro, tags(html, "meta").find(tag => tag.name === "description").content);
+            assert.notEqual(intro.replace(/<[^>]+>/g, ""), tags(html, "meta").find(tag => tag.name === "description").content);
         }
     }
 });
@@ -489,7 +504,7 @@ test("reading examples share the highlighted passage and the book club flashcard
     for (const prefix of ["", "en/"]) {
         const base = siteRoot + prefix;
         const home = documents.get(base).html;
-        const original = home.match(/<div class="example-body">\s*<p>([^<]+)<\/p>/)[1];
+        const original = home.match(/<div class="example-body">\s*<strong>[^<]+<\/strong><p>([^<]+)<\/p>/)[1];
         assert.ok(preview.includes(original));
         for (const html of [home, documents.get(base + "features/pdf.html").html]) {
             const excerpt = html.match(/<div class="reader-paper">[\s\S]*?<p>([\s\S]*?)<\/p>/)[1];
