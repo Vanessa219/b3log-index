@@ -1748,6 +1748,20 @@ html:has(.shot-preview[open]) {
     column-gap: clamp(16px, 2vw, 28px);
 }
 
+.footer__forum {
+    display: grid;
+    place-items: center;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+.footer__forum img {
+    background: #fff;
+    border-radius: 6px;
+    padding: 2px;
+    box-sizing: border-box;
+}
+
 .footer .item {
     font-size: 14px;
     line-height: 36px;
@@ -1771,9 +1785,16 @@ html:has(.shot-preview[open]) {
 }
 
 @media (max-width: 760px) {
+    .footer__forum {
+        grid-row: 1 / span 3;
+        align-self: start;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
     .footer__nav {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: auto repeat(3, minmax(0, 1fr));
         width: min(100%, 440px);
         column-gap: 4px;
     }

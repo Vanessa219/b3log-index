@@ -285,12 +285,18 @@ test("every footer follows the header's link order and page language", () => {
     for (const [url, {key, html}] of documents) {
         const footer = html.match(/<footer\b[\s\S]*?<\/footer>/);
         assert.ok(footer, url);
-        assert.doesNotMatch(footer[0], /<(?:img|svg)\b|class="icon"/, url);
         const nav = footer[0].match(/<nav class="footer__nav"[^>]*>([\s\S]*?)<\/nav>/);
         assert.ok(nav, url);
         const english = key.startsWith("en/");
         const base = siteRoot + (english ? "en/" : "");
-        const items = tags(nav[1], "a");
+        const [forum, ...items] = tags(nav[1], "a");
+        assert.equal(forum.href, english ? "https://liuyun.io" : "https://ld246.com/tag/siyuan", url);
+        assert.equal(forum.target, "_blank", url);
+        assert.equal(forum.rel, "noopener", url);
+        const logos = tags(nav[1].split("</a>")[0], "img");
+        assert.equal(logos.length, 1, url);
+        assert.equal(logos[0].src, siteRoot + "static/logo-hacpai.svg", url);
+        assert.equal(logos[0].alt, english ? "LiuYun" : "链滴", url);
         assert.equal(items.length, 9, url);
         assert.deepEqual(items.slice(0, 3).map(a => new URL(a.href, url).href),
             ["download", "pricing", "community"].map(page => base + page + ".html"), url);
@@ -302,8 +308,8 @@ test("every footer follows the header's link order and page language", () => {
         assert.ok(nav[1].includes(english ? ">Community</a>" : ">社区</a>"), url);
         assert.doesNotMatch(nav[1], /滇ICP备|©/, url);
         assert.match(footer[0], /<\/nav>\s*<div class="footer__legal">[\s\S]*?滇ICP备14007358号-1[\s\S]*?© 2020/, url);
-        assert.equal(tags(footer[0], "a").length, items.length, url);
-        assert.ok(tags(footer[0], "a").every(link => link.class === "item"), url);
+        assert.equal(tags(footer[0], "a").length, items.length + 1, url);
+        assert.ok(items.every(link => link.class === "item"), url);
         for (const key of ["twitter:site", "twitter:creator"]) {
             assert.equal(tags(html, "meta").find(({name}) => name === key).content, "@siyuan_note", url);
         }
