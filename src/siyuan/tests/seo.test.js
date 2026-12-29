@@ -324,8 +324,8 @@ test("the same download terms, separators and actions appear across pages in eac
         const pricing = documents.get(base + "pricing.html").html;
         const terms = home.match(/<p class="download__terms">([\s\S]*?)<\/p>/)[1];
         assert.equal(terms.replace(/<[^>]+>/g, "").replace(/\s+/g, " "), prefix
-            ? "Always free for local use · No account required · Works offline"
-            : "本地永久免费 · 无需注册 · 离线可用");
+            ? "Always free for local use · Works offline · Optional cloud sync"
+            : "本地永久免费 · 离线可用 · 可选云同步");
         assert.equal(download.match(/<p class="download__terms">([\s\S]*?)<\/p>/)[1], terms);
         const action = home.match(/<span class="home__download-card-content"><strong>([^<]+)<\/strong>/)[1];
         assert.ok(pricing.includes('href="download.html">' + action + '</a>'));

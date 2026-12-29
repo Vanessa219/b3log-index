@@ -3,7 +3,7 @@
     "language": "zh",
     "alternate": "en/index",
     "title": "思源笔记 - 开源、本地优先的笔记软件与个人知识管理工具",
-    "description": "思源笔记注重隐私，笔记和附件保存在本地，无需注册即可免费离线使用。支持 Markdown 写作、双向链接和 PDF 标注。你可以直接引用另一篇笔记里的段落，点开引用就能回到原文。"
+    "description": "思源笔记注重隐私，笔记和附件保存在本地。你可以离线写作、引用其他笔记中的段落、标注 PDF。支持 Markdown 和双向链接，本地使用永久免费。需要跨设备使用时，可选端到端加密同步。"
   },
   "manifesto": {
     "language": "zh",
@@ -56,7 +56,7 @@
     "language": "en",
     "alternate": "index",
     "title": "SiYuan – Open-Source Note-Taking and Personal Knowledge Management",
-    "description": "SiYuan keeps notes and attachments on your device for privacy. Write offline for free without an account, link passages across Markdown notes and annotate PDFs."
+    "description": "SiYuan keeps notes and attachments on your device for privacy. Write offline for free, link Markdown notes and annotate PDFs. Optional sync uses end-to-end encryption."
   },
   "en/manifesto": {
     "language": "en",
@@ -106,7 +106,7 @@
     "topic": true,
     "title": "思源笔记存在哪里？本地文件位置、离线使用与备份",
     "description": "思源笔记把文档和附件存在哪里？了解哪些功能可以离线使用，以及如何保护和备份本地笔记。",
-    "intro": "无需注册，笔记和附件保存在你选的文件夹里",
+    "intro": "笔记和附件保存在你选择的本地文件夹里",
     "heading": "本地存储与离线使用",
     "label": "本地存储"
   },
@@ -116,7 +116,7 @@
     "topic": true,
     "title": "Local storage and offline use – SiYuan",
     "description": "Find out where SiYuan stores notes and attachments, which features work offline and how to protect and back up your workspace.",
-    "intro": "Keep notes and attachments on your device without an account",
+    "intro": "Your notes and attachments stay in a local folder you choose",
     "label": "Local storage"
   },
   "features/markdown": {

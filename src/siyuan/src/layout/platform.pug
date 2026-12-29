@@ -2,9 +2,9 @@ mixin downloadTerms()
     p.download__terms
         span= tr("本地永久免费", "Always free for local use")
         span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
-        span= tr("无需注册", "No account required")
-        span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
         span= tr("离线可用", "Works offline")
+        span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
+        span= tr("可选云同步", "Optional cloud sync")
 
 script.
     // 先按系统显示默认下载项，获取架构后再选择对应安装包。
