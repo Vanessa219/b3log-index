@@ -181,6 +181,11 @@ body {
     margin: 0;
 }
 
+.header__projects {
+    display: flex;
+    align-items: center;
+}
+
 .header__a {
     text-decoration: none;
     color: var(--muted);
@@ -391,6 +396,19 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     margin-bottom: 12px;
 }
 
+.pricing__trial a,
+.download__terms a {
+    display: inline-block;
+    color: inherit;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+}
+
+.pricing__trial a:hover,
+.download__terms a:hover {
+    text-decoration-thickness: 2px;
+}
+
 .download__terms .download__separator {
     white-space: pre;
 }
@@ -504,6 +522,10 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     .header__logo :is(h1, span) {
         display: block;
         font-size: 17px;
+    }
+
+    .header__projects {
+        justify-content: center;
     }
 
     .header [data-language-switch] {
@@ -749,6 +771,12 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
     line-height: 24px;
     padding: 8px 16px;
     text-decoration: none;
+}
+
+@media (min-width: 901px) and (max-width: 1120px) {
+    .navigation .item {
+        padding-inline: 8px;
+    }
 }
 
 .navigation .item {
@@ -1108,7 +1136,7 @@ html:lang(zh) :is(.home__intro, .second__highlights, .feature__desc, .pricing__s
 }
 
 /* Keep the question column at the same width when answers become visible. */
-.feature--privacy > .fn__flex > .feature__info {
+#questions > .fn__flex > .feature__info {
     width: 100%;
 }
 
@@ -1755,6 +1783,7 @@ html:has(.shot-preview[open]) {
     min-height: 36px;
 }
 
+.header__forum img,
 .footer__forum img {
     background: #fff;
     border-radius: 6px;
@@ -2131,6 +2160,13 @@ html:has(.shot-preview[open]) {
     margin-top: 16px;
     font-size: 13px;
     line-height: 22px;
+}
+
+.download__start {
+    display: flex;
+    justify-content: center;
+    gap: 0 20px;
+    flex-wrap: wrap;
 }
 
 .download__meta .link {
@@ -2646,6 +2682,22 @@ html:has(.shot-preview[open]) {
     }
 }
 
+.pricing__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+}
+
+.pricing__try {
+    color: var(--plan-green);
+    font-size: 15px;
+    text-underline-offset: 4px;
+    padding-block: 10px;
+    margin-block: -10px;
+}
+
 .pricing__card-title {
     font-size: clamp(20px, 2vw, 25px);
     letter-spacing: -.025em;
@@ -2736,7 +2788,7 @@ html:has(.shot-preview[open]) {
     text-align: center;
     text-wrap: balance;
     line-height: 1.7;
-    scroll-margin-top: 24px;
+    scroll-margin-top: min(58vh, 540px);
     margin: 22px auto 0;
     color: white;
     text-shadow: 0 1px 6px #101e1d, 0 2px 14px #101e1d;

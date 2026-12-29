@@ -27,13 +27,11 @@ block content
                 a(style="display: none" target="_blank" rel="nofollow noopener" href=siyuanRelease("-linux-arm64.AppImage") class="download__button" data-os="Linux" data-architecture="arm64") 下载 Linux 版
                     span AppImage · ARM64 · 手动更新
             div(class="download__meta")
-                div v#{siyuanVersion}
-                +downloadTerms()
                 div
-                    a.link(href="#migration")= migrationLabel
-                div
-                    | 也可以通过
+                    | v#{siyuanVersion}　·　
                     a(target="_blank" rel="nofollow noopener" class="link" href="https://pan.baidu.com/s/1ivC6QGYBZSC1E_-ZeS2Omg?pwd=open") 百度网盘下载
+                +downloadTerms()
+                include layout/download-start.pug
         include layout/download-options.pug
         div(class="faq")
             div(class="faq__inner")

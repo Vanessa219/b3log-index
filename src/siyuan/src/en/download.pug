@@ -29,8 +29,7 @@ block content
             div(class="download__meta")
                 div v#{siyuanVersion}
                 +downloadTerms()
-                div
-                    a.link(href="#migration")= migrationLabel
+                include ../layout/download-start.pug
         include ../layout/download-options.pug
         div(class="faq")
             div(class="faq__inner")

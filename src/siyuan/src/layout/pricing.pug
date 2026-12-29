@@ -10,7 +10,10 @@ mixin plan(kind)
     - const {name, description, price, period, original, note, noteUrl, action, url} = attributes;
     - const external = kind === "free" ? {} : {target: "_blank", rel: "noopener"};
     article.pricing__card(class="pricing__card--" + kind)
-        h2.pricing__card-title= name
+        .pricing__heading
+            h2.pricing__card-title= name
+            if kind === "subscription"
+                a.pricing__try(href="#trial")= tr("免费试用", "Free trial")
         p.pricing__storage-summary= description
         .pricing__price
             span.pricing__amount= price

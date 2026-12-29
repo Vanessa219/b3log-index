@@ -20,11 +20,11 @@ main(class="page wrapper community")
     h1(class="page__title")= zh ? "社区" : "Community"
     p.page__intro= zh ? "交流用法，分享作品，一起改进思源" : "Ask questions, share your work and help improve SiYuan"
     div(class="community__resources")
-        a(class="community__resource community__link" href=zh ? "https://ld246.com/tag/siyuan" : "https://liuyun.io" target="_blank" rel="noopener")
+        a(class="community__resource community__link" href=forumUrl target="_blank" rel="noopener")
             img(src="https://b3log.org/siyuan/static/logo-hacpai.svg" alt="" width="48" height="48")
             div
-                h3= zh ? "链滴" : "LiuYun"
-                span(class="download__link")= zh ? "交流经验，提出问题" : "Share tips and ask questions"
+                h3= forumName
+                span(class="download__link")= tr("链滴账号也能登录思源", "One account for LiuYun and SiYuan")
         div(class="community__resource")
             img(src="https://b3log.org/siyuan/static/logo-github.svg" alt="" width="48" height="48")
             div

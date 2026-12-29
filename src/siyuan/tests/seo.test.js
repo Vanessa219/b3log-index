@@ -316,6 +316,34 @@ test("every footer follows the header's link order and page language", () => {
     }
 });
 
+test("the community shortcut, registration and trial steps match each language", () => {
+    for (const [url, {key, html}] of documents) {
+        const en = key.startsWith("en/");
+        const domain = en ? "https://liuyun.io" : "https://ld246.com";
+        const forum = html.match(/<a class="header__a header__forum".*?<\/a>/)?.[0];
+        assert.ok(forum, url);
+        assert.equal(tags(forum, "a")[0].href, en ? domain : domain + "/tag/siyuan");
+        assert.equal(tags(forum, "img")[0].alt, en ? "LiuYun" : "链滴");
+        if (["index", "download"].includes(path.basename(key))) {
+            const terms = html.match(/<p class="download__terms">.*?<\/p>/)[0];
+            assert.equal(tags(terms, "a")[0].href, "pricing.html#trial");
+        }
+        if (path.basename(key) === "download") {
+            const start = html.match(/<nav class="download__start".*?<\/nav>/)[0];
+            assert.deepEqual(tags(start, "a").map(a => a.href), [
+                domain + "/register", en ? "https://siyuan-en.b3log.org" : "https://siyuan-cn.b3log.org", "#migration",
+            ]);
+        }
+        if (path.basename(key) === "pricing") {
+            const card = html.match(/<article [^>]*pricing__card--subscription[^>]*>[\s\S]*?<\/article>/)[0];
+            assert.equal(tags(card, "a").find(a => a.class === "pricing__try").href, "#trial");
+            const trial = html.match(/<p [^>]*id="trial"[^>]*>.*?<\/p>/)[0];
+            assert.equal(tags(trial, "a")[0].href, domain + "/register");
+            assert.ok(trial.includes(en ? "Free Trial Subscription" : "免费试用订阅"));
+        }
+    }
+});
+
 test("the same download terms, separators and actions appear across pages in each language", () => {
     for (const prefix of ["", "en/"]) {
         const base = siteRoot + prefix;
@@ -324,8 +352,8 @@ test("the same download terms, separators and actions appear across pages in eac
         const pricing = documents.get(base + "pricing.html").html;
         const terms = home.match(/<p class="download__terms">([\s\S]*?)<\/p>/)[1];
         assert.equal(terms.replace(/<[^>]+>/g, "").replace(/\s+/g, " "), prefix
-            ? "Always free for local use · Works offline · Optional cloud sync"
-            : "本地永久免费 · 离线可用 · 可选云同步");
+            ? "Always free for local use · Works offline · Try SiYuan Cloud"
+            : "本地永久免费 · 离线可用 · 登录试用思源云");
         assert.equal(download.match(/<p class="download__terms">([\s\S]*?)<\/p>/)[1], terms);
         const action = home.match(/<span class="home__download-card-content"><strong>([^<]+)<\/strong>/)[1];
         assert.ok(pricing.includes('href="download.html">' + action + '</a>'));
@@ -454,10 +482,10 @@ test("standalone introductions and card descriptions omit trailing periods", () 
 test("guide intros use a single line and hero and guide copy stay separate from metadata", () => {
     for (const {key, html} of documents.values()) {
         const intro = html.match(/<p class="(?:home|page)__intro">([\s\S]*?)<\/p>/)?.[1];
-        if (key === "index") assert.equal(intro.replace(/<[^>]+>/g, ""), "开源的本地笔记软件，随时找回并引用写过的那段话");
+        if (key === "index") assert.equal(intro.replace(/<[^>]+>/g, ""), "开源的本地笔记软件，可在电脑和手机之间加密同步");
         if (key.includes("features/") || key.endsWith("index")) {
             assert.ok(intro, key);
-            if (key.endsWith("index")) assert.match(intro, key === "index" ? /随时找回并引用/ : /find and link to a passage/i);
+            if (key.endsWith("index")) assert.match(intro, key === "index" ? /加密同步/ : /encrypted sync across devices/i);
             else assert.doesNotMatch(intro, /<span>|<br>/, key);
             assert.notEqual(intro.replace(/<[^>]+>/g, ""), tags(html, "meta").find(tag => tag.name === "description").content);
         }
@@ -476,7 +504,7 @@ test("both homepages link to each feature and include local previews and illustr
         assert.equal(toggle["aria-controls"], tags(html, "div").find(tag => tag.class === "navigation__items").id);
         const anchors = tags(html, "a").filter(tag => tag.class === "item" && tag.href.startsWith("#"));
         const sections = tags(html, "div").filter(tag => tag.class?.split(" ").includes("feature"));
-        assert.equal(anchors.length, 6);
+        assert.deepEqual(anchors.map(a => a.href), ["#feature1", "#feature3", "#feature5", "#search", "#feature2", "#ai", "#questions"]);
         assert.deepEqual(anchors.map(({href}) => href.slice(1)), sections.map(({id}) => id));
         assert.match(html, /<h1 class="home__slogan">/);
         const allDownloads = tags(html, "a").find(a => a.class === "home__download-all");

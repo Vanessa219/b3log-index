@@ -65,7 +65,7 @@ main.home
             span= tr("都能成为下一次思考的起点", "spark a new idea")
         p.home__intro
             span= tr("开源的本地笔记软件，", "An open-source, local-first note-taking app ")
-            span= tr("随时找回并引用写过的那段话", "that lets you find and link to a passage in any note")
+            span= tr("可在电脑和手机之间加密同步", "with encrypted sync across devices")
         include home-download.pug
         iframe#siyuanShowcase.home__showcase(tabindex="0" data-local-src=relativeRoot+"../static/feature0.html" data-remote-src=siteRoot+"static/feature0.html" title=tr("思源笔记预览：读书会的计划与记录", "SiYuan preview: book club plans and notes"))
         script.
@@ -91,10 +91,11 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
         .navigation__items#feature-list
             a.item(href="#feature1")= tr("记录与写作", "Notes & writing")
             a.item(href="#feature3")= tr("双向链接", "Bidirectional links")
+            a.item(href="#feature5")= tr("数据与同步", "Data & sync")
             a.item(href="#search")= tr("搜索", "Search")
             a.item(href="#feature2")= tr("阅读与学习", "Reading & study")
             a.item(href="#ai")= tr("AI 编辑与智能体", "AI editing & agents")
-            a.item(href="#feature5")= tr("数据与同步", "Data & sync")
+            a.item(href="#questions")= tr("常见问题", "FAQ")
         a.navigation__download(href="download.html")= tr("下载", "Download")
 
 +forestChapter(0)
@@ -155,6 +156,23 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
 
     +guide("bidirectional-links", "如何使用块引用和双向链接", "How to use block references and bidirectional links")
 
+#feature5.feature.feature--privacy.wrapper
+    +row(tr("端到端加密同步", "End-to-end encrypted sync"),
+        tr("换台设备，接着写", "Pick up where you left off"),
+        tr("电脑上写的提纲，路上用手机接着看", "Write an outline at your desk and read it on your phone on the way to the meeting"), true)
+        +illustration("2-2", 840, 600, tr("笔记在发送设备上加密，在接收设备上解密", "Notes are encrypted on the sending device and decrypted on the receiving device"))
+    +row(tr("本地优先", "Local first"),
+        tr("没有网络，照常记录", "Keep writing offline"),
+        tr("笔记和附件都在本机，断网也能翻看摘录、记下新问题", "Your notes and attachments stay on your device, so you can reread passages and jot down questions on the go"), false)
+        +illustration("2-1", 1011, 727, tr("笔记和附件保存在本地设备上", "Notes and attachments stored on a local device"))
+    +row(tr("同步与备份", "Sync and backup"),
+        tr("有了同步，还需要备份吗？", "Do I need backups if I sync?"),
+        tr("需要。在一台设备上删除笔记，其他设备也会同步删除。重要改动前，先创建快照，再把数据备份到另一处", "Yes. Deleting a note on one device deletes it on the others when they sync. Before major edits, take a snapshot and make a separate backup"), true)
+        +illustration("5-1", 1056, 774, tr("多台设备与云端之间的数据同步", "Sync between devices and cloud storage"))
+    .feature__heading
+        p.feature__note= tr("可以按年订阅思源云，也可以一次付费接入自己的 S3 或 WebDAV 存储。", "Choose SiYuan Cloud or pay once to use your own S3 or WebDAV storage.")
+    +guide("sync", "怎么选同步方式？", "Which sync option fits my needs?")
+
 +forestChapter(2)
 #search.feature.wrapper
     .fn__flex
@@ -203,25 +221,7 @@ nav.navigation(aria-label=tr("功能介绍", "Features"))
     +guide("ai", "AI 配置与数据使用说明", "AI setup and data sharing")
 
 +forestChapter(4)
-#feature5.feature.feature--privacy.wrapper
-    .feature__heading
-        .feature__label= tr("数据与同步", "Data & sync")
-        h2.feature__title= tr("换台设备，接着写", "Keep writing on another device")
-        p.feature__note= tr("本地使用永久免费。跨设备同步可以按年订阅思源云，也可以一次付费接入自己的 S3 或 WebDAV 存储。", "Local use is free forever. Sync with a paid SiYuan Cloud plan or pay once to use your own S3 or WebDAV storage.")
-    +row(tr("本地优先", "Local first"),
-        tr("没有网络，照常记录", "Keep writing offline"),
-        tr("笔记和附件保存在本机，路上也能翻看摘录、记下新问题", "Your notes and attachments stay on your device, so you can reread passages and jot down questions on the go"), true)
-        +illustration("2-1", 1011, 727, tr("笔记和附件保存在本地设备上", "Notes and attachments stored on a local device"))
-    +row(tr("端到端加密同步", "End-to-end encrypted sync"),
-        tr("出门前，用手机再看一眼提纲", "Check the outline on your phone before you go"),
-        tr("电脑先把提纲加密再上传，手机同步后在本地解密", "Your computer encrypts the outline before uploading it. Your phone decrypts it locally after syncing"), false)
-        +illustration("2-2", 840, 600, tr("笔记在发送设备上加密，在接收设备上解密", "Notes are encrypted on the sending device and decrypted on the receiving device"))
-    +row(tr("同步与备份", "Sync and backup"),
-        tr("有了同步，还需要备份吗？", "Do I need backups if I sync?"),
-        tr("需要。在一台设备上删除笔记，其他设备也会同步删除。重要改动前，先创建快照，再把数据备份到另一处", "Yes. Deleting a note on one device deletes it on the others when they sync. Before major edits, take a snapshot and make a separate backup"), true)
-        +illustration("5-1", 1056, 774, tr("多台设备与云端之间的数据同步", "Sync between devices and cloud storage"))
-    +guide("sync", "比较思源云、S3 和 WebDAV", "Compare SiYuan Cloud, S3 and WebDAV")
-    .feature__hr
+#questions.feature.wrapper
     .fn__flex
         .feature__info
             h2.feature__title= tr("旧笔记怎么导入？以后能导出吗？", "How do I import my notes? Can I export them later?")

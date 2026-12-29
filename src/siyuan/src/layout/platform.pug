@@ -4,7 +4,7 @@ mixin downloadTerms()
         span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
         span= tr("离线可用", "Works offline")
         span.download__separator(aria-hidden="true")= tr("　·　", "  ·  ")
-        span= tr("可选云同步", "Optional cloud sync")
+        a(href="pricing.html#trial")= tr("登录试用思源云", "Try SiYuan Cloud")
 
 script.
     // 先按系统显示默认下载项，获取架构后再选择对应安装包。
