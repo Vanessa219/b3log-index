@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="9 9 110 110" role="img" aria-labelledby="title desc">
+  <title id="title">纯粹的 Markdown · 编织井号</title>
+  <desc id="desc">透明底，四条圆角绿带顺时针编织，交点以等宽留缝呈现上下关系。</desc>
+  <defs>
+    <style>mask use { fill: black; stroke: black; stroke-width: 6.2; }</style>
+    <rect id="top" x="23" y="42.625" width="82" height="11.75" rx="5.6"/>
+    <rect id="right" x="74.125" y="23" width="11.75" height="82" rx="5.6" transform="rotate(12 80 64)"/>
+    <rect id="bottom" x="23" y="73.625" width="82" height="11.75" rx="5.6"/>
+    <rect id="left" x="42.125" y="23" width="11.75" height="82" rx="5.6" transform="rotate(12 48 64)"/>
+    <mask id="over-top" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="white"/>
+      <use xlink:href="#right"/>
+    </mask>
+    <mask id="over-right" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="white"/>
+      <use xlink:href="#bottom"/>
+    </mask>
+    <mask id="over-bottom" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="white"/>
+      <use xlink:href="#left"/>
+    </mask>
+    <mask id="over-left" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <rect width="128" height="128" fill="white"/>
+      <use xlink:href="#top"/>
+    </mask>
+  </defs>
+  <g fill="#00A579">
+    <use xlink:href="#top" mask="url(#over-top)"/>
+    <use xlink:href="#right" mask="url(#over-right)"/>
+    <use xlink:href="#bottom" mask="url(#over-bottom)"/>
+    <use xlink:href="#left" mask="url(#over-left)"/>
+  </g>
+</svg>

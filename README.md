@@ -3,3 +3,4 @@
 * [Solo](https://b3log.org/solo)
 * [Vditor](https://b3log.org/vditor)
 * [思源笔记](https://b3log.org/siyuan)
+* [纯粹的 Markdown](https://b3log.org/puremd)
