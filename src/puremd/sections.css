@@ -1,0 +1,171 @@
+main.content {
+    max-width: 940px;
+    margin-block: clamp(38px, 4.6vw, 80px) clamp(56px, 7vw, 108px);
+}
+
+/* Download and pricing */
+#platforms, #pricing, #manifesto { scroll-margin-top: 180px; }
+.section-heading { text-align: center; margin-bottom: clamp(36px, 3.8vw, 64px); }
+.section-heading h1 { font-size: clamp(37px, 4.1vw, 60px); }
+.section-heading p { margin: 19px auto 10px; font-size: 17px; text-wrap: balance; }
+.section-heading p span { display: inline-block; }
+.section-heading .text-link { font-size: 15px; }
+.section-heading .icon { width: 17px; }
+
+.platform-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.platform-list button {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 3px 17px;
+    text-align: left;
+    line-height: 1.45;
+    padding: 30px clamp(16px, 2vw, 32px);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    background: var(--panel);
+}
+.platform-list button:hover { border-color: var(--green); }
+.platform-list button[aria-pressed=true] {
+    background: var(--wash);
+    border-color: var(--green);
+    box-shadow: inset 0 0 0 1px var(--green);
+}
+.platform-list button[aria-pressed=true]::after {
+    content: "";
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    width: 5px;
+    height: 10px;
+    border: solid var(--green);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.platform-list img { grid-row: span 2; }
+.dark .platform-list :is([value=ios], [value=macos], [value=harmony]) img { filter: invert(1); }
+.platform-list strong { font-size: 19px; font-weight: 600; }
+.platform-list span { color: var(--copy); font-size: 14px; }
+#platform-info, .channel-note { margin-top: 16px; padding: 24px 32px; background: var(--wash); border-radius: 14px; }
+#platform-info h2 { font-size: 20px; margin-bottom: 7px; }
+#platform-info p { min-height: 3.5em; }
+
+.pricing main.content, .manifesto main.content { max-width: 816px; }
+#pricing-title span { display: inline-block; }
+#pricing-title span + span { color: var(--green); }
+:lang(en) #pricing-title span + span { margin-left: .2em; }
+.purchase-panel {
+    padding: 32px clamp(24px, 4vw, 60px);
+    text-align: center;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px #154b3310;
+}
+.purchase-panel h2 { font-size: 25px; }
+.price { display: flex; flex-direction: column; align-items: center; margin-block: 25px 30px; }
+.price strong {
+    color: var(--deep);
+    font: 600 clamp(40px, 4vw, 56px)/1.2 Georgia, serif;
+    letter-spacing: -.035em;
+    margin-block: 5px;
+}
+.price-limit { color: var(--copy); font-size: 14px; }
+.purchase-actions { display: flex; justify-content: center; gap: 14px; }
+.purchase-actions a {
+    display: grid;
+    place-items: center;
+    min-width: 192px;
+    min-height: 48px;
+    padding: 7px 22px;
+    border-radius: 10px;
+    font-weight: 600;
+    background: var(--green);
+    border: 1px solid var(--green);
+    color: var(--paper);
+}
+.purchase-actions a:hover { background: var(--deep); }
+.purchase-actions a + a { color: var(--deep); background: transparent; }
+.purchase-actions a + a:hover { background: var(--soft); }
+#purchase-help { font-size: 14px; margin: 19px auto 0; max-width: 44em; }
+#purchase-help a { display: inline-block; color: var(--deep); text-decoration: underline; text-underline-offset: 4px; }
+:lang(en) #purchase-help a { margin-left: .35em; }
+.channel-note { font-size: 15px; }
+.channel-note p + p { margin-top: 5px; }
+
+/* The questions are always open, including when linked from the other page. */
+.questions { max-width: 860px; margin: clamp(64px, 7vw, 100px) auto 0; }
+.questions h2 { text-align: center; margin-bottom: 40px; }
+.questions h3 { margin-bottom: 8px; font-size: 18px; }
+.questions h3 ~ h3 {
+    padding-top: 24px;
+    margin-top: 24px;
+    border-top: 1px solid var(--edge);
+}
+.questions .text-link { margin-top: 30px; }
+
+/* Manifesto */
+.manuscript {
+    max-width: 36em;
+    margin-inline: auto;
+    font: 18px/2 var(--serif);
+}
+.manuscript h1 {
+    text-align: center;
+    font-size: clamp(35px, 3.3vw, 48px);
+    margin-bottom: clamp(38px, 4vw, 60px);
+}
+.manuscript h2 { color: var(--green); margin-block: 1.7em .7em; font-size: 1.56em; }
+.manuscript p { color: inherit; margin-top: .8em; }
+.manuscript hr { border: 0; border-top: 1px solid var(--green); width: 52px; margin: 3em auto 2.4em; }
+.manuscript hr ~ p { text-align: center; }
+.manuscript p:last-child { color: var(--deep); font-size: 1.16em; }
+.manuscript p:last-child span { display: inline-block; }
+
+@media (max-width: 970px) {
+    .platform-list button {
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        padding: 22px 8px;
+    }
+    .platform-list img { margin-bottom: 6px; }
+}
+@media (max-width: 760px) {
+    main.content { width: min(92%, 620px); margin-block: 36px 50px; }
+    .section-heading h1 { font-size: clamp(25px, 7.1vw, 38px); }
+    .section-heading p { margin: 15px 6px 8px; font-size: 15px; }
+    .section-heading { margin-bottom: 36px; }
+    .platform-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .platform-list button { padding: 17px 5px; }
+    .platform-list img { width: 26px; height: 26px; margin-bottom: 3px; }
+    .platform-list strong { font-size: 16px; }
+    .platform-list span { font-size: 12px; }
+    #platform-info, .channel-note { padding: 22px; }
+    #platform-info, .channel-note { margin-top: 10px; }
+    #platform-info p { min-height: 0; }
+    .questions { margin-top: 62px; padding-inline: 6px; }
+    .questions h2 { margin-bottom: 22px; }
+    .questions h3 { font-size: 17px; }
+    .purchase-panel { padding: 24px 16px; }
+    .purchase-panel h2 { font-size: 21px; }
+    .price { margin-block: 23px; font-size: 14px; }
+    .price strong { font-size: 35px; }
+    .price-limit { font-size: 13px; }
+    .purchase-actions { gap: 9px; }
+    .purchase-actions a { min-width: 0; flex: 1; padding: 7px; }
+    #purchase-help { text-align: left; }
+    .manuscript { font-size: 17px; line-height: 1.9; padding-inline: 8px; }
+    .manuscript h2 { font-size: 1.36em; }
+    .manuscript h1 { font-size: 31px; margin-bottom: 36px; }
+}
+@media (max-width: 540px) {
+    :lang(en) #pricing-title span { display: block; margin-left: 0; }
+    :lang(en) .purchase-actions { flex-direction: column; }
+    .manuscript p:last-child span { display: block; }
+}
+@media (max-width: 360px) {
+    .purchase-actions { flex-direction: column; }
+    .manuscript { font-size: 16px; }
+}

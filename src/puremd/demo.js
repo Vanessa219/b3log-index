@@ -7,51 +7,174 @@
     const editor = find("#editor");
     const page = find("#page");
     const mirror = find("#mirror");
+    const phoneSource = find("#phone-source");
     const source = find("#source");
     const mode = find("#mode");
     const files = find("#files");
     const filter = find("#filter");
     const tabs = find("#tabs");
-    const receipt = find("#receipt");
     const en = () => document.documentElement.lang === "en";
     const t = (zh, english) => en() ? english : zh;
 
     const samples = [
         [
-            "# 春日茶山行\n\n趁着清明前的好天气，去云南的茶山走一走。\n\n## 出发前的准备\n\n- [x] 订好山脚的民宿\n- [ ] 给相机充好电\n- [ ] 带上手账和一支钢笔\n\n> 早些出发，赶在晨雾散去之前。",
-            "# Spring in the tea hills\n\nA trip to see the first tea leaves of spring.\n\n## Before we go\n\n- [x] Book the guesthouse\n- [x] Pack the camera and spare batteries\n- [ ] Bring a notebook and a fountain pen\n\n> Leave early, before the mist lifts."
+            `# 产品宣言
+
+Markdown 的可贵之处，在于以极少的符号，赋予纯文本清晰的结构。
+
+我们希望，使用 Markdown 也能如此简单。
+
+## Markdown，简单如初
+
+一份文档的寿命，往往长于一款软件。
+
+纯文本让人读懂原稿，**标准 Markdown 让不同的软件读懂同一份文档。**
+
+> 一字之改，应止于一字。
+
+## 多端同步，无需云端
+
+本地，不应止于一台设备。
+
+文档在局域网内直接传递，留在自己选择的设备上。`,
+            `# Manifesto
+
+The beauty of Markdown is how a handful of symbols give plain text a clear structure.
+
+We want using Markdown to feel just as simple.
+
+## Keep Markdown simple
+
+A document often outlives the software that created it.
+
+Plain text lets people read the original. **Standard Markdown lets different apps read the same document.**
+
+> Change one character, and only that character should change.
+
+## Keep sync local
+
+Local shouldn’t mean confined to one device.
+
+Documents travel directly over your local network and stay on the devices you choose.`
         ],
         [
-            "# 徒步路线\n\n从村口的古树出发，沿石阶上山。\n\n## 沿途停留\n\n- [x] 在溪边接水\n- [ ] 到观景台看日出\n- [ ] 顺着茶垄去老茶坊\n\n> 雨后的青石路很滑，记得慢一点。",
-            "# Walking route\n\nTake the stone steps by the old tree at the village gate.\n\n## Stops along the way\n\n- [x] Fill up by the stream\n- [ ] Catch sunrise from the lookout\n- [ ] Follow the tea rows to the old teahouse"
+            `# 局域网同步
+
+已保存的 Markdown 文件在设备间直接传输。
+
+## 配对与同步
+
+- [ ] 在两台设备上核对配对码
+- [ ] 选择共享文件夹
+- [ ] 核对文件清单并开启同步
+
+授权有效时，即使外网断开，设备也能在同一局域网内同步。`,
+            `# Local sync
+
+Saved Markdown files transfer directly between devices.
+
+## Pair and sync
+
+- [ ] Check the pairing code on both devices
+- [ ] Choose the folders to share
+- [ ] Review the file list and enable sync
+
+With a valid license, devices on the same local network can sync without internet access.`
         ],
         [
-            "# 山间随笔\n\n昨夜落了一场小雨，早起推开木窗，屋檐还在滴水。\n\n## 晨雾\n\n山那边有人说话，没见到人。过了一会儿，雾里慢慢露出一把蓝伞。\n\n> 这段路，明年春天再来走一遍。",
-            "# Field notes\n\nRain tapped on the roof all night. Water was still dripping from the eaves when I opened the shutters.\n\n## Morning mist\n\nI could hear voices on the hillside. A blue umbrella slowly appeared in the mist.\n\n> Walk this path again next spring."
+            `# 本地文件
+
+直接打开本地 Markdown 文件或文件夹，无需导入。
+
+## 文件格式
+
+文件以 **UTF-8 纯文本**保存，扩展名为 .md 或 .markdown。
+
+其他 Markdown 编辑器也可以打开这些文件。`,
+            `# Local files
+
+Open local Markdown files or folders without importing them.
+
+## File format
+
+Files are saved as **UTF-8 plain text** with a .md or .markdown extension.
+
+Other Markdown editors can open the same files.`
         ],
         [
-            "# 一杯春茶\n\n午后，借了窗边一张小木桌。\n\n## 泡茶笔记\n\n第一泡有一点青草的香气。第二泡放凉了些，反倒更甜。\n\n- [ ] 给家里捎一小包新茶",
-            "# A cup of tea\n\nI borrowed the little table by the window.\n\n## Tasting notes\n\nThe first cup smelled of grass. The second was cooler and sweeter.\n\n- [ ] Bring some tea home"
+            `# 编辑模式
+
+同一份 Markdown 文件可以用不同的视图打开。
+
+## 即时渲染与源码
+
+即时渲染在编辑时显示排版效果，源码视图显示原始 Markdown 文本。
+
+## 桌面端
+
+桌面端还支持所见即所得和分屏预览。`,
+            `# Editing modes
+
+Open the same Markdown file in different views.
+
+## Instant rendering and source
+
+Instant rendering displays formatting as you edit. Source view displays the original Markdown text.
+
+## Desktop
+
+The desktop app also supports WYSIWYG editing and split preview.`
         ]
     ];
-    function createFile(original) {
-        return {name: original.split("\n")[0].slice(2), original, text: original, undo: [], redo: []};
-    }
+    const folders = [
+        {name: ["产品", "Product"], entries: [0, 1], open: true},
+        {name: ["编辑器", "Editor"], entries: [2, 3], open: true}
+    ];
+    const folderFor = index => folders.find(folder => folder.entries.includes(index));
 
-    // Each language gets its own temporary documents and undo history.
     const sessions = [0, 1].map(lang => ({
-        docs: samples.map(pair => createFile(pair[lang])),
+        docs: samples.map(pair => {
+            const text = pair[lang];
+            return {name: text.split("\n", 1)[0].slice(2), text};
+        }),
         open: [0, 1], index: 0
     }));
     let session;
     let file;
-    let typing;
-    let feedbackTimer;
 
     function icon(id) {
         const svg = find("#sidebar-toggle svg").cloneNode(true);
         svg.querySelector("use").setAttribute("href", "#" + id);
         return svg;
+    }
+
+    // Match the client toolbars without exposing any document mutations.
+    const tools = {
+        "undo-icon": ["撤销", "Undo"], "redo-icon": ["重做", "Redo"],
+        headings: ["标题", "Heading"], bold: ["加粗", "Bold"], italic: ["斜体", "Italic"],
+        strike: ["删除线", "Strikethrough"], "outline-icon": ["无序列表", "Bullet list"],
+        "ordered-list": ["有序列表", "Numbered list"], check: ["任务列表", "Task list"],
+        outdent: ["减少缩进", "Outdent"], indent: ["增加缩进", "Indent"],
+        quote: ["引用", "Quote"], line: ["分隔线", "Divider"], code: ["代码块", "Code block"],
+        "inline-code": ["行内代码", "Inline code"], "inline-math": ["行内公式", "Inline math"],
+        "math-block": ["公式块", "Math block"], link: ["链接", "Link"], image: ["图片", "Image"],
+        table: ["表格", "Table"], more: ["更多格式", "More formatting"]
+    };
+    function toolbar(selector, layout) {
+        const bar = find(selector);
+        bar.replaceChildren();
+        for (const key of layout.split(" ")) {
+            if (key === "|") {
+                bar.append(document.createElement("i"));
+                continue;
+            }
+            const tool = document.createElement("button");
+            tool.disabled = true;
+            tool.title = t(...tools[key]);
+            tool.setAttribute("aria-label", tool.title);
+            tool.append(icon(key.endsWith("-icon") || key === "code" ? key : "fmt-" + key));
+            bar.append(tool);
+        }
     }
 
     function button(label, action, glyph) {
@@ -65,192 +188,43 @@
         return node;
     }
 
-    function updateStatus() {
-        find("#undo").disabled = !file.undo.length;
-        find("#redo").disabled = !file.redo.length;
+    function renderNote() {
+        const rows = document.createDocumentFragment();
+        file.text.split("\n").forEach((raw, index) => {
+            if (!raw.trim()) return;
+            const marker = raw.match(/^(#{1,6} |> |- \[[ xX]\] )/)?.[0] || "";
+            const text = raw.slice(marker.length);
+            const tag = {"# ": "h3", "## ": "h4", "> ": "blockquote"}[marker] || "p";
+            const row = document.createElement(tag);
+            row.dataset.line = index;
+            if (marker.startsWith("- [")) {
+                row.className = "task";
+                const input = document.createElement("input");
+                input.type = "checkbox";
+                input.defaultChecked = marker[3] !== " ";
+                input.disabled = true;
+                input.setAttribute("aria-label", text);
+                row.append(input);
+            } else if (marker) {
+                row.dataset.mark = marker;
+            }
+            text.split("**").forEach((part, i) => {
+                if (i % 2 === 0) row.append(part);
+                else {
+                    const bold = document.createElement("strong");
+                    bold.textContent = part;
+                    row.append(bold);
+                }
+            });
+            rows.append(row);
+        });
+        phoneSource.textContent = source.textContent = file.text;
+        mirror.replaceChildren(rows.cloneNode(true));
+        page.replaceChildren(rows);
         const count = Array.from(file.text.replace(/\s/g, "")).length;
         find("#count").textContent = count + t(" 字符", " chars");
     }
 
-    function feedback(from, line) {
-        clearTimeout(feedbackTimer);
-        const target = from === mirror ? page : mirror;
-        const block = target.querySelector('[data-line="' + line + '"]');
-        receipt.hidden = true;
-        if (block && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            block.animate([{backgroundColor: "var(--soft)"}, {backgroundColor: "transparent"}], 850);
-        }
-        const state = find("#save-state");
-        state.textContent = t("正在同步…", "Syncing…");
-        editor.classList.add("syncing");
-        feedbackTimer = setTimeout(() => {
-            editor.classList.remove("syncing");
-            state.textContent = from === mirror ? t("已从手机接收", "From phone") : t("已同步到手机", "Synced to phone");
-            receipt.textContent = from === mirror ? t("已同步到电脑", "Sent to desktop") : t("已从电脑接收", "From desktop");
-            receipt.hidden = false;
-            feedbackTimer = setTimeout(() => receipt.hidden = true, 1700);
-        }, 360);
-    }
-
-    function render(from, line, focusTarget) {
-        if (from !== source) source.value = file.text;
-        for (const target of [page, mirror]) {
-            if (target !== from) renderNote(target, target === focusTarget ? line : undefined);
-        }
-        updateStatus();
-        feedback(focusTarget || from, line);
-    }
-
-    function commit(text, from, line, field, focusTarget) {
-        if (text === file.text) return;
-        const now = performance.now();
-        if (!field || typing?.field !== field || now - typing.time > 750) {
-            file.undo.push(file.text);
-            if (file.undo.length > 60) file.undo.shift();
-        }
-        typing = field ? {field, time: now} : null;
-        file.redo.length = 0;
-        file.text = text;
-        render(from, line, focusTarget);
-    }
-
-    function restore(stack, opposite) {
-        if (!stack.length) return;
-        typing = null;
-        opposite.push(file.text);
-        file.text = stack.pop();
-        render();
-    }
-    find("#undo").onclick = () => restore(file.undo, file.redo);
-    find("#redo").onclick = () => restore(file.redo, file.undo);
-
-    // Only create known DOM elements. Pasted HTML and unrecognised Markdown stay plain text.
-    function inline(span, text) {
-        const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|==[^=]+==)/g);
-        span.replaceChildren();
-        tokens.forEach((token, index) => {
-            if (index % 2 === 0) {
-                span.append(token);
-                return;
-            }
-            const tag = token[0] === "*" ? "strong" : token[0] === "=" ? "mark" : "code";
-            const length = tag === "code" ? 1 : 2;
-            const part = document.createElement(tag);
-            part.textContent = token.slice(length, -length);
-            span.append(part);
-        });
-    }
-
-    function focusLine(target, index, end = false) {
-        const field = target.querySelector('[data-line="' + index + '"] .line');
-        if (!field) return;
-        field.focus({preventScroll: true});
-        const range = document.createRange();
-        range.selectNodeContents(field);
-        range.collapse(!end);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        field.scrollIntoView({block: "nearest", behavior: "instant"});
-    }
-
-    function block(target, raw, index) {
-        const marker = raw.match(/^(#{1,6} |> |- \[[ xX]\] |- )/)?.[0] || "";
-        const task = marker.startsWith("- [");
-        const tag = marker.startsWith("#") ? marker === "# " ? "h3" : "h4" : marker === "> " ? "blockquote" : "p";
-        const row = document.createElement(tag);
-        row.dataset.line = index;
-        if (task) {
-            row.className = "task";
-            const input = document.createElement("input");
-            input.type = "checkbox";
-            input.checked = marker[3] !== " ";
-            input.setAttribute("aria-label", raw.slice(marker.length) || t("待办", "Task"));
-            input.onchange = () => {
-                const lines = file.text.split("\n");
-                lines[index] = (input.checked ? "- [x] " : "- [ ] ") + lines[index].slice(marker.length);
-                commit(lines.join("\n"), target, index);
-            };
-            row.append(input);
-        }
-        const field = document.createElement("span");
-        field.className = "line";
-        field.contentEditable = "plaintext-only";
-        field.setAttribute("role", "textbox");
-        field.setAttribute("aria-label", t("编辑第 " + (index + 1) + " 行", "Edit line " + (index + 1)));
-        if (marker === "- ") row.className = "bullet";
-        if (marker && !task) row.dataset.mark = marker;
-        const text = raw.slice(marker.length);
-        inline(field, text);
-        row.append(field);
-
-        field.onfocus = () => {
-            if (field.childElementCount) field.textContent = text;
-        };
-        field.oninput = () => {
-            const lines = file.text.split("\n");
-            lines[index] = lines[index].slice(0, marker.length) + field.textContent;
-            commit(lines.join("\n"), target, index, field);
-        };
-        field.onblur = () => {
-            const latest = file.text.split("\n")[index];
-            if (latest !== undefined) row.replaceWith(block(target, latest, index));
-        };
-        // Split at the caret, including a subsequent checkbox when continuing a task list.
-        function insert(value) {
-            const lines = file.text.split("\n");
-            const range = window.getSelection().getRangeAt(0);
-            const start = range.startOffset;
-            const end = range.endOffset;
-            const prefix = lines[index].slice(0, marker.length);
-            const before = field.textContent.slice(0, start);
-            const after = field.textContent.slice(end);
-            lines[index] = prefix + before + value + after;
-            const last = index + value.split("\n").length - 1;
-            commit(lines.join("\n"), null, last, null, target);
-            focusLine(target, last, !after);
-        }
-        field.onpaste = event => {
-            const value = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
-            if (value.includes("\n")) {
-                event.preventDefault();
-                insert(value);
-            }
-        };
-        field.onkeydown = event => {
-            if (event.isComposing) return;
-            if (event.key === "Enter") {
-                event.preventDefault();
-                insert("\n" + (task ? "- [ ] " : marker === "- " ? "- " : ""));
-            } else if (event.key === "ArrowDown" || event.key === "ArrowUp" ||
-                (event.key === "Backspace" && !field.textContent)) {
-                const back = event.key !== "ArrowDown";
-                const other = back ? row.previousElementSibling : row.nextElementSibling;
-                if (!other) return;
-                if (event.key === "Backspace") {
-                    event.preventDefault();
-                    const lines = file.text.split("\n");
-                    lines.splice(index, 1);
-                    commit(lines.join("\n"), null, index - 1);
-                }
-                focusLine(target, other.dataset.line, back);
-            }
-        };
-        return row;
-    }
-
-    function renderNote(target, activeLine) {
-        const rows = document.createDocumentFragment();
-        const lines = file.text.split("\n");
-        lines.forEach((raw, index) => {
-            if (raw.trim() || !index || index === activeLine || (!lines[index - 1].trim() && activeLine !== index - 1) || index === lines.length - 1) {
-                rows.append(block(target, raw, index));
-            }
-        });
-        target.replaceChildren(rows);
-    }
-
-    source.oninput = () => commit(source.value, source, source.value.slice(0, source.selectionStart).split("\n").length - 1, source);
     function setMode(value) {
         mode.value = value;
         editor.dataset.mode = value;
@@ -258,19 +232,65 @@
         page.hidden = value === "source";
     }
     mode.onchange = () => setMode(mode.value);
-    find("#edit").onclick = () => setMode(source.hidden ? "source" : "ir");
+    find("#toggle-source").onclick = () => setMode(source.hidden ? "source" : "ir");
+    find("#toggle-format").onclick = event => {
+        const bar = find(".desktop .format-bar");
+        bar.hidden = !bar.hidden;
+        event.currentTarget.setAttribute("aria-pressed", !bar.hidden);
+    };
+    find("#phone-mode").onclick = () => {
+        mirror.hidden = !mirror.hidden;
+        phoneSource.hidden = !mirror.hidden;
+    };
 
     // Navigation and file actions use the same document on both devices.
-    function listFiles(list, query = "") {
+    function listFiles(list, indices = session.docs.keys(), summary = false) {
         list.replaceChildren();
-        session.docs.forEach(({name}, index) => {
-            if (!(name + ".md").toLowerCase().includes(query.trim().toLowerCase())) return;
+        for (const index of indices) {
+            const {name, text} = session.docs[index];
             const entry = button(name, () => openFile(index), "file");
             entry.setAttribute("aria-current", index === session.index);
+            if (summary) {
+                const excerpt = document.createElement("small");
+                excerpt.textContent = text.split("\n")[2].replaceAll("**", "");
+                entry.querySelector("span").append(excerpt);
+            }
             list.append(entry);
-        });
-        if (!list.childElementCount) list.textContent = t("未找到文稿", "No matches");
+        }
+        if (!list.childElementCount) list.textContent = t("未找到文件", "No matches");
     }
+
+    function drawFolder() {
+        const documents = find("#documents");
+        const query = filter.value.trim().toLowerCase();
+        if (query || files.dataset.view === "summary") {
+            const matches = folders.flatMap(group => group.entries)
+                .filter(index => (session.docs[index].name + ".md").toLowerCase().includes(query));
+            listFiles(documents, matches, true);
+            return;
+        }
+        documents.replaceChildren();
+        for (const folder of folders) {
+            const group = document.createElement("div");
+            const header = button(t(...folder.name), () => {
+                folder.open = !folder.open;
+                group.hidden = !folder.open;
+                header.setAttribute("aria-expanded", folder.open);
+            }, "folder");
+            header.prepend(icon("down"));
+            header.className = "folder";
+            header.setAttribute("aria-expanded", folder.open);
+            group.hidden = !folder.open;
+            listFiles(group, folder.entries);
+            documents.append(header, group);
+        }
+    }
+    all("#view-menu button").forEach(option => option.onclick = () => {
+        files.dataset.view = option.value;
+        all("#view-menu button").forEach(item => item.setAttribute("aria-pressed", item === option));
+        showFiles(true);
+        drawFolder();
+    });
 
     function drawTabs() {
         tabs.replaceChildren();
@@ -298,13 +318,9 @@
         tabs.scrollLeft = active.offsetLeft + active.offsetWidth - tabs.clientWidth;
     }
 
-    function expandFolder(open) {
-        find("#documents").hidden = !open;
-        find(".folder").setAttribute("aria-expanded", open);
-    }
-    find(".folder").onclick = () => expandFolder(find("#documents").hidden);
     function showFiles(show) {
         files.hidden = !show;
+        if (!show && !filter.hidden) search(false);
         find("#sidebar-toggle").setAttribute("aria-expanded", show);
     }
     find("#sidebar-toggle").onclick = () => showFiles(files.hidden);
@@ -315,52 +331,43 @@
     showFiles(!compact.matches);
     function search(show) {
         filter.hidden = !show;
+        find("#folder-view").hidden = show;
+        const searchButton = find("#search-files");
+        const label = show ? t("关闭查找", "Close search") : t("查找文件", "Find a file");
+        searchButton.setAttribute("aria-label", label);
+        searchButton.title = label;
+        searchButton.querySelector("use").setAttribute("href", show ? "#close" : "#search");
         if (show) {
             showFiles(true);
-            expandFolder(true);
             filter.focus();
         } else {
             filter.value = "";
-            listFiles(find("#documents"));
+            drawFolder();
         }
     }
     find("#search-files").onclick = () => search(filter.hidden || files.hidden);
-    filter.oninput = () => listFiles(find("#documents"), filter.value);
+    filter.oninput = drawFolder;
     filter.onkeydown = event => {
-        if (event.key === "Enter") find("#documents button")?.click();
+        if (event.key === "Enter") find("#documents button[aria-current]")?.click();
     };
 
     function openFile(index) {
-        typing = null;
-        clearTimeout(feedbackTimer);
-        editor.classList.remove("syncing");
-        receipt.hidden = true;
         session.index = index;
         file = session.docs[index];
+        const folder = folderFor(index);
+        folder.open = true;
         if (!session.open.includes(index)) session.open.push(index);
         search(false);
         drawTabs();
         listFiles(find("#phone-files"));
+        listFiles(find("#samples"));
         find(".file-name").textContent = file.name;
-        find("#save-state").textContent = t("示例文稿", "Sample file");
-        source.value = file.text;
-        renderNote(page);
-        renderNote(mirror);
-        updateStatus();
-        source.scrollTop = page.scrollTop = mirror.scrollTop = 0;
+        find("#doc-path").textContent = [find("#folder-view span").textContent, t(...folder.name), file.name + ".md"].join(" / ");
+        renderNote();
+        phoneSource.scrollTop = source.scrollTop = page.scrollTop = mirror.scrollTop = 0;
         if (compact.matches) showFiles(false);
     }
-    find("#new-file").onclick = () => {
-        const number = session.docs.length - samples.length + 1;
-        session.docs.push(createFile("# " + t("未命名 ", "Untitled ") + number + "\n\n"));
-        openFile(session.docs.length - 1);
-        expandFolder(true);
-        if (source.hidden) focusLine(page, 2);
-        else {
-            source.focus();
-            source.setSelectionRange(file.text.length, file.text.length);
-        }
-    };
+    find("#phone-next").onclick = find("#next-file").onclick = () => openFile((session.index + 1) % session.docs.length);
 
     function outline() {
         const list = find("#outline");
@@ -372,17 +379,22 @@
                 if (page.hidden) setMode("ir");
                 const target = page.querySelector('[data-line="' + index + '"]');
                 target.scrollIntoView({block: "nearest"});
-                focusLine(page, index, true);
+                page.focus({preventScroll: true});
             });
             heading.style.paddingLeft = 12 * match[1].length + "px";
             list.append(heading);
         });
-        if (!list.childElementCount) list.textContent = t("文稿中还没有标题", "No headings yet");
+        if (!list.childElementCount) list.textContent = t("文档中还没有标题", "No headings yet");
     }
 
-    const toggles = all(".app-tools [aria-controls], .mobile-bar [aria-controls]");
+    const toggleSelector = "#editor [aria-controls]:not(#sidebar-toggle)";
+    const toggles = all(toggleSelector);
     function popup(id) {
         if (id === "outline") outline();
+        if (id === "samples") {
+            const left = Math.min(find("#open-sample").offsetLeft, find(".desktop").clientWidth - 198);
+            find("#samples").style.left = left + "px";
+        }
         all("#editor .popup").forEach(panel => panel.hidden = panel.id !== id);
         toggles.forEach(toggle => toggle.setAttribute("aria-expanded", toggle.getAttribute("aria-controls") === id));
     }
@@ -391,7 +403,7 @@
         toggle.onclick = () => popup(find("#" + id).hidden ? id : null);
     });
     document.addEventListener("click", event => {
-        if (!event.target.closest(".app-tools [aria-controls], .mobile-bar [aria-controls], #sync .text-link")) popup(null);
+        if (!event.target.closest(toggleSelector + ", #sync .text-link")) popup(null);
         if (compact.matches && event.target.closest(".paper")) showFiles(false);
     });
     document.addEventListener("keydown", event => {
@@ -401,48 +413,22 @@
         if (compact.matches) showFiles(false);
     });
     editor.addEventListener("keydown", event => {
+        // Some browsers navigate back on Backspace outside an editable field.
+        if (event.key === "Backspace" && event.target.closest(".note, pre")) {
+            event.preventDefault();
+            return;
+        }
         if (event.isComposing || !(event.ctrlKey || event.metaKey)) return;
         const key = event.key.toLowerCase();
-        if (key === "z" || key === "y") {
-            event.preventDefault();
-            const note = event.target.closest(".note");
-            const index = event.target.closest("[data-line]")?.dataset.line;
-            find(event.shiftKey || key === "y" ? "#redo" : "#undo").click();
-            if (note && !event.target.isConnected) {
-                const fallback = note.lastElementChild.dataset.line;
-                focusLine(note, note.querySelector('[data-line="' + index + '"]') ? index : fallback, true);
-            }
-        }
         if (key === "s" || key === "p") {
             event.preventDefault();
-            if (key === "p") search(true);
+            if (key === "p" && compact.matches && editor.dataset.view === "mobile") popup("phone-files");
+            else if (key === "p") search(true);
             else find("#save").click();
         }
     });
 
-    find("#add-task").onclick = () => {
-        const items = [t("带上雨伞", "Pack an umbrella"), t("装好水壶", "Fill the water bottle"), t("下载离线地图", "Download offline maps")];
-        const lines = file.text.split("\n");
-        const item = items.find(value => !file.text.includes(value)) || t("新待办", "New task");
-        const line = "- [ ] " + item;
-        const lastTask = lines.findLastIndex(raw => /^- \[[ xX]\] /.test(raw));
-        const index = lastTask === -1 ? lines.length : lastTask + 1;
-        lines.splice(index, 0, line);
-        commit(lines.join("\n"), null, index);
-        if (compact.matches && !document.fullscreenElement) switchView("mobile");
-        for (const note of [page, mirror]) {
-            const row = note.querySelector('[data-line="' + index + '"]');
-            if (row && note.clientHeight) {
-                note.scrollTop += row.getBoundingClientRect().top - note.getBoundingClientRect().top - note.clientHeight / 2;
-            }
-        }
-    };
-    find("#reset").onclick = () => {
-        commit(file.original);
-        setMode("ir");
-        openFile(session.index);
-    };
-    find("#save").onclick = () => {
+    find("#phone-save").onclick = find("#save").onclick = () => {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(new Blob([file.text], {type: "text/markdown;charset=utf-8"}));
         link.download = file.name + ".md";
@@ -470,11 +456,13 @@
         openFile(0);
         setMode("ir");
         popup("sync-panel");
-        find("#add-task").focus({preventScroll: true});
+        find("#next-file").focus({preventScroll: true});
     };
     document.addEventListener("languagechange", () => {
         session = sessions[Number(en())];
-        filter.placeholder = t("查找文稿", "Find a file");
+        toolbar(".desktop .format-bar", "headings bold italic strike | outline-icon ordered-list check outdent indent | quote line | code inline-code inline-math math-block | link image table");
+        toolbar(".mobile .format-bar", "undo-icon redo-icon headings bold outline-icon check more");
+        filter.placeholder = t("查找文件", "Find a file");
         openFile(session.index);
         setMode(mode.value);
     });

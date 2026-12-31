@@ -3,16 +3,24 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title data-en="Pure Markdown - Local files and local network sync">纯粹的 Markdown - 本地文件编辑器与局域网同步</title>
-    <meta name="description" content="纯粹的 Markdown（Pure Markdown）是一款轻量的跨平台 Markdown 编辑器。直接读写本地文件，电脑和手机在局域网内同步文稿，无需产品账号。">
+    <title data-en="Pure Markdown">纯粹的 Markdown</title>
+    <meta name="description" content="纯粹的 Markdown（Pure Markdown）是一款轻量编辑器。直接编辑本地 Markdown 文件，在局域网内同步，无需账号和订阅。">
     <link rel="canonical" href="https://b3log.org/puremd/">
-    <meta property="og:title" content="纯粹的 Markdown · Markdown，简单如初 · 多端同步，无需云端">
-    <meta property="og:description" content="直接打开本地 Markdown 文件，电脑和手机在局域网内直传。一次买断，全平台使用，同步无需订阅。">
-    <meta property="og:image" content="https://b3log.org/puremd/tea-hills.webp">
+    <meta property="og:title" content="纯粹的 Markdown">
+    <meta property="og:description" content="直接编辑本地 Markdown 文件，在局域网内同步，无需账号和订阅。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://b3log.org/puremd/">
     <link rel="icon" href="weave.svg" type="image/svg+xml">
-    <link rel="preload" href="tea-hills.webp" as="image">
+    <script>
+        // Keep links to sections from the original single-page site working.
+        function routeSection() {
+            const section = location.hash.slice(1);
+            const page = {platforms: "download", faq: "download", pricing: "pricing", license: "pricing", manifesto: "manifesto"};
+            if (Object.hasOwn(page, section)) location.replace(page[section] + ".html" + location.search + location.hash);
+        }
+        routeSection();
+        window.addEventListener("hashchange", routeSection);
+    </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="demo.css">
     <script defer src="demo.js"></script>
@@ -21,10 +29,15 @@
 <body id="top">
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <defs>
+            <path id="more-icon" d="M12 5h.1M12 12h.1M12 19h.1" stroke-width="3.6"/>
+            <path id="folder-open" d="M3 18V6q0-2 2-2h4l3 3h7q2 0 2 2M3 18l2-6q.4-1 2-1h15l-2 7q-.5 2-2 2H5q-2 0-2-2Z"/>
+            <path id="disk" d="M5 3h11l5 5v11q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM8 3v6h7V3M7 21v-6q0-2 2-2h6q2 0 2 2v6"/>
+            <path id="plus" d="M5 12h14M12 5v14"/>
             <path id="undo-icon" d="M9 5 3 11l6 6M3 11h11q7 0 7 8"/>
             <path id="redo-icon" d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/>
-            <path id="more-icon" d="M12 5h.1M12 12h.1M12 19h.1" stroke-width="3.6"/>
-            <path id="plus" d="M5 12h14M12 5v14"/>
+            <path id="tree" d="M5 3v14q0 1 1 1h4M5 7h5M13 4h8v6h-8zM13 15h8v6h-8z"/>
+            <path id="summary" d="M4 5h11M4 9h16M4 15h11M4 19h16"/>
+            <path id="format" d="M4 5h16m-8 0v14m-4 0h8M4 5v3m16-3v3"/>
             <path id="search" d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/>
             <path id="moon" d="M21 13.3A9 9 0 1 1 10.7 3 7.2 7.2 0 0 0 21 13.3Z"/>
             <path id="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4m0-15.6-1.4 1.4M5.6 18.4l-1.4 1.4"/>
@@ -40,23 +53,40 @@
             <path id="sync-icon" d="M3.5 10a3 3 0 0 1 3-3H20m-4-4 4 4-4 4M20.5 14a3 3 0 0 1-3 3H4m4 4-4-4 4-4"/>
             <path id="code" d="m7 6-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"/>
             <path id="history" d="M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v5l3 2"/>
-            <path id="leaf" d="M5 18C0 7 16 6 20 3c3 11-2 19-12 17M3 22l11-11"/>
+            <path id="eye" d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
             <path id="laptop" d="M4 16V6q0-2 2-2h12q2 0 2 2v10M2 17h20l1 2q0 1-2 1H3q-2 0-2-1Z"/>
             <path id="phone" d="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2ZM11 18h2"/>
             <path id="check" d="m4 12 5 5L20 6"/>
             <path id="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
             <path id="outline-icon" d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/>
+            <path id="fmt-headings" d="M5 4v16M19 4v16M5 12h14"/>
+            <path id="fmt-bold" d="M6 4h8a4 4 0 0 1 0 8H6zm0 8h9a4 4 0 0 1 0 8H6z"/>
+            <path id="fmt-italic" d="M10 4h10M4 20h10M15 4 9 20"/>
+            <path id="fmt-strike" d="M18 7c-1-5-12-5-12 0q0 3 6 5t6 5c0 5-11 5-12 0M3 12h18"/>
+            <path id="fmt-ordered-list" d="M3 5l2-1v5M3 15a2 2 0 1 1 4 0l-4 5h4M11 6h10M11 12h10M11 18h10"/>
+            <path id="fmt-check" d="M20 11v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10M8 11l4 4 9-10"/>
+            <path id="fmt-outdent" d="M3 4h18M3 20h18M11 9h10M11 15h10M7 9l-4 3 4 3"/>
+            <path id="fmt-indent" d="M3 4h18M3 20h18M11 9h10M11 15h10M3 9l4 3-4 3"/>
+            <path id="fmt-quote" d="M4 6h6v7q0 4-5 5l3-6H4zM14 6h6v7q0 4-5 5l3-6h-4z"/>
+            <path id="fmt-line" d="M3 12h18M8 5h8M8 19h8"/>
+            <path id="fmt-inline-code" d="M9 6l-6 6 6 6M15 6l6 6-6 6"/>
+            <path id="fmt-inline-math" d="M3 8l9 12M3 20l9-12M15 6a3 3 0 1 1 6 0l-6 6h6"/>
+            <path id="fmt-math-block" d="M19 7V4H5l8 8-8 8h14v-3"/>
+            <path id="fmt-link" d="M10 7l2-2a5 5 0 1 1 7 7l-2 2M14 17l-2 2a5 5 0 1 1-7-7l2-2M8 16l8-8"/>
+            <path id="fmt-image" d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 17l5-5 4 4 5-6 4 5M9 8h.1"/>
+            <path id="fmt-table" d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 9h18M3 14h18M9 9v11M15 9v11"/>
+            <path id="fmt-more" d="M4 6h16M9 6v12M6 18h6M15 14l3 3 3-3"/>
         </defs>
     </svg>
     <a class="skip" href="#main" data-en="Skip to content">跳到正文</a>
     <header class="site-header wrap">
         <a class="brand" href="#top"><img src="weave.svg" alt="" width="44" height="44"><span data-en="Pure Markdown">纯粹的 Markdown</span></a>
         <nav id="navigation" aria-label="导航" data-label="Navigation">
-            <a href="#editor" data-en="Editor">编辑体验</a>
+            <a href="#editor" data-en="Editor">编辑器</a>
             <a href="#sync" data-en="Local sync">局域网同步</a>
-            <a href="#platforms" data-en="Download">下载</a>
-            <a href="#pricing" data-en="Pricing">定价</a>
-            <a href="#faq" data-en="FAQ">常见问题</a>
+            <a href="download.html" data-en="Download">下载</a>
+            <a href="pricing.html" data-en="Pricing">定价</a>
+            <a href="manifesto.html" data-en="Manifesto">产品宣言</a>
         </nav>
         <div class="tools">
             <details id="language">
@@ -72,65 +102,70 @@
     </header>
     <main id="main">
         <section class="hero" aria-labelledby="headline">
-            <div class="scenery"></div>
             <div class="intro">
                 <h1 id="headline">
-                    <span data-en="Keep Markdown simple">Markdown，简单如初</span>
-                    <span data-en="Keep sync local">多端同步，无需云端</span>
+                    <span data-en="Keep Markdown simple.">Markdown&ensp;简单如初</span>
+                    <span data-en="Keep sync local.">多端同步&ensp;无需云端</span>
                 </h1>
-                <p><span data-en="A lightweight Markdown editor that works directly with local files"><span>一款轻量的跨平台 Markdown 编辑器，</span><span>直接读写本地文件</span></span>
-                    <span data-en="Sync over your local network, without an account or a subscription"><span>电脑和手机在局域网内直传，</span><span>无需账号，无需订阅</span></span></p>
-                <a class="primary" href="#platforms"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Free Download">免费下载</span></a>
+                <p><span data-en="Edit local Markdown files.">直接编辑本地 Markdown 文件</span><span data-en=" ">，</span><span data-en="Sync them over your local network.">在局域网内同步</span></p>
+                <a class="primary" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Free Download">免费下载</span></a>
             </div>
 
-            <figure id="editor" aria-label="互动示例" data-label="Interactive demo">
+            <figure id="editor" aria-label="编辑器只读演示" data-label="Read-only editor demo">
                 <div class="preview">
                     <div class="desktop">
                         <div class="titlebar">
                             <div class="window-controls">
-                                <i aria-hidden="true"></i>
-                                <button class="icon-button" id="search-files" aria-label="查找文稿" data-label="Find a file"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#search"/></svg></button>
-                                <button class="icon-button" id="sidebar-toggle" aria-label="切换文稿列表" data-label="Toggle files" aria-controls="files"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#panel"/></svg></button>
+                                <button id="folder-view" aria-controls="view-menu" aria-expanded="false"><span data-en="Samples">示例文件</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#down"/></svg></button>
+                                <input id="filter" type="search" aria-label="查找文件" data-label="Find a file" hidden>
+                                <button class="icon-button" id="search-files" aria-label="查找文件" data-label="Find a file"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#search"/></svg></button>
+                                <button class="icon-button" id="sidebar-toggle" aria-label="切换文件列表" data-label="Toggle files" aria-controls="files"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#panel"/></svg></button>
                             </div>
                             <div id="tabs" role="group" aria-label="页签" data-label="Open documents"></div>
-                            <button class="icon-button" id="new-file" aria-label="新建文稿" data-label="New document"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#plus"/></svg></button>
+                            <button class="icon-button" id="open-sample" aria-label="打开示例文件" data-label="Open sample" aria-controls="samples"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#plus"/></svg></button>
                             <div class="app-tools">
                                 <button class="icon-button sync-toggle" aria-label="局域网同步演示" data-label="Local sync demo" aria-controls="sync-panel"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#sync-icon"/></svg></button>
-                                <button class="icon-button" id="undo" aria-label="撤销" data-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#undo-icon"/></svg></button>
-                                <button class="icon-button" id="redo" aria-label="重做" data-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#redo-icon"/></svg></button>
-                                <button class="icon-button" id="outline-toggle" aria-label="文稿大纲" data-label="Outline" aria-controls="outline"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#outline-icon"/></svg></button>
+                                <button class="icon-button history-tool" disabled aria-label="撤销" data-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#undo-icon"/></svg></button>
+                                <button class="icon-button history-tool" disabled aria-label="重做" data-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#redo-icon"/></svg></button>
+                                <button class="icon-button" id="outline-toggle" aria-label="文档大纲" data-label="Outline" aria-controls="outline"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#outline-icon"/></svg></button>
                                 <button class="icon-button" id="more" aria-label="更多" data-label="More" aria-controls="file-menu"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#more-icon"/></svg></button>
                             </div>
+                            <div class="caption-controls" aria-hidden="true"><svg viewBox="0 0 120 24"><path d="M15 12h10m30-5h10v10H55zM95 7l10 10m0-10L95 17"/></svg></div>
                         </div>
+                        <div class="popup" id="view-menu" hidden>
+                            <button value="tree" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#tree"/></svg><span data-en="Tree view">树状视图</span></button>
+                            <button value="summary" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#summary"/></svg><span data-en="Summary view">摘要视图</span></button>
+                        </div>
+                        <div id="samples" class="popup" hidden></div>
                         <div id="file-menu" class="popup" hidden>
-                            <button id="edit"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source">切换源码编辑</span></button>
+                            <button id="toggle-format" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#format"/></svg><span data-en="Formatting toolbar">格式工具栏</span></button>
+                            <button id="toggle-source"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source view">切换源码视图</span></button>
                             <button id="save"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Save as .md">另存为 .md</span></button>
                             <button id="zoom"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#expand"/></svg><span data-en="Toggle full screen">切换全屏</span></button>
                         </div>
                         <div class="popup" id="outline" hidden></div>
                         <div class="workspace">
                             <div id="files">
-                                <input id="filter" type="search" aria-label="查找文稿" data-label="Find a file" hidden>
-                                <button class="folder" aria-controls="documents" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon chevron"><use href="#down"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#folder"/></svg><span data-en="Travel journal">旅行手记</span></button>
                                 <div id="documents"></div>
-                                <img class="sprig" src="tea-branch.webp" alt="" width="200" height="200">
                             </div>
                             <div class="paper">
+                                <div class="format-bar" aria-label="格式工具栏（只读）" data-label="Formatting toolbar (read-only)" role="group"></div>
                                 <div class="sheets">
-                                    <textarea id="source" spellcheck="false" aria-label="编辑 Markdown 源码" data-label="Edit Markdown source" hidden></textarea>
-                                    <div class="note" id="page" aria-label="电脑文稿" data-label="Desktop document"></div>
-                                </div>
-                                <div class="status">
-                                    <span role="status"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#leaf"/></svg><span id="save-state"></span></span>
-                                    <span id="count"></span>
-                                    <select id="mode" aria-label="编辑模式" data-label="Editing mode">
-                                        <option value="ir" data-en="Instant rendering">即时渲染</option>
-                                        <option value="wysiwyg" data-en="WYSIWYG">所见即所得</option>
-                                        <option value="split" data-en="Split view">分屏预览</option>
-                                        <option value="source" data-en="Source">源码编辑</option>
-                                    </select>
+                                    <pre id="source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
+                                    <div class="note" id="page" tabindex="0" aria-label="电脑端文档" data-label="Desktop document"></div>
                                 </div>
                             </div>
+                        </div>
+                        <div class="status">
+                            <span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#eye"/></svg><span data-en="Read-only">只读示例</span></span>
+                            <span id="doc-path" dir="auto"></span>
+                            <span id="count"></span>
+                            <select id="mode" aria-label="查看模式" data-label="View mode">
+                                <option value="ir" data-en="Instant rendering">即时渲染</option>
+                                <option value="wysiwyg" data-en="WYSIWYG">所见即所得</option>
+                                <option value="split" data-en="Split view">分屏预览</option>
+                                <option value="source" data-en="Source">源码视图</option>
+                            </select>
                         </div>
                     </div>
                     <div class="mobile">
@@ -144,117 +179,72 @@
                             </svg>
                         </div>
                         <div class="mobile-bar">
-                            <button class="icon-button" id="choose-file" aria-label="切换文稿" data-label="Switch file" aria-controls="phone-files"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#outline-icon"/></svg></button>
-                            <span class="file-name">春日茶山行</span>
+                            <button class="icon-button" id="choose-file" aria-label="切换文件" data-label="Switch file" aria-controls="phone-files"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#folder-open"/></svg></button>
+                            <div class="identity"><strong class="file-name"></strong><span data-en="Read-only">只读示例</span></div>
                             <button class="icon-button sync-toggle" aria-label="局域网同步演示" data-label="Local sync demo" aria-controls="sync-panel"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#sync-icon"/></svg></button>
+                            <button class="icon-button" id="phone-save" aria-label="另存为 .md" data-label="Save as .md"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#disk"/></svg></button>
+                            <button class="icon-button" id="phone-more" aria-label="更多" data-label="More" aria-controls="phone-menu"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#more-icon"/></svg></button>
                         </div>
-                        <div class="note" id="mirror" aria-label="手机文稿" data-label="Phone document"></div>
+                        <div class="note" id="mirror" tabindex="0" aria-label="手机端文档" data-label="Phone document"></div>
+                        <pre id="phone-source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
+                        <div class="format-bar" role="group" aria-label="格式工具栏（只读）" data-label="Formatting toolbar (read-only)"></div>
                         <div id="phone-files" class="popup" hidden></div>
-                        <span id="receipt" hidden></span>
+                        <div id="phone-menu" class="popup" hidden>
+                            <button id="phone-mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source view">切换源码视图</span></button>
+                            <button id="phone-next"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#file"/></svg><span data-en="View next sample">查看下一篇</span></button>
+                        </div>
                     </div>
                     <div id="sync-panel" class="popup" hidden>
                         <strong data-en="Local network sync · Demo">局域网同步 · 演示</strong>
                         <div class="pair"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#laptop"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#sync-icon"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#phone"/></svg></div>
-                        <p data-en="Add a task on the computer, then tick it on the phone. Both views use the same temporary document on this page.">在电脑上添加待办，再到手机上勾选它。两个界面共用网页内的临时文稿。</p>
-                        <button id="add-task"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#plus"/></svg><span data-en="Add a task">添加一条待办</span></button>
+                        <p data-en="Both views show the same read-only sample. Switch files to compare the desktop and phone layouts.">电脑和手机显示同一份只读示例。切换文件，即可对照两端的排版。</p>
+                        <button id="next-file" data-en="View next sample">查看下一篇</button>
                     </div>
                 </div>
                 <div id="switch-view">
                     <button value="desktop"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#laptop"/></svg><span data-en="Desktop">电脑</span></button>
                     <button value="mobile"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#phone"/></svg><span data-en="Phone">手机</span></button>
                 </div>
-                <figcaption>
-                    <span data-en="Edit either view or tick a task. This demo resets on refresh.">试着改写正文或勾选清单，电脑与手机会同步更新。刷新页面后重置。</span>
-                    <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#history"/></svg><span data-en="Reset sample">还原示例</span></button>
-                </figcaption>
+                <figcaption data-en="Read-only samples · Switch files or view the Markdown source">只读示例 · 可切换文件或查看 Markdown 源码</figcaption>
             </figure>
         </section>
 
         <div class="features content">
             <section>
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#folder"/></svg>
-                <h2 data-en="Open the original">直接打开原文件</h2>
-                <p data-en="Open a .md file or a whole folder without importing anything. Your files stay readable in other editors.">双击一篇 .md，或打开整个文件夹。无需导入，换个编辑器也能接着写。</p>
+                <h2 data-en="Local files">本地文件</h2>
+                <p data-en="Open a Markdown file or a whole folder without importing it. The same files work in other Markdown editors.">直接打开 Markdown 文件或整个文件夹，无需导入。文件也能在其他 Markdown 编辑器中打开。</p>
             </section>
             <section>
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg>
-                <h2 data-en="Write your way">四种桌面编辑模式</h2>
-                <p data-en="Switch between instant rendering, WYSIWYG, split preview and source on desktop. Mobile offers instant rendering and source.">桌面支持即时渲染、所见即所得、分屏预览和源码编辑。手机可在即时渲染和源码间切换。</p>
+                <h2 data-en="Editing modes">编辑模式</h2>
+                <p data-en="Switch between instant rendering and Markdown source. The desktop app also supports WYSIWYG editing and split preview.">可在即时渲染和 Markdown 源码之间切换。桌面端还支持所见即所得和分屏预览。</p>
             </section>
             <section>
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#history"/></svg>
-                <h2 data-en="Revisit a draft">从本地历史找回旧稿</h2>
-                <p data-en="Desktop saves as you pause. Open an earlier version in a new tab, then save a copy without touching the current draft.">桌面端停笔即自动保存。从本地历史打开旧稿，在新页签里核对，再另存一份。</p>
+                <h2 data-en="Local history">本地历史</h2>
+                <p data-en="The desktop app saves changes automatically. Open an earlier version from local history in a separate tab.">桌面端自动保存修改。可以从本地历史在独立页签中打开文件的旧版本。</p>
             </section>
         </div>
 
-        <section id="sync" class="band">
+        <section id="sync">
             <div class="content spread">
                 <div>
-                    <div class="eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#sync-icon"/></svg><span data-en="Local network sync">局域网同步</span></div>
-                    <h2 data-en="Pick up on your phone where you left off">电脑上写到一半，<br>手机上接着写</h2>
-                    <p data-en="Your devices exchange saved Markdown files directly over the same local network. Even if the internet goes down, they can still sync while your license is valid.">文稿在自己的设备间直接传递。只要授权有效，两台设备都在运行、局域网能互通，断了外网也能同步。</p>
-                    <a class="text-link" href="#editor"><span data-en="Try the checklist">试试同步清单</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
+                    <h2 data-en="Local network sync">局域网同步</h2>
+                    <p data-en="Devices transfer saved Markdown files directly, with no account or subscription. With a valid license, devices on the same local network can sync even when the internet is down.">设备间直传已保存的 Markdown 文件，无需账号和订阅。授权有效时，同一局域网内的设备即使断开外网也能同步。</p>
+                    <a class="text-link" href="#editor"><span data-en="Compare desktop and phone">查看双端示例</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
                 </div>
                 <ol>
                     <li><h3 data-en="Pair your devices">扫码配对</h3><p data-en="Scan the invitation or paste it on the other device. Check the names and four digits on both screens.">在同一局域网内扫码或粘贴邀请，核对两边的设备名和四位配对码。</p></li>
-                    <li><h3 data-en="Choose what to share">只共享选中的文件夹</h3><p data-en="Review the file list on both devices before enabling sync. Simply opening a file never starts sharing it.">双方先核对文稿清单，再确认开启双向同步。平时打开文件，不会自动共享。</p></li>
-                    <li><h3 data-en="Reconnect and carry on">回到同一网络，自动补齐</h3><p data-en="Only new or changed files are transferred. If both copies changed, you can keep both versions.">离线时照常写，重连后只传有变化的文稿。遇到两边都改过的文件，可以保留两份。</p></li>
+                    <li><h3 data-en="Choose folders to share">选择同步文件夹</h3><p data-en="Choose which folders to share and confirm the file list on each device to enable two-way sync.">选择共享范围，两台设备核对文件清单后开启双向同步。</p></li>
+                    <li><h3 data-en="Resume sync on reconnect">重连后继续同步</h3><p data-en="Sync transfers only new or changed files. If both copies changed, you can keep both versions.">重连后只传输新增或有改动的文件。两端都改过的文件可以保留两个版本。</p></li>
                 </ol>
             </div>
         </section>
 
-        <section id="platforms" class="content section">
-            <div class="section-heading">
-                <h2 data-en="Download Pure Markdown">下载纯粹的 Markdown</h2>
-                <p data-en="Download the app and explore the sample documents for free. Buy once to edit and sync your own files.">免费下载，打开应用即可查看示例文稿。一次买断后，便可编辑和同步自己的文稿。</p>
-            </div>
-            <div class="platform-list" role="group" aria-label="设备系统" data-label="Operating system">
-                <button value="windows">Windows</button>
-                <button value="macos">macOS</button>
-                <button value="linux">Linux</button>
-                <button value="android">Android</button>
-                <button value="ios">iOS / iPadOS</button>
-                <button value="harmony" data-en="HarmonyOS">原生鸿蒙</button>
-            </div>
-            <div class="platform-info" aria-live="polite">
-                <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#laptop"/></svg>
-                <div>
-                    <h3 id="platform-title"></h3>
-                    <p id="platform-text"></p>
-                </div>
-            </div>
-        </section>
-
-        <section id="pricing" class="band">
-            <div class="content spread">
-                <div>
-                    <div class="eyebrow" data-en="Personal license · Early bird pricing on our website">个人版 · 官网早鸟价</div>
-                    <h2 data-en="Buy once. No sync subscription">一次买断，同步免订阅</h2>
-                    <p data-en="Use one personal license across all platforms, with seven device slots and free upgrades to future versions. Activation and periodic license checks require internet access.">个人版全平台通用，含 7 个设备名额，后续大版本免费升级。首次激活和定期续验需要联网。</p>
-                    <a class="text-link" href="#license"><span data-en="How device slots work">了解设备授权</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
-                </div>
-                <div class="prices">
-                    <div><span data-en="Mainland China · Alipay">中国区 · 支付宝</span><strong>¥128</strong><span data-en="512 early licenses">共 512 份</span></div>
-                    <div><span data-en="International · PayPal">海外区 · PayPal</span><strong>US$32</strong><span data-en="512 early licenses">合计 512 份</span></div>
-                </div>
-            </div>
-        </section>
-
-        <section id="faq" class="content section">
-            <h2 data-en="Frequently asked questions">常见问题</h2>
-            <h3 data-en="Can I use just one computer?">只有一台电脑，可以用吗？</h3>
-            <p data-en="Yes. You can buy and activate the desktop or Android edition from our website on a single device. You don’t need to pair another device or create an account.">可以。使用桌面或 Android 官网版，在一台设备上就能购买和激活，无需配对其他设备，也无需注册账号。</p>
-            <h3 data-en="Can I open my files in a different editor?">换个编辑器，原稿还能继续用吗？</h3>
-            <p data-en="Yes. Files are ordinary UTF-8 .md or .markdown documents. Standard syntax follows CommonMark. Keep linked images alongside the files when moving them. Math and diagrams need compatible rendering support.">可以。文稿是普通的 UTF-8 编码 .md 或 .markdown 文件，基础语法遵循 CommonMark。迁移时请一并带走相对路径引用的图片，公式和图表需要对应的渲染支持。</p>
-            <h3 data-en="Do my documents go to a cloud service?">同步时，文稿会上传云端吗？</h3>
-            <p data-en="No. Paired devices transfer files directly over an encrypted connection on your local network. Both apps must be running. On a phone, bring the app to the foreground if sync pauses. Back up important files separately.">不会。已配对的设备在局域网内加密直传，需要两端同时运行。手机应用被系统挂起时，回到前台会继续尝试连接。同步没有云端副本，重要文件请另行备份。</p>
-            <h3 data-en="Does sync include images and attachments?">图片和附件也会同步吗？</h3>
-            <p data-en="No. Only saved Markdown files sync, up to 256 documents, 2 MiB per file and 32 MiB in total. Deleting a local file doesn’t delete the other copy.">不会。只同步已保存的 Markdown 文稿，最多 256 篇，单篇不超过 2 MiB，合计不超过 32 MiB。在本机删除文稿不会删除另一端的副本。</p>
-            <h3 data-en="Is the app free to try?">下载后能免费试用吗？</h3>
-            <p data-en="There’s no free trial. You can view sample documents and test the local network connection for free. Editing and syncing your own files requires a one-time purchase. Early bird pricing applies only to purchases on our website. For in-app purchases, the price shown in the App Store applies.">不提供免费试用。下载后可以免费查看示例文稿、测试局域网连接。编辑和同步自己的文稿需要一次性买断。早鸟价仅适用于官网直购，App Store 内购价格以商店显示为准。</p>
-            <h3 id="license" data-en="How do device slots and license checks work?">设备名额和定期续验是怎么回事？</h3>
-            <p data-en="Your personal license is permanent and includes seven device slots. A direct purchase uses one slot for the first device. A device verified directly by the store where you bought the app doesn’t use a slot. Each device using a slot gets 30 days of offline access. During the last seven days, the app automatically renews access for free when online. No documents are sent for verification.">个人版一次购买，永久有效。每份许可有 7 个设备名额，官网直购从第一台设备开始计数。由原购买商店直接验证的本机不占名额。占用名额的设备每次授权 30 天，剩余 7 天内打开应用并联网即可自动免费续验。续验不上传文稿。</p>
+        <section class="closing content">
+            <h2 data-en="Change one character, and only that character should change.">一字之改，应止于一字。</h2>
+            <a class="text-link" href="manifesto.html"><span data-en="Read our manifesto">阅读产品宣言</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
         </section>
     </main>
     <footer class="content">
