@@ -37,7 +37,6 @@
             <path id="redo-icon" d="m15 5 6 6-6 6m6-6H10q-7 0-7 8"/>
             <path id="tree" d="M5 3v14q0 1 1 1h4M5 7h5M13 4h8v6h-8zM13 15h8v6h-8z"/>
             <path id="summary" d="M4 5h11M4 9h16M4 15h11M4 19h16"/>
-            <path id="format" d="M4 5h16m-8 0v14m-4 0h8M4 5v3m16-3v3"/>
             <path id="search" d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/>
             <path id="moon" d="M21 13.3A9 9 0 1 1 10.7 3 7.2 7.2 0 0 0 21 13.3Z"/>
             <path id="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4m0-15.6-1.4 1.4M5.6 18.4l-1.4 1.4"/>
@@ -59,23 +58,6 @@
             <path id="check" d="m4 12 5 5L20 6"/>
             <path id="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
             <path id="outline-icon" d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/>
-            <path id="fmt-headings" d="M5 4v16M19 4v16M5 12h14"/>
-            <path id="fmt-bold" d="M6 4h8a4 4 0 0 1 0 8H6zm0 8h9a4 4 0 0 1 0 8H6z"/>
-            <path id="fmt-italic" d="M10 4h10M4 20h10M15 4 9 20"/>
-            <path id="fmt-strike" d="M18 7c-1-5-12-5-12 0q0 3 6 5t6 5c0 5-11 5-12 0M3 12h18"/>
-            <path id="fmt-ordered-list" d="M3 5l2-1v5M3 15a2 2 0 1 1 4 0l-4 5h4M11 6h10M11 12h10M11 18h10"/>
-            <path id="fmt-check" d="M20 11v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10M8 11l4 4 9-10"/>
-            <path id="fmt-outdent" d="M3 4h18M3 20h18M11 9h10M11 15h10M7 9l-4 3 4 3"/>
-            <path id="fmt-indent" d="M3 4h18M3 20h18M11 9h10M11 15h10M3 9l4 3-4 3"/>
-            <path id="fmt-quote" d="M4 6h6v7q0 4-5 5l3-6H4zM14 6h6v7q0 4-5 5l3-6h-4z"/>
-            <path id="fmt-line" d="M3 12h18M8 5h8M8 19h8"/>
-            <path id="fmt-inline-code" d="M9 6l-6 6 6 6M15 6l6 6-6 6"/>
-            <path id="fmt-inline-math" d="M3 8l9 12M3 20l9-12M15 6a3 3 0 1 1 6 0l-6 6h6"/>
-            <path id="fmt-math-block" d="M19 7V4H5l8 8-8 8h14v-3"/>
-            <path id="fmt-link" d="M10 7l2-2a5 5 0 1 1 7 7l-2 2M14 17l-2 2a5 5 0 1 1-7-7l2-2M8 16l8-8"/>
-            <path id="fmt-image" d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 17l5-5 4 4 5-6 4 5M9 8h.1"/>
-            <path id="fmt-table" d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 9h18M3 14h18M9 9v11M15 9v11"/>
-            <path id="fmt-more" d="M4 6h16M9 6v12M6 18h6M15 14l3 3 3-3"/>
         </defs>
     </svg>
     <a class="skip" href="#main" data-en="Skip to content">跳到正文</a>
@@ -86,7 +68,7 @@
             <a href="#sync" data-en="Local sync">局域网同步</a>
             <a href="download.html" data-en="Download">下载</a>
             <a href="pricing.html" data-en="Pricing">定价</a>
-            <a href="manifesto.html" data-en="Manifesto">产品宣言</a>
+            <a href="manifesto.html" data-en="Manifesto">宣言</a>
         </nav>
         <div class="tools">
             <details id="language">
@@ -138,7 +120,6 @@
                         </div>
                         <div id="samples" class="popup" hidden></div>
                         <div id="file-menu" class="popup" hidden>
-                            <button id="toggle-format" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#format"/></svg><span data-en="Formatting toolbar">格式工具栏</span></button>
                             <button id="toggle-source"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source view">切换源码视图</span></button>
                             <button id="save"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Save as .md">另存为 .md</span></button>
                             <button id="zoom"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#expand"/></svg><span data-en="Toggle full screen">切换全屏</span></button>
@@ -149,11 +130,8 @@
                                 <div id="documents"></div>
                             </div>
                             <div class="paper">
-                                <div class="format-bar" aria-label="格式工具栏（只读）" data-label="Formatting toolbar (read-only)" role="group"></div>
-                                <div class="sheets">
-                                    <pre id="source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
-                                    <div class="note" id="page" tabindex="0" aria-label="电脑端文档" data-label="Desktop document"></div>
-                                </div>
+                                <pre id="source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
+                                <div class="note" id="page" tabindex="0" aria-label="电脑端文档" data-label="Desktop document"></div>
                             </div>
                         </div>
                         <div class="status">
@@ -187,7 +165,6 @@
                         </div>
                         <div class="note" id="mirror" tabindex="0" aria-label="手机端文档" data-label="Phone document"></div>
                         <pre id="phone-source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
-                        <div class="format-bar" role="group" aria-label="格式工具栏（只读）" data-label="Formatting toolbar (read-only)"></div>
                         <div id="phone-files" class="popup" hidden></div>
                         <div id="phone-menu" class="popup" hidden>
                             <button id="phone-mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source view">切换源码视图</span></button>

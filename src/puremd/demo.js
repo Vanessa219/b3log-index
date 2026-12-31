@@ -148,35 +148,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
         return svg;
     }
 
-    // Match the client toolbars without exposing any document mutations.
-    const tools = {
-        "undo-icon": ["撤销", "Undo"], "redo-icon": ["重做", "Redo"],
-        headings: ["标题", "Heading"], bold: ["加粗", "Bold"], italic: ["斜体", "Italic"],
-        strike: ["删除线", "Strikethrough"], "outline-icon": ["无序列表", "Bullet list"],
-        "ordered-list": ["有序列表", "Numbered list"], check: ["任务列表", "Task list"],
-        outdent: ["减少缩进", "Outdent"], indent: ["增加缩进", "Indent"],
-        quote: ["引用", "Quote"], line: ["分隔线", "Divider"], code: ["代码块", "Code block"],
-        "inline-code": ["行内代码", "Inline code"], "inline-math": ["行内公式", "Inline math"],
-        "math-block": ["公式块", "Math block"], link: ["链接", "Link"], image: ["图片", "Image"],
-        table: ["表格", "Table"], more: ["更多格式", "More formatting"]
-    };
-    function toolbar(selector, layout) {
-        const bar = find(selector);
-        bar.replaceChildren();
-        for (const key of layout.split(" ")) {
-            if (key === "|") {
-                bar.append(document.createElement("i"));
-                continue;
-            }
-            const tool = document.createElement("button");
-            tool.disabled = true;
-            tool.title = t(...tools[key]);
-            tool.setAttribute("aria-label", tool.title);
-            tool.append(icon(key.endsWith("-icon") || key === "code" ? key : "fmt-" + key));
-            bar.append(tool);
-        }
-    }
-
     function button(label, action, glyph) {
         const node = document.createElement("button");
         if (glyph) node.append(icon(glyph));
@@ -233,11 +204,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
     }
     mode.onchange = () => setMode(mode.value);
     find("#toggle-source").onclick = () => setMode(source.hidden ? "source" : "ir");
-    find("#toggle-format").onclick = event => {
-        const bar = find(".desktop .format-bar");
-        bar.hidden = !bar.hidden;
-        event.currentTarget.setAttribute("aria-pressed", !bar.hidden);
-    };
     find("#phone-mode").onclick = () => {
         mirror.hidden = !mirror.hidden;
         phoneSource.hidden = !mirror.hidden;
@@ -460,8 +426,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
     };
     document.addEventListener("languagechange", () => {
         session = sessions[Number(en())];
-        toolbar(".desktop .format-bar", "headings bold italic strike | outline-icon ordered-list check outdent indent | quote line | code inline-code inline-math math-block | link image table");
-        toolbar(".mobile .format-bar", "undo-icon redo-icon headings bold outline-icon check more");
         filter.placeholder = t("查找文件", "Find a file");
         openFile(session.index);
         setMode(mode.value);
