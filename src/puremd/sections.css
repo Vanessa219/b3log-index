@@ -8,7 +8,7 @@ main.content {
 .section-heading { text-align: center; margin-bottom: clamp(36px, 3.8vw, 64px); }
 .section-heading h1 { font-size: clamp(37px, 4.1vw, 60px); }
 .section-heading p { margin: 19px auto 10px; font-size: 17px; text-wrap: balance; }
-.section-heading p span { display: inline-block; }
+.section-heading p:lang(zh-CN) span { display: inline-block; }
 .section-heading .text-link { font-size: 15px; }
 .section-heading .icon { width: 17px; }
 
@@ -22,15 +22,16 @@ main.content {
     text-align: left;
     line-height: 1.45;
     padding: 30px clamp(16px, 2vw, 32px);
-    border: 1px solid var(--edge);
-    border-radius: 14px;
-    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
 }
-.platform-list button:hover { border-color: var(--green); }
+.platform-list button:hover { background: var(--surface-hover); border-color: var(--accent); }
 .platform-list button[aria-pressed=true] {
-    background: var(--wash);
-    border-color: var(--green);
-    box-shadow: inset 0 0 0 1px var(--green);
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
 }
 .platform-list button[aria-pressed=true]::after {
     content: "";
@@ -39,39 +40,39 @@ main.content {
     right: 16px;
     width: 5px;
     height: 10px;
-    border: solid var(--green);
+    border: solid var(--accent);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
 }
 .platform-list img { grid-row: span 2; }
 .dark .platform-list :is([value=ios], [value=macos], [value=harmony]) img { filter: invert(1); }
 .platform-list strong { font-size: 19px; font-weight: 600; }
-.platform-list span { color: var(--copy); font-size: 14px; }
-#platform-info, .channel-note { margin-top: 16px; padding: 24px 32px; background: var(--wash); border-radius: 14px; }
+.platform-list span { color: var(--text-muted); font-size: 14px; }
+#platform-info, .channel-note { margin-top: 16px; padding: 24px 32px; background: var(--surface-muted); border-radius: var(--radius-panel); }
 #platform-info h2 { font-size: 20px; margin-bottom: 7px; }
 #platform-info p { min-height: 3.5em; }
 
 .pricing main.content, .manifesto main.content { max-width: 816px; }
 #pricing-title span { display: inline-block; }
-#pricing-title span + span { color: var(--green); }
+#pricing-title span + span { color: var(--accent); }
 :lang(en) #pricing-title span + span { margin-left: .2em; }
 .purchase-panel {
     padding: 32px clamp(24px, 4vw, 60px);
     text-align: center;
-    background: var(--panel);
-    border: 1px solid var(--edge);
-    border-radius: 16px;
-    box-shadow: 0 8px 24px #154b3310;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-dialog);
+    box-shadow: var(--shadow);
 }
 .purchase-panel h2 { font-size: 25px; }
 .price { display: flex; flex-direction: column; align-items: center; margin-block: 25px 30px; }
 .price strong {
-    color: var(--deep);
-    font: 600 clamp(40px, 4vw, 56px)/1.2 Georgia, serif;
+    color: var(--accent-hover);
+    font: 600 clamp(40px, 4vw, 56px)/1.2 var(--font-title);
     letter-spacing: -.035em;
     margin-block: 5px;
 }
-.price-limit { color: var(--copy); font-size: 14px; }
+.price-limit { color: var(--text-muted); font-size: 14px; }
 .purchase-actions { display: flex; justify-content: center; gap: 14px; }
 .purchase-actions a {
     display: grid;
@@ -79,18 +80,16 @@ main.content {
     min-width: 192px;
     min-height: 48px;
     padding: 7px 22px;
-    border-radius: 10px;
+    border-radius: var(--radius-block);
     font-weight: 600;
-    background: var(--green);
-    border: 1px solid var(--green);
-    color: var(--paper);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: var(--accent-contrast);
 }
-.purchase-actions a:hover { background: var(--deep); }
-.purchase-actions a + a { color: var(--deep); background: transparent; }
-.purchase-actions a + a:hover { background: var(--soft); }
+.purchase-actions a:hover { background: var(--accent-hover); }
+.purchase-actions a + a { color: var(--accent-hover); background: transparent; }
+.purchase-actions a + a:hover { background: var(--accent-soft); }
 #purchase-help { font-size: 14px; margin: 19px auto 0; max-width: 44em; }
-#purchase-help a { display: inline-block; color: var(--deep); text-decoration: underline; text-underline-offset: 4px; }
-:lang(en) #purchase-help a { margin-left: .35em; }
 .channel-note { font-size: 15px; }
 .channel-note p + p { margin-top: 5px; }
 
@@ -101,7 +100,7 @@ main.content {
 .questions h3 ~ h3 {
     padding-top: 24px;
     margin-top: 24px;
-    border-top: 1px solid var(--edge);
+    border-top: 1px solid var(--border);
 }
 .questions .text-link { margin-top: 30px; }
 
@@ -109,18 +108,18 @@ main.content {
 .manuscript {
     max-width: 36em;
     margin-inline: auto;
-    font: 18px/2 var(--serif);
+    font: 18px/2 var(--font-title);
 }
 .manuscript h1 {
     text-align: center;
     font-size: clamp(35px, 3.3vw, 48px);
     margin-bottom: clamp(38px, 4vw, 60px);
 }
-.manuscript h2 { color: var(--green); margin-block: 1.7em .7em; font-size: 1.56em; }
+.manuscript h2 { color: var(--accent); margin-block: 1.7em .7em; font-size: 1.56em; }
 .manuscript p { color: inherit; margin-top: .8em; }
-.manuscript hr { border: 0; border-top: 1px solid var(--green); width: 52px; margin: 3em auto 2.4em; }
+.manuscript hr { border: 0; border-top: 1px solid var(--accent); width: 52px; margin: 3em auto 2.4em; }
 .manuscript hr ~ p { text-align: center; }
-.manuscript p:last-child { color: var(--deep); font-size: 1.16em; }
+.manuscript p:last-child { color: var(--accent-hover); font-size: 1.16em; }
 .manuscript p:last-child span { display: inline-block; }
 
 @media (max-width: 970px) {
@@ -142,8 +141,7 @@ main.content {
     .platform-list img { width: 26px; height: 26px; margin-bottom: 3px; }
     .platform-list strong { font-size: 16px; }
     .platform-list span { font-size: 12px; }
-    #platform-info, .channel-note { padding: 22px; }
-    #platform-info, .channel-note { margin-top: 10px; }
+    #platform-info, .channel-note { padding: 22px; margin-top: 10px; }
     #platform-info p { min-height: 0; }
     .questions { margin-top: 62px; padding-inline: 6px; }
     .questions h2 { margin-bottom: 22px; }

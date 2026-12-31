@@ -29,7 +29,7 @@
 <body id="top">
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <defs>
-            <path id="more-icon" d="M12 5h.1M12 12h.1M12 19h.1" stroke-width="3.6"/>
+            <path id="more-icon" d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="4"/>
             <path id="folder-open" d="M3 18V6q0-2 2-2h4l3 3h7q2 0 2 2M3 18l2-6q.4-1 2-1h15l-2 7q-.5 2-2 2H5q-2 0-2-2Z"/>
             <path id="disk" d="M5 3h11l5 5v11q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM8 3v6h7V3M7 21v-6q0-2 2-2h6q2 0 2 2v6"/>
             <path id="plus" d="M5 12h14M12 5v14"/>
@@ -40,22 +40,21 @@
             <path id="search" d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/>
             <path id="moon" d="M21 13.3A9 9 0 1 1 10.7 3 7.2 7.2 0 0 0 21 13.3Z"/>
             <path id="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4m0-15.6-1.4 1.4M5.6 18.4l-1.4 1.4"/>
-            <path id="globe" d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM2 12h20M12 2c5.5 5 5.5 15 0 20C6.5 17 6.5 7 12 2Z"/>
+            <path id="globe" d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/>
             <path id="down" d="m6 9 6 6 6-6"/>
             <path id="arrow" d="M4 12h16m-6-6 6 6-6 6"/>
             <path id="bars" d="M3 5h18M3 12h18M3 19h18"/>
-            <path id="close" d="M5 5l14 14M19 5 5 19"/>
+            <path id="close" d="m6 6 12 12M6 18 18 6"/>
             <path id="download" d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/>
             <path id="panel" d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM9 4v16"/>
             <path id="folder" d="M5 5h5l2.5 2.5H19q2 0 2 2V17q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10.5h18"/>
             <path id="file" d="M7 3h6l6 6v10q0 2-2 2H7q-2 0-2-2V5q0-2 2-2ZM13 3v4q0 2 2 2h4M9 13h6m-6 4h4"/>
             <path id="sync-icon" d="M3.5 10a3 3 0 0 1 3-3H20m-4-4 4 4-4 4M20.5 14a3 3 0 0 1-3 3H4m4 4-4-4 4-4"/>
-            <path id="code" d="m7 6-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"/>
-            <path id="history" d="M3 10a9 9 0 1 1 2 8M3 4v6h6m3-3v5l3 2"/>
+            <path id="code" d="m7 6-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/>
+            <path id="history" d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2"/>
             <path id="eye" d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
-            <path id="laptop" d="M4 16V6q0-2 2-2h12q2 0 2 2v10M2 17h20l1 2q0 1-2 1H3q-2 0-2-1Z"/>
+            <path id="laptop" d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3m-4 0h8"/>
             <path id="phone" d="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2ZM11 18h2"/>
-            <path id="check" d="m4 12 5 5L20 6"/>
             <path id="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
             <path id="outline-icon" d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/>
         </defs>
@@ -90,7 +89,7 @@
                     <span data-en="Keep sync local.">多端同步&ensp;无需云端</span>
                 </h1>
                 <p><span data-en="Edit local Markdown files.">直接编辑本地 Markdown 文件</span><span data-en=" ">，</span><span data-en="Sync them over your local network.">在局域网内同步</span></p>
-                <a class="primary" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Free Download">免费下载</span></a>
+                <a class="primary" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Supported platforms">查看支持的平台</span></a>
             </div>
 
             <figure id="editor" aria-label="编辑器只读演示" data-label="Read-only editor demo">
@@ -99,8 +98,8 @@
                         <div class="titlebar">
                             <div class="window-controls">
                                 <button id="folder-view" aria-controls="view-menu" aria-expanded="false"><span data-en="Samples">示例文件</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#down"/></svg></button>
-                                <input id="filter" type="search" aria-label="查找文件" data-label="Find a file" hidden>
-                                <button class="icon-button" id="search-files" aria-label="查找文件" data-label="Find a file"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#search"/></svg></button>
+                                <input id="filter" type="search" autocomplete="off" maxlength="255" spellcheck="false" aria-label="查找文件" data-label="Find a file" hidden>
+                                <button class="icon-button" id="search-files" aria-controls="filter" aria-expanded="false" aria-label="查找文件" data-label="Find a file"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#search"/></svg></button>
                                 <button class="icon-button" id="sidebar-toggle" aria-label="切换文件列表" data-label="Toggle files" aria-controls="files"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#panel"/></svg></button>
                             </div>
                             <div id="tabs" role="group" aria-label="页签" data-label="Open documents"></div>
@@ -122,16 +121,17 @@
                         <div id="file-menu" class="popup" hidden>
                             <button id="toggle-source"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source view">切换源码视图</span></button>
                             <button id="save"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Save as .md">另存为 .md</span></button>
-                            <button id="zoom"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#expand"/></svg><span data-en="Toggle full screen">切换全屏</span></button>
+                            <button id="zoom" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#expand"/></svg><span data-en="Toggle full screen">切换全屏</span></button>
                         </div>
                         <div class="popup" id="outline" hidden></div>
+                        <div class="popup" id="fullscreen-status" role="status" data-en="Your browser blocked full screen." hidden>浏览器未允许切换全屏。</div>
                         <div class="workspace">
                             <div id="files">
                                 <div id="documents"></div>
                             </div>
                             <div class="paper">
-                                <pre id="source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
-                                <div class="note" id="page" tabindex="0" aria-label="电脑端文档" data-label="Desktop document"></div>
+                                <pre id="source" role="region" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
+                                <div class="note" id="page" role="region" tabindex="0" aria-label="电脑端文档" data-label="Desktop document"></div>
                             </div>
                         </div>
                         <div class="status">
@@ -163,8 +163,8 @@
                             <button class="icon-button" id="phone-save" aria-label="另存为 .md" data-label="Save as .md"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#disk"/></svg></button>
                             <button class="icon-button" id="phone-more" aria-label="更多" data-label="More" aria-controls="phone-menu"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#more-icon"/></svg></button>
                         </div>
-                        <div class="note" id="mirror" tabindex="0" aria-label="手机端文档" data-label="Phone document"></div>
-                        <pre id="phone-source" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
+                        <div class="note" id="mirror" role="region" tabindex="0" aria-label="手机端文档" data-label="Phone document"></div>
+                        <pre id="phone-source" role="region" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
                         <div id="phone-files" class="popup" hidden></div>
                         <div id="phone-menu" class="popup" hidden>
                             <button id="phone-mode"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#code"/></svg><span data-en="Toggle source view">切换源码视图</span></button>
@@ -212,8 +212,8 @@
                     <a class="text-link" href="#editor"><span data-en="Compare desktop and phone">查看双端示例</span><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#arrow"/></svg></a>
                 </div>
                 <ol>
-                    <li><h3 data-en="Pair your devices">扫码配对</h3><p data-en="Scan the invitation or paste it on the other device. Check the names and four digits on both screens.">在同一局域网内扫码或粘贴邀请，核对两边的设备名和四位配对码。</p></li>
-                    <li><h3 data-en="Choose folders to share">选择同步文件夹</h3><p data-en="Choose which folders to share and confirm the file list on each device to enable two-way sync.">选择共享范围，两台设备核对文件清单后开启双向同步。</p></li>
+                    <li><h3 data-en="Pair your devices">扫码配对</h3><p data-en="Connect both devices to the same private IPv4 subnet. Scan or paste the invitation and check both device names and the four digits.">将两台设备连到同一私有 IPv4 子网。扫码或粘贴邀请，核对两端的设备名和四位配对码。</p></li>
+                    <li><h3 data-en="Choose folders to share">选择同步文件夹</h3><p data-en="Choose a local folder on desktop or Synced documents on mobile and HarmonyOS. Review the file list on both devices and enable two-way sync.">桌面端选择本地文件夹，移动端和鸿蒙端使用「同步文稿」。两端核对文件清单后开启双向同步。</p></li>
                     <li><h3 data-en="Resume sync on reconnect">重连后继续同步</h3><p data-en="Sync transfers only new or changed files. If both copies changed, you can keep both versions.">重连后只传输新增或有改动的文件。两端都改过的文件可以保留两个版本。</p></li>
                 </ol>
             </div>

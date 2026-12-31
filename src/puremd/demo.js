@@ -18,7 +18,7 @@
 
     const samples = [
         [
-            `# 产品宣言
+            `# 纯粹的 Markdown
 
 Markdown 的可贵之处，在于以极少的符号，赋予纯文本清晰的结构。
 
@@ -37,7 +37,7 @@ Markdown 的可贵之处，在于以极少的符号，赋予纯文本清晰的�
 本地，不应止于一台设备。
 
 文档在局域网内直接传递，留在自己选择的设备上。`,
-            `# Manifesto
+            `# Pure Markdown
 
 The beauty of Markdown is how a handful of symbols give plain text a clear structure.
 
@@ -132,14 +132,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
     ];
     const folderFor = index => folders.find(folder => folder.entries.includes(index));
 
-    const sessions = [0, 1].map(lang => ({
-        docs: samples.map(pair => {
-            const text = pair[lang];
-            return {name: text.split("\n", 1)[0].slice(2), text};
-        }),
-        open: [0, 1], index: 0
-    }));
-    let session;
+    const session = {open: [0, 1], index: 0};
     let file;
 
     function icon(id) {
@@ -163,7 +156,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         const rows = document.createDocumentFragment();
         file.text.split("\n").forEach((raw, index) => {
             if (!raw.trim()) return;
-            const marker = raw.match(/^(#{1,6} |> |- \[[ xX]\] )/)?.[0] || "";
+            const marker = raw.match(/^(#{1,2} |> |- \[ \] )/)?.[0] || "";
             const text = raw.slice(marker.length);
             const tag = {"# ": "h3", "## ": "h4", "> ": "blockquote"}[marker] || "p";
             const row = document.createElement(tag);
@@ -172,7 +165,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
                 row.className = "task";
                 const input = document.createElement("input");
                 input.type = "checkbox";
-                input.defaultChecked = marker[3] !== " ";
                 input.disabled = true;
                 input.setAttribute("aria-label", text);
                 row.append(input);
@@ -192,8 +184,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         phoneSource.textContent = source.textContent = file.text;
         mirror.replaceChildren(rows.cloneNode(true));
         page.replaceChildren(rows);
-        const count = Array.from(file.text.replace(/\s/g, "")).length;
-        find("#count").textContent = count + t(" 字符", " chars");
+        find("#count").textContent = file.text.length.toLocaleString(document.documentElement.lang) + t(" 字符", " characters");
     }
 
     function setMode(value) {
@@ -215,6 +206,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         for (const index of indices) {
             const {name, text} = session.docs[index];
             const entry = button(name, () => openFile(index), "file");
+            entry.dataset.file = index;
             entry.setAttribute("aria-current", index === session.index);
             if (summary) {
                 const excerpt = document.createElement("small");
@@ -265,13 +257,15 @@ The desktop app also supports WYSIWYG editing and split preview.`
             const tab = document.createElement("div");
             tab.className = "tab";
             const select = button(name, () => openFile(index), "file");
+            select.dataset.file = index;
             select.setAttribute("aria-current", session.index === index);
             tab.append(select);
             if (session.open.length > 1) {
                 const close = button("", () => {
                     session.open.splice(session.open.indexOf(index), 1);
-                    if (session.index === index) openFile(session.open.at(-1));
-                    else drawTabs();
+                    drawTabs();
+                    openFile(session.index === index ? session.open.at(-1) : session.index);
+                    tabs.querySelector("[aria-current=true]").focus({preventScroll: true});
                 }, "close");
                 close.className = "close-tab";
                 close.title = t("关闭 ", "Close ") + name;
@@ -280,8 +274,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
             }
             tabs.append(tab);
         }
-        const active = tabs.querySelector("[aria-current=true]").parentElement;
-        tabs.scrollLeft = active.offsetLeft + active.offsetWidth - tabs.clientWidth;
     }
 
     function showFiles(show) {
@@ -291,6 +283,8 @@ The desktop app also supports WYSIWYG editing and split preview.`
     }
     find("#sidebar-toggle").onclick = () => showFiles(files.hidden);
     compact.onchange = () => {
+        closePopup();
+        tabFrame ??= requestAnimationFrame(revealTab);
         showFiles(!compact.matches);
         switchView("desktop");
     };
@@ -301,6 +295,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         const searchButton = find("#search-files");
         const label = show ? t("关闭查找", "Close search") : t("查找文件", "Find a file");
         searchButton.setAttribute("aria-label", label);
+        searchButton.setAttribute("aria-expanded", show);
         searchButton.title = label;
         searchButton.querySelector("use").setAttribute("href", show ? "#close" : "#search");
         if (show) {
@@ -314,24 +309,48 @@ The desktop app also supports WYSIWYG editing and split preview.`
     find("#search-files").onclick = () => search(filter.hidden || files.hidden);
     filter.oninput = drawFolder;
     filter.onkeydown = event => {
-        if (event.key === "Enter") find("#documents button[aria-current]")?.click();
+        if (event.key !== "Enter" || event.isComposing) return;
+        const result = find("#documents > [data-file], #documents > div:not([hidden]) > [data-file]");
+        if (result) openFile(Number(result.dataset.file));
     };
 
+    // Measure the tab strip once after the new tab and sidebar state have settled.
+    let tabFrame;
+    function revealTab() {
+        tabFrame = null;
+        const active = tabs.querySelector("[aria-current=true]").parentElement;
+        if (active.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = active.offsetLeft;
+        else if (active.offsetLeft + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+            tabs.scrollLeft = active.offsetLeft + active.offsetWidth - tabs.clientWidth;
+        }
+    }
+
     function openFile(index) {
-        session.index = index;
-        file = session.docs[index];
         const folder = folderFor(index);
+        const collapsed = !folder.open;
         folder.open = true;
-        if (!session.open.includes(index)) session.open.push(index);
-        search(false);
-        drawTabs();
-        listFiles(find("#phone-files"));
-        listFiles(find("#samples"));
-        find(".file-name").textContent = file.name;
-        find("#doc-path").textContent = [find("#folder-view span").textContent, t(...folder.name), file.name + ".md"].join(" / ");
-        renderNote();
-        phoneSource.scrollTop = source.scrollTop = page.scrollTop = mirror.scrollTop = 0;
+        session.index = index;
+        if (!session.open.includes(index)) {
+            session.open.push(index);
+            drawTabs();
+        }
+        const focusDocument = document.activeElement === filter || (compact.matches && files.contains(document.activeElement));
+        if (!filter.hidden) search(false);
+        else if (collapsed) drawFolder();
         if (compact.matches) showFiles(false);
+        if (file !== session.docs[index]) {
+            file = session.docs[index];
+            for (const entry of all("#editor [data-file]")) {
+                const current = String(Number(entry.dataset.file) === index);
+                if (entry.getAttribute("aria-current") !== current) entry.setAttribute("aria-current", current);
+            }
+            find(".file-name").textContent = file.name;
+            find("#doc-path").textContent = t(...folder.name) + " › " + file.name;
+            renderNote();
+            phoneSource.scrollTop = source.scrollTop = page.scrollTop = mirror.scrollTop = 0;
+        }
+        if (focusDocument) (page.hidden ? source : page).focus({preventScroll: true});
+        tabFrame ??= requestAnimationFrame(revealTab);
     }
     find("#phone-next").onclick = find("#next-file").onclick = () => openFile((session.index + 1) % session.docs.length);
 
@@ -339,7 +358,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         const list = find("#outline");
         list.replaceChildren();
         file.text.split("\n").forEach((line, index) => {
-            const match = /^(#{1,6}) (.+)$/.exec(line);
+            const match = /^(#{1,2}) (.+)$/.exec(line);
             if (!match) return;
             const heading = button(match[2], () => {
                 if (page.hidden) setMode("ir");
@@ -350,45 +369,73 @@ The desktop app also supports WYSIWYG editing and split preview.`
             heading.style.paddingLeft = 12 * match[1].length + "px";
             list.append(heading);
         });
-        if (!list.childElementCount) list.textContent = t("文档中还没有标题", "No headings yet");
     }
 
-    const toggleSelector = "#editor [aria-controls]:not(#sidebar-toggle)";
+    const toggleSelector = "#editor [aria-controls]:not(#sidebar-toggle, #search-files)";
     const toggles = all(toggleSelector);
-    function popup(id) {
+    let popup;
+    let opener;
+
+    function closePopup() {
+        if (!popup) return;
+        const restoreFocus = popup.contains(document.activeElement);
+        popup.hidden = true;
+        popup = null;
+        opener.setAttribute("aria-expanded", false);
+        if (restoreFocus) opener.focus({preventScroll: true});
+    }
+
+    function openPopup(toggle) {
+        closePopup();
+        const id = toggle.getAttribute("aria-controls");
         if (id === "outline") outline();
         if (id === "samples") {
-            const left = Math.min(find("#open-sample").offsetLeft, find(".desktop").clientWidth - 198);
+            const left = Math.min(toggle.offsetLeft, find(".desktop").clientWidth - 198);
             find("#samples").style.left = left + "px";
         }
-        all("#editor .popup").forEach(panel => panel.hidden = panel.id !== id);
-        toggles.forEach(toggle => toggle.setAttribute("aria-expanded", toggle.getAttribute("aria-controls") === id));
+        opener = toggle;
+        popup = find("#" + id);
+        popup.hidden = false;
+        opener.setAttribute("aria-expanded", true);
+        popup.querySelector("button").focus({preventScroll: true});
     }
     toggles.forEach(toggle => {
-        const id = toggle.getAttribute("aria-controls");
-        toggle.onclick = () => popup(find("#" + id).hidden ? id : null);
+        toggle.setAttribute("aria-expanded", false);
+        toggle.onclick = () => {
+            if (popup && opener === toggle) closePopup();
+            else openPopup(toggle);
+        };
     });
     document.addEventListener("click", event => {
-        if (!event.target.closest(toggleSelector + ", #sync .text-link")) popup(null);
-        if (compact.matches && event.target.closest(".paper")) showFiles(false);
+        if (popup && !event.target.closest(toggleSelector + ", #sync .text-link")) closePopup();
+        if (compact.matches && !files.hidden && event.target.closest(".paper")) showFiles(false);
     });
-    document.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-        popup(null);
-        search(false);
-        if (compact.matches) showFiles(false);
+    document.addEventListener("focusin", event => {
+        if (popup && !popup.contains(event.target) && !opener.contains(event.target)) closePopup();
     });
     editor.addEventListener("keydown", event => {
+        if (event.isComposing) return;
+        if (event.key === "Escape") {
+            if (popup) closePopup();
+            else if (!filter.hidden) {
+                search(false);
+                find(compact.matches ? "#sidebar-toggle" : "#search-files").focus();
+            } else if (compact.matches && !files.hidden) {
+                showFiles(false);
+                find("#sidebar-toggle").focus();
+            }
+            return;
+        }
         // Some browsers navigate back on Backspace outside an editable field.
         if (event.key === "Backspace" && event.target.closest(".note, pre")) {
             event.preventDefault();
             return;
         }
-        if (event.isComposing || !(event.ctrlKey || event.metaKey)) return;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
         const key = event.key.toLowerCase();
         if (key === "s" || key === "p") {
             event.preventDefault();
-            if (key === "p" && compact.matches && editor.dataset.view === "mobile") popup("phone-files");
+            if (key === "p" && event.target.closest(".mobile")) openPopup(find("#choose-file"));
             else if (key === "p") search(true);
             else find("#save").click();
         }
@@ -402,8 +449,20 @@ The desktop app also supports WYSIWYG editing and split preview.`
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
     const zoom = find("#zoom");
+    const fullscreenStatus = find("#fullscreen-status");
+    let statusTimer;
     zoom.hidden = !document.fullscreenEnabled;
-    zoom.onclick = () => document.fullscreenElement ? document.exitFullscreen() : editor.requestFullscreen();
+    zoom.onclick = async () => {
+        clearTimeout(statusTimer);
+        fullscreenStatus.hidden = true;
+        try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await editor.requestFullscreen();
+        } catch {
+            fullscreenStatus.hidden = false;
+            statusTimer = setTimeout(() => fullscreenStatus.hidden = true, 3500);
+        }
+    };
     document.onfullscreenchange = () => {
         zoom.setAttribute("aria-pressed", !!document.fullscreenElement);
         zoom.querySelector("use").setAttribute("href", document.fullscreenElement ? "#close" : "#expand");
@@ -417,15 +476,25 @@ The desktop app also supports WYSIWYG editing and split preview.`
     switchView("desktop");
     find("#sync .text-link").onclick = event => {
         event.preventDefault();
-        editor.scrollIntoView({block: "center"});
         switchView("desktop");
         openFile(0);
         setMode("ir");
-        popup("sync-panel");
-        find("#next-file").focus({preventScroll: true});
+        mirror.hidden = false;
+        phoneSource.hidden = true;
+        page.scrollTop = mirror.scrollTop = 0;
+        editor.scrollIntoView({block: "center"});
+        openPopup(find(".desktop .sync-toggle"));
     };
     document.addEventListener("languagechange", () => {
-        session = sessions[Number(en())];
+        closePopup();
+        session.docs = samples.map(pair => {
+            const text = t(...pair);
+            return {name: text.split("\n", 1)[0].slice(2), text};
+        });
+        listFiles(find("#phone-files"));
+        listFiles(find("#samples"));
+        drawTabs();
+        if (filter.hidden) drawFolder();
         filter.placeholder = t("查找文件", "Find a file");
         openFile(session.index);
         setMode(mode.value);
