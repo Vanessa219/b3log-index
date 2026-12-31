@@ -59,28 +59,28 @@
 
     const platforms = {
         windows: [
-            "Windows x64 已验证多页签、自动保存、冲突处理和本机双实例同步。",
-            "Tested on Windows x64 with multiple tabs, autosave, conflict handling and sync between two app instances."
+            "运行 .exe 安装程序，按提示完成安装。打开应用，选择「购买永久版」或恢复已有购买。",
+            "Run the .exe installer, then open the app to buy a lifetime license or restore a purchase."
         ],
         macos: [
-            "计划提供 macOS 桌面版。安装和系统文件关联仍待实机验证。",
-            "A desktop edition is planned. Installation and file associations still need testing on a Mac."
+            "打开 .dmg 文件，将「纯粹的 Markdown」拖入「应用程序」文件夹，再从那里启动应用。",
+            "Open the .dmg file, drag Pure Markdown into the Applications folder, then launch it from there."
         ],
         linux: [
-            "已在 Ubuntu 22.04（WSLg，x64）验证四种编辑模式。各发行版的安装和系统集成仍在测试。",
-            "All four editing modes have been tested on Ubuntu 22.04 (WSLg, x64). Distribution-specific installation and integration checks are pending."
+            "在文件属性中允许执行 AppImage 文件，双击即可运行，无需安装。",
+            "Mark the AppImage as executable in your file properties, then double-click to run it. No installation needed."
         ],
         android: [
-            "目标为 Android 8.0 及以上，需可用的系统 WebView。已用小米 9 青春版与 Windows 测试配对和重连。",
-            "Targets Android 8.0 or newer with a working system WebView. Pairing and reconnection tested between a Mi 9 Lite and Windows."
+            "适用于 Android 8.0 及以上版本，需启用系统 WebView。安装官网版 APK 后，可在本机购买或恢复授权。",
+            "Requires Android 8.0 or later with Android System WebView enabled. Install the APK from our website to buy or restore a license on this device."
         ],
         ios: [
-            "目标为 iOS 16 和 iPadOS 16 及以上。同步引擎已通过桌面互通测试，仍待 iPhone 和 iPad 真机验证。",
-            "Targets iOS 16 and iPadOS 16 or later. The sync engine has passed desktop interoperability tests. Device testing is pending."
+            "适用于 iOS 16 和 iPadOS 16 及以上版本。在 App Store 搜索「纯粹的 Markdown」，安装后可在应用内购买或恢复购买。",
+            "Requires iOS 16 or iPadOS 16 or later. Search for Pure Markdown in the App Store, then buy or restore your purchase in the app."
         ],
         harmony: [
-            "目标为 HarmonyOS 5.0 及以上，计划覆盖手机、平板、折叠屏、PC 和二合一设备。仍待签名和真机验证。",
-            "Targets HarmonyOS 5.0 or later on phones, tablets, foldables, PCs and 2-in-1 devices. Signing and device testing are pending."
+            "适用于 HarmonyOS 5.0 及以上版本的手机、平板、折叠屏、PC 和二合一设备。在华为应用市场安装后，打开应用恢复已有授权。",
+            "Requires HarmonyOS 5.0 or later on phones, tablets, foldables, PCs and 2-in-1 devices. Install from AppGallery, then open the app to restore an existing license."
         ]
     };
 
@@ -109,7 +109,6 @@
     if (platform) {
         platformButtons.forEach(button => button.onclick = () => selectPlatform(button.value));
         find(".primary").onclick = () => selectPlatform(detectPlatform());
-        find('[href="#license"]').onclick = () => find("#license").open = true;
     }
 
     const copy = Array.from(all("[data-en]"), element => [element, element.cloneNode(true)]);

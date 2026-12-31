@@ -143,10 +143,10 @@ h1 {
     letter-spacing: -.03em;
     font-weight: 750;
 }
-h1 span, .intro p span { display: block; }
-h1 span { padding-left: .55em; }
+h1 span, .intro p > span { display: block; }
+.intro p span span { display: inline-block; }
 h1 span + span { color: var(--green); font-size: .94em; letter-spacing: .025em; margin-top: .07em; }
-:lang(en) h1 span { padding-left: 0; letter-spacing: -.04em; }
+:lang(en) h1 span { letter-spacing: -.04em; }
 .intro p { margin: 22px auto 0; font-size: clamp(17px, 1.29vw, 20px); letter-spacing: .015em; line-height: 1.8; }
 .primary {
     display: flex;
@@ -216,12 +216,8 @@ h1 span + span { color: var(--green); font-size: .94em; letter-spacing: .025em; 
 .prices strong { display: block; font: bold clamp(32px, 4vw, 55px)/1.55 Georgia, serif; color: var(--green); letter-spacing: -.04em; }
 #faq { max-width: 860px; }
 #faq h2 { text-align: center; margin-bottom: 40px; }
-#faq details { border-bottom: 1px solid var(--edge); }
-#faq summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; font-size: 18px; font-weight: 550; padding: 21px 0; }
-#faq summary:hover { color: var(--green); }
-#faq summary::after { content: "+"; font: 26px/1 Arial, sans-serif; color: var(--green); }
-#faq details[open] summary::after { content: "−"; }
-#faq p { padding: 0 42px 24px 0; }
+#faq h3 { margin-bottom: 9px; }
+#faq p + h3 { margin-top: 26px; border-top: 1px solid var(--edge); padding-top: 26px; }
 footer { border-top: 1px solid var(--edge); display: flex; gap: 26px; align-items: center; padding-block: 34px; color: var(--copy); font-size: 14px; }
 footer .brand { margin-right: auto; font-size: 17px; }
 footer .icon { width: 17px; height: 17px; transform: rotate(-90deg); }
@@ -273,9 +269,7 @@ footer .text-link:hover .icon { transform: translateY(-3px) rotate(-90deg); }
     .intro { padding-top: 38px; }
     h1 { font-size: clamp(23px, 7.7vw, 48px); }
     h1 span + span { margin-top: .16em; }
-    .intro p { font-size: 15px; max-width: 27em; line-height: 1.75; margin-top: 18px; }
-    .intro p { text-wrap: balance; }
-    .intro p span { display: inline; }
+    .intro p { font-size: 15px; max-width: 27em; line-height: 1.75; margin-top: 18px; text-wrap: balance; }
     :lang(en) h1 { font-size: min(7.4vw, 46px); }
     .primary { margin-top: 25px; gap: 8px; padding: 0 22px; min-height: 48px; font-size: 15px; }
     .primary .icon { width: 18px; height: 18px; }
@@ -292,8 +286,8 @@ footer .text-link:hover .icon { transform: translateY(-3px) rotate(-90deg); }
     .platform-info .icon { width: 32px; height: 32px; }
     .prices strong { font-size: 39px; }
     #faq h2 { margin-bottom: 26px; }
-    #faq summary { font-size: 16px; padding: 17px 0; }
-    #faq p { padding-right: 12px; }
+    #faq h3 { font-size: 17px; }
+    #faq p + h3 { margin-top: 20px; padding-top: 20px; }
     footer.content { font-size: 13px; flex-wrap: wrap; justify-content: space-between; gap: 15px; }
     footer .brand { width: 100%; }
 }
