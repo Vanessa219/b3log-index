@@ -68,7 +68,34 @@
 #documents button:is(:hover, :focus-visible) { background: var(--surface-hover); }
 #documents button[aria-current=true] { color: var(--accent); background: var(--accent-soft); font-weight: 550; }
 .paper { display: flex; flex: 1; min-width: 0; background: var(--surface-solid); overflow: hidden; }
-#files:not([hidden]) + .paper { border-radius: var(--radius-panel) 0 0 var(--radius-panel); }
+#files:not([hidden]) + #outline[hidden] + .paper,
+#files:not([hidden]) + #outline { border-radius: var(--radius-panel) 0 0 var(--radius-panel); }
+#outline {
+    flex: none;
+    width: min(21%, 220px);
+    overflow: auto;
+    border-right: 1px solid var(--border);
+    background: var(--surface-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+#outline-title { padding: 8px 14px; font: inherit; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+#headings { padding: 6px; }
+#headings button {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 8px;
+    margin-bottom: 2px;
+    text-align: left;
+    border-radius: var(--radius-control);
+    overflow-wrap: anywhere;
+}
+#headings [data-level="2"] { padding-left: 22px; }
+#headings button:is(:hover, :focus-visible) { background: var(--surface-hover); }
+#headings button[aria-current] { color: var(--accent); background: var(--accent-soft); }
+#editor[data-mode=source] #headings button::before { content: "H" attr(data-level); font: 12px var(--font-family-code); }
 .note, #source, #phone-source {
     width: 100%;
     min-width: 0;
@@ -218,7 +245,6 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 #samples { right: auto; width: 190px; }
 #view-menu button[aria-pressed=true]::after { content: "✓"; color: var(--accent); margin-left: auto; }
 #file-menu { right: 128px; }
-#outline { right: 158px; }
 #phone-files, #phone-menu {
     inset: auto 0 0;
     padding: 9px 6px 16px;
@@ -241,16 +267,20 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 }
 @keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
 
-/* Show Markdown markers on hover in the instant rendering view. */
-#page [data-mark] { position: relative; }
-#editor[data-mode=ir] #page [data-mark]:hover::before {
-    content: attr(data-mark);
-    position: absolute;
-    right: 100%;
-    margin-right: 6px;
-    font: 14px/1.5 var(--font-family-code);
+/* In instant rendering, show syntax inline only for the focused Markdown element. */
+#page :is([data-mark], strong):focus { outline: none; }
+#editor[data-mode=ir] #page [data-mark]:focus::before {
+    content: attr(data-mark) " ";
+    white-space: pre;
     color: var(--accent);
-    top: .3em;
+}
+#editor[data-mode=ir] #page strong:focus::before,
+#editor[data-mode=ir] #page strong:focus::after { content: "**"; color: var(--accent); }
+@media (min-width: 761px) {
+    #editor:has(#outline:not([hidden])) .desktop { width: 100%; }
+    #editor:has(#outline:not([hidden])) .mobile { display: none; }
+    #editor:has(#outline:not([hidden])) .status { padding-right: 14px; }
+    #outline:not([hidden]) + .paper > :is(.note, #source) { padding-inline: 6%; }
 }
 #editor[data-mode=split] .desktop { width: 100%; }
 #editor[data-mode=split] .mobile { display: none; }
@@ -273,7 +303,6 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 @media (max-width: 1140px) {
     .caption-controls { display: none; }
     #file-menu { right: 6px; }
-    #outline { right: 36px; }
 }
 @media (max-width: 1000px) {
     #editor { width: 91%; }
@@ -303,14 +332,16 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
     #folder-view, #search-files[aria-expanded=false] { display: none; }
     .window-controls:has(#filter:not([hidden])) { flex: 1; min-width: 0; }
     .window-controls:has(#filter:not([hidden])) ~ :is(#tabs, #open-sample) { display: none; }
-    #outline { right: 6px; }
+    #outline { width: min(38%, 180px); font-size: 13px; }
+    #headings [data-level="2"] { padding-left: 16px; }
     .tab { max-width: 100%; padding: 0; }
     .tab button:first-child { height: 29px; padding: 0 8px; gap: 4px; }
     #editor .titlebar .icon-button { width: 31px; height: 36px; }
     .app-tools .icon { width: 17px; height: 17px; }
     .workspace { position: relative; }
     #files { position: absolute; inset: 0 auto 0 0; width: 178px; z-index: 1; box-shadow: 6px 0 12px #0001; }
-    #files:not([hidden]) + .paper { border-radius: 0; }
+    #files:not([hidden]) + #outline[hidden] + .paper,
+    #files:not([hidden]) + #outline { border-radius: 0; }
     .note, #source { font-size: 15px; padding: 22px 7%; }
     .note h3 { font-size: 1.6em; }
     .note h4 { margin-top: .9em; font-size: 1.1em; }
@@ -348,7 +379,7 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
     .note .task { padding-block: .27em; }
 }
 @media (max-width: 379px) {
-    .tab .icon, #count, #outline-toggle { display: none; }
+    .tab .icon, #count { display: none; }
     #mode { margin-left: auto; }
     #editor .titlebar .icon-button { width: 28px; }
 }

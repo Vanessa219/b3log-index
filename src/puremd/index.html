@@ -78,7 +78,7 @@
                     <span data-en="Keep Markdown simple.">Markdown&ensp;简单如初</span>
                     <span data-en="Keep sync local.">跨设备同步&ensp;无需上云</span>
                 </h1>
-                <p><span data-en="Edit locally.">本地编辑</span><span data-en=" ">，</span><span data-en="Sync directly over your local network.">局域网直传</span></p>
+                <p><span data-en="Edit locally.">文稿留在本地</span><span data-en=" ">，</span><span data-en="Sync directly over your local network.">局域网内同步</span></p>
                 <a class="primary" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Supported platforms">查看支持的平台</span></a>
             </div>
 
@@ -113,12 +113,15 @@
                             <button id="save"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#download"/></svg><span data-en="Save as .md">另存为 .md</span></button>
                             <button id="zoom" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><use href="#expand"/></svg><span data-en="Toggle full screen">切换全屏</span></button>
                         </div>
-                        <div class="popup" id="outline" hidden></div>
                         <div class="popup" id="fullscreen-status" role="status" data-en="Your browser blocked full screen." hidden>浏览器未允许切换全屏。</div>
                         <div class="workspace">
                             <div id="files">
                                 <div id="documents"></div>
                             </div>
+                            <section id="outline" aria-labelledby="outline-title" hidden>
+                                <h3 id="outline-title" data-en="Outline">大纲</h3>
+                                <div id="headings"></div>
+                            </section>
                             <div class="paper">
                                 <pre id="source" role="region" tabindex="0" aria-label="Markdown 源码" data-label="Markdown source" hidden></pre>
                                 <div class="note" id="page" role="region" tabindex="0" aria-label="电脑端文档" data-label="Desktop document"></div>

@@ -11,6 +11,9 @@
     const source = find("#source");
     const mode = find("#mode");
     const files = find("#files");
+    const outline = find("#outline");
+    const outlineToggle = find("#outline-toggle");
+    const headings = find("#headings");
     const filter = find("#filter");
     const tabs = find("#tabs");
     const en = () => document.documentElement.lang === "en";
@@ -146,13 +149,18 @@ The desktop app also supports WYSIWYG editing and split preview.`
 
     function renderNote() {
         const rows = document.createDocumentFragment();
+        const lines = document.createDocumentFragment();
+        headings.replaceChildren();
         file.text.split("\n").forEach((raw, index) => {
+            if (index) lines.append("\n");
+            const line = document.createElement("span");
+            line.textContent = raw;
+            lines.append(line);
             if (!raw.trim()) return;
             const marker = raw.match(/^(#{1,2} |> |- \[ \] )/)?.[0] || "";
             const text = raw.slice(marker.length);
             const tag = {"# ": "h3", "## ": "h4", "> ": "blockquote"}[marker] || "p";
             const row = document.createElement(tag);
-            row.dataset.line = index;
             if (marker.startsWith("- [")) {
                 row.className = "task";
                 const input = document.createElement("input");
@@ -160,8 +168,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
                 input.disabled = true;
                 input.setAttribute("aria-label", text);
                 row.append(input);
-            } else if (marker) {
-                row.dataset.mark = marker;
             }
             text.split("**").forEach((part, i) => {
                 if (i % 2 === 0) row.append(part);
@@ -171,11 +177,26 @@ The desktop app also supports WYSIWYG editing and split preview.`
                     row.append(bold);
                 }
             });
+            if (marker.startsWith("#")) {
+                const level = marker.trim();
+                row.dataset.mark = level;
+                const link = button(row.textContent, () => {
+                    headings.querySelector("[aria-current]")?.removeAttribute("aria-current");
+                    link.setAttribute("aria-current", "location");
+                    if (!page.hidden) revealHeading(page, row);
+                    if (!source.hidden) revealHeading(source, line);
+                    (page.hidden ? source : page).focus({preventScroll: true});
+                });
+                link.dataset.level = level.length;
+                headings.append(link);
+            }
             rows.append(row);
         });
-        phoneSource.textContent = source.textContent = file.text;
+        phoneSource.textContent = file.text;
+        source.replaceChildren(lines);
         mirror.replaceChildren(rows.cloneNode(true));
         page.replaceChildren(rows);
+        page.querySelectorAll("[data-mark], strong").forEach(node => node.tabIndex = -1);
         find("#count").textContent = file.text.length.toLocaleString(document.documentElement.lang) + t(" 字符", " characters");
     }
 
@@ -346,24 +367,31 @@ The desktop app also supports WYSIWYG editing and split preview.`
     }
     find("#phone-next").onclick = find("#next-file").onclick = () => openFile((session.index + 1) % session.docs.length);
 
-    function outline() {
-        const list = find("#outline");
-        list.replaceChildren();
-        file.text.split("\n").forEach((line, index) => {
-            const match = /^(#{1,2}) (.+)$/.exec(line);
-            if (!match) return;
-            const heading = button(match[2], () => {
-                if (page.hidden) setMode("ir");
-                const target = page.querySelector('[data-line="' + index + '"]');
-                target.scrollIntoView({block: "nearest"});
-                page.focus({preventScroll: true});
-            });
-            heading.style.paddingLeft = 12 * match[1].length + "px";
-            list.append(heading);
-        });
+    function revealHeading(pane, target) {
+        pane.scrollTop += target.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16;
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            target.animate([{backgroundColor: "var(--accent-soft)"}, {backgroundColor: "transparent"}], 800);
+        }
     }
 
-    const toggleSelector = "#editor [aria-controls]:not(#sidebar-toggle, #search-files)";
+    outlineToggle.setAttribute("aria-expanded", "false");
+    outlineToggle.onclick = () => {
+        outline.hidden = !outline.hidden;
+        outlineToggle.setAttribute("aria-expanded", !outline.hidden);
+        if (compact.matches) showFiles(false);
+        if (!outline.hidden) (headings.querySelector("[aria-current]") || headings.firstElementChild)?.focus({preventScroll: true});
+    };
+    headings.onkeydown = event => {
+        if (event.key === "Escape") {
+            (page.hidden ? source : page).focus({preventScroll: true});
+        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const next = event.key === "ArrowDown" ? event.target.nextElementSibling : event.target.previousElementSibling;
+            next?.focus();
+        }
+    };
+
+    const toggleSelector = "#editor [aria-controls]:not(#sidebar-toggle, #search-files, #outline-toggle)";
     const toggles = all(toggleSelector);
     let popup;
     let opener;
@@ -380,7 +408,6 @@ The desktop app also supports WYSIWYG editing and split preview.`
     function openPopup(toggle) {
         closePopup();
         const id = toggle.getAttribute("aria-controls");
-        if (id === "outline") outline();
         if (id === "samples") {
             const left = Math.min(toggle.offsetLeft, find(".desktop").clientWidth - 198);
             find("#samples").style.left = left + "px";
@@ -423,7 +450,14 @@ The desktop app also supports WYSIWYG editing and split preview.`
             event.preventDefault();
             return;
         }
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+        if (!(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+        if (event.altKey) {
+            if (event.code === "Digit2" && !event.target.closest(".mobile")) {
+                event.preventDefault();
+                outlineToggle.click();
+            }
+            return;
+        }
         const key = event.key.toLowerCase();
         if (key === "s" || key === "p") {
             event.preventDefault();
@@ -469,6 +503,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
     find("#sync .text-link").onclick = event => {
         event.preventDefault();
         switchView("desktop");
+        if (!outline.hidden) outlineToggle.click();
         openFile(0);
         setMode("ir");
         mirror.hidden = false;
