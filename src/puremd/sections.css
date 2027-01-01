@@ -65,7 +65,14 @@ main.content {
     box-shadow: var(--shadow);
 }
 .purchase-panel h2 { font-size: 25px; }
-.price { display: flex; flex-direction: column; align-items: center; margin-block: 25px 30px; }
+.regional-prices { display: grid; grid-template-columns: 1fr 1fr; margin-block: 28px 16px; }
+.price + .price { border-inline-start: 1px solid var(--border); }
+.availability { margin-bottom: 24px; color: var(--text-muted); font-size: 14px; }
+.availability button { padding: 5px 10px; font-weight: 600; color: var(--accent); }
+.questions .text-link + .text-link { margin-inline-start: 18px; }
+.questions h3[id] { scroll-margin-block-start: 85px; }
+.questions p + p { margin-block-start: 10px; }
+.price { display: flex; flex-direction: column; align-items: center; padding-inline: 10px; }
 .price strong {
     color: var(--accent-hover);
     font: 600 clamp(40px, 4vw, 56px)/1.2 var(--font-title);
@@ -148,8 +155,11 @@ main.content {
     .questions h3 { font-size: 17px; }
     .purchase-panel { padding: 24px 16px; }
     .purchase-panel h2 { font-size: 21px; }
-    .price { margin-block: 23px; font-size: 14px; }
-    .price strong { font-size: 35px; }
+    .price { font-size: 14px; padding-inline: 6px; }
+    .regional-prices { margin-block: 20px 14px; }
+    .availability { margin-bottom: 16px; }
+    .price strong { font-size: clamp(26px, 7vw, 35px); }
+    .questions .text-link + .text-link { display: flex; margin: 14px 0 0; }
     .price-limit { font-size: 13px; }
     .purchase-actions { gap: 9px; }
     .purchase-actions a { min-width: 0; flex: 1; padding: 7px; }
