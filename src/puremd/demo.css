@@ -51,6 +51,7 @@
     width: 100%;
     min-width: 0;
     min-height: 34px;
+    margin-block-end: 2px;
     text-align: left;
     gap: 8px;
     padding: 6px 8px;
@@ -63,7 +64,6 @@
 #documents .folder .icon:first-child { width: 12px; height: 12px; }
 #documents .folder .icon:nth-child(2) { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
 #documents .folder + div button { padding-left: 39px; }
-#documents .folder + div + .folder { margin-top: 3px; }
 #documents small { display: block; font-size: 12px; line-height: 16px; color: var(--text-muted); font-weight: 400; }
 #documents button:is(:hover, :focus-visible) { background: var(--surface-hover); }
 #documents button[aria-current=true] { color: var(--accent); background: var(--accent-soft); font-weight: 550; }
