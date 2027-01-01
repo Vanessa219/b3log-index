@@ -43,7 +43,7 @@
         }
         const next = failed ? text("暂时无法获取报价，请稍后重试", "Prices are unavailable. Please try again.") :
             regions ? text("以应用内下单时的报价为准", "Confirm the final price in the app.") :
-                text("首批计划价 · 暂未开售", "Planned launch prices · Sales have not started");
+                text("早鸟预告价 · 暂未开售", "Early bird pricing · Not yet on sale");
         if (notice.textContent !== next) notice.textContent = next;
         refresh.hidden = !regions && !failed;
     }

@@ -18,44 +18,36 @@
 
     const samples = [
         [
-            `# 纯粹的 Markdown
+            `# 春日随笔
 
-Markdown 的可贵之处，在于以极少的符号，赋予纯文本清晰的结构。
+早上出门只打算买面条，回来时，车筐里多了一大袋**豌豆尖**。
 
-我们希望，使用 Markdown 也能如此简单。
+## 早市
 
-## Markdown，简单如初
+我抓了一把，问卖菜的阿姨，两个人吃够不够。
 
-一份文档的寿命，往往长于一款软件。
+她摇摇头，又往袋子里添了两把。
 
-纯文本让人读懂原稿，**标准 Markdown 让不同的软件读懂同一份文档。**
+> 看着多，开水一烫就没了。
 
-> 一字之改，应止于一字。
+## 午饭
 
-## 跨设备同步，无需上云
+回家洗了满满一盆。等面煮好，往两只碗里一分，果然一人只有一筷子。`,
+            `# Spring Notes
 
-本地，不应止于一台设备。
+I went out for noodles this morning and came home with a bicycle basket full of **pea shoots**.
 
-文档在局域网内直接传递，留在自己选择的设备上。`,
-            `# Pure Markdown
+## At the market
 
-The beauty of Markdown is how a handful of symbols give plain text a clear structure.
+I picked up a handful and asked the woman at the stall if that would feed two.
 
-We want using Markdown to feel just as simple.
+She shook her head and slipped two more handfuls into the bag.
 
-## Keep Markdown simple
+> Looks like a lot, but just wait till they hit the boiling water.
 
-A document often outlives the software that created it.
+## Lunch
 
-Plain text lets people read the original. **Standard Markdown lets different apps read the same document.**
-
-> Change one character, and only that character should change.
-
-## Keep sync local
-
-Local shouldn’t mean confined to one device.
-
-Documents travel directly over your local network and stay on the devices you choose.`
+The shoots filled the whole sink when I washed them. By the time I divided them between two bowls of noodles, we had a bite each.`
         ],
         [
             `# 局域网同步
@@ -127,8 +119,8 @@ The desktop app also supports WYSIWYG editing and split preview.`
         ]
     ];
     const folders = [
-        {name: ["产品", "Product"], entries: [0, 1], open: true},
-        {name: ["编辑器", "Editor"], entries: [2, 3], open: true}
+        {name: ["随笔", "Essays"], entries: [0], open: true},
+        {name: ["使用指南", "Guides"], entries: [1, 2, 3], open: true}
     ];
     const folderFor = index => folders.find(folder => folder.entries.includes(index));
 
