@@ -11,16 +11,6 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://b3log.org/puremd/">
     <link rel="icon" href="weave.svg" type="image/svg+xml">
-    <script>
-        // Keep links to sections from the original single-page site working.
-        function routeSection() {
-            const section = location.hash.slice(1);
-            const page = {platforms: "download", faq: "download", pricing: "pricing", license: "pricing", manifesto: "manifesto"};
-            if (Object.hasOwn(page, section)) location.replace(page[section] + ".html" + location.search + location.hash);
-        }
-        routeSection();
-        window.addEventListener("hashchange", routeSection);
-    </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="demo.css">
     <script defer src="demo.js"></script>

@@ -39,27 +39,6 @@
     let language = readPreference(languageKey) ?? root.lang;
     let appearance = readPreference(themeKey);
 
-    // Import old shared links once. Keep unrelated parameters and anchors intact.
-    const url = new URL(location.href);
-    const params = url.searchParams;
-    if (params.has("lang") || params.has("theme")) {
-        const lang = params.get("lang");
-        const color = params.get("theme");
-        if (choices[languageKey].includes(lang)) {
-            language = lang;
-            savePreference(languageKey, lang);
-        }
-        if (choices[themeKey].includes(color)) {
-            appearance = color;
-            savePreference(themeKey, color);
-        }
-        url.search = url.search.slice(1).split("&").filter(pair => {
-            const entry = new URLSearchParams(pair);
-            return !entry.has("lang") && !entry.has("theme");
-        }).join("&");
-        history.replaceState(history.state, "", url);
-    }
-
     function applyTheme() {
         const dark = appearance ? appearance === "dark" : systemDark.matches;
         root.classList.toggle("dark", dark);
