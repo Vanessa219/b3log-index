@@ -125,9 +125,7 @@ main.content {
 .manuscript h2 { color: var(--accent); margin-block: 1.7em .7em; font-size: 1.56em; }
 .manuscript p { color: inherit; margin-top: .8em; }
 .manuscript hr { border: 0; border-top: 1px solid var(--accent); width: 52px; margin: 3em auto 2.4em; }
-.manuscript hr ~ p { text-align: center; }
-.manuscript p:last-child { color: var(--accent-hover); font-size: 1.16em; }
-.manuscript p:last-child span { display: inline-block; }
+.manuscript hr + p { text-align: center; text-wrap: balance; }
 
 @media (max-width: 970px) {
     .platform-list button {
@@ -171,7 +169,6 @@ main.content {
 @media (max-width: 540px) {
     :lang(en) #pricing-title span { display: block; margin-left: 0; }
     :lang(en) .purchase-actions { flex-direction: column; }
-    .manuscript p:last-child span { display: block; }
 }
 @media (max-width: 360px) {
     .purchase-actions { flex-direction: column; }
