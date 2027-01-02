@@ -14,8 +14,8 @@
     top: 32px;
     max-height: calc(100vh - 64px);
     overflow: auto;
-    border-left: 1px solid var(--border);
-    padding-left: 24px;
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: 24px;
 }
 .contents h2 { font: 600 16px/1.6 var(--font-family-ui); margin-bottom: 12px; }
 .contents ol { list-style: none; padding: 0; counter-reset: chapter; }
@@ -38,8 +38,8 @@
 .policy-layout article { font-size: 17px; line-height: 1.95; }
 .policy-layout article p + p { margin-top: 14px; }
 .policy-layout .lead {
-    padding-left: 20px;
-    border-left: 3px solid var(--accent);
+    padding-inline-start: 20px;
+    border-inline-start: 3px solid var(--accent);
     margin-bottom: 26px;
     color: var(--accent-hover);
     font-size: 19px;
@@ -62,7 +62,7 @@
     .policy-title time { font-size: 13px; }
     .contents a { font-size: 14px; gap: 7px; padding-block: 7px; }
     .policy-layout article { font-size: 16px; line-height: 1.85; }
-    .policy-layout .lead { font-size: 17px; padding-left: 14px; }
+    .policy-layout .lead { font-size: 17px; padding-inline-start: 14px; }
 }
 @media print {
     :root, :root.dark { --surface-solid: white; --surface-bar: white; --heading: black; --text: black; --text-muted: #333; --accent: black; --accent-hover: black; }

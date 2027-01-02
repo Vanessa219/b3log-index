@@ -21,9 +21,9 @@
 .status, .status > span { display: flex; align-items: center; }
 .titlebar { height: 44px; flex: none; font-size: 13px; color: var(--text-muted); gap: 3px; }
 .window-controls { flex: none; padding: 0 8px 0 13px; width: var(--sidebar); gap: 3px; }
-.caption-controls { width: 120px; flex: none; line-height: 0; margin-left: 4px; }
+.caption-controls { width: 120px; flex: none; line-height: 0; margin-inline-start: 4px; }
 .caption-controls svg { fill: none; stroke: currentColor; stroke-width: 1.15; width: 100%; }
-#folder-view { display: flex; gap: 5px; align-items: center; min-width: 0; padding: 4px 5px; font-size: 14px; font-weight: 620; color: var(--heading); border-radius: var(--radius-control); margin-right: auto; }
+#folder-view { display: flex; gap: 5px; align-items: center; min-width: 0; padding: 4px 5px; font-size: 14px; font-weight: 620; color: var(--heading); border-radius: var(--radius-control); margin-inline-end: auto; }
 #folder-view:is(:hover, :focus-visible, [aria-expanded=true]) { background: var(--surface-hover); }
 #folder-view .icon { width: 14px; height: 14px; }
 .file-name, #folder-view span, #doc-path, #documents small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -32,7 +32,7 @@
 .titlebar .sync-toggle .icon { stroke-width: 1.75; }
 #more svg { transform: rotate(90deg); }
 #phone-save { color: var(--accent); }
-.app-tools { margin-left: auto; gap: 3px; }
+.app-tools { margin-inline-start: auto; gap: 3px; }
 #editor button:disabled { cursor: default; color: var(--text-muted); background: none; }
 .history-tool { opacity: .42; }
 .workspace { flex: 1; min-height: 0; display: flex; }
@@ -52,7 +52,7 @@
     min-width: 0;
     min-height: 34px;
     margin-block-end: 2px;
-    text-align: left;
+    text-align: start;
     gap: 8px;
     padding: 6px 8px;
     line-height: 20px;
@@ -63,18 +63,18 @@
 #documents button[aria-current=true] :is(.icon, small) { color: inherit; }
 #documents .folder .icon:first-child { width: 12px; height: 12px; }
 #documents .folder .icon:nth-child(2) { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
-#documents .folder + div button { padding-left: 39px; }
+#documents .folder + div button { padding-inline-start: 39px; }
 #documents small { display: block; font-size: 12px; line-height: 16px; color: var(--text-muted); font-weight: 400; }
 #documents button:is(:hover, :focus-visible) { background: var(--surface-hover); }
 #documents button[aria-current=true] { color: var(--accent); background: var(--accent-soft); font-weight: 550; }
 .paper { display: flex; flex: 1; min-width: 0; background: var(--surface-solid); overflow: hidden; }
 #files:not([hidden]) + #outline[hidden] + .paper,
-#files:not([hidden]) + #outline { border-radius: var(--radius-panel) 0 0 var(--radius-panel); }
+#files:not([hidden]) + #outline { border-start-start-radius: var(--radius-panel); border-end-start-radius: var(--radius-panel); }
 #outline {
     flex: none;
     width: min(21%, 220px);
     overflow: auto;
-    border-right: 1px solid var(--border);
+    border-inline-end: 1px solid var(--border);
     background: var(--surface-muted);
     font-size: 14px;
     line-height: 1.5;
@@ -88,11 +88,11 @@
     width: 100%;
     padding: 6px 8px;
     margin-bottom: 2px;
-    text-align: left;
+    text-align: start;
     border-radius: var(--radius-control);
     overflow-wrap: anywhere;
 }
-#headings [data-level="2"] { padding-left: 22px; }
+#headings [data-level="2"] { padding-inline-start: 22px; }
 #headings button:is(:hover, :focus-visible) { background: var(--surface-hover); }
 #headings button[aria-current] { color: var(--accent); background: var(--accent-soft); }
 #editor[data-mode=source] #headings button::before { content: "H" attr(data-level); font: 12px var(--font-family-code); }
@@ -104,7 +104,8 @@
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--scroll-thumb) transparent;
-    padding: 4.5% 26% 12% 8.5%;
+    padding-block: 4.5% 12%;
+    padding-inline: 8.5% 26%;
     line-height: 1.9;
     overflow-wrap: anywhere;
 }
@@ -112,7 +113,7 @@
 .note h3:first-child { margin-top: 0; }
 .note h4 { color: var(--subheading); font-size: 1.35em; margin: 1.2em 0 .55em; line-height: 1.5; letter-spacing: -.015em; }
 .note p { margin: .9em 0; }
-.note blockquote { color: var(--text-muted); margin: 1.1em 0 0; padding-left: 1em; border-left: 3px solid var(--quote-rule); border-radius: 2px; }
+.note blockquote { color: var(--text-muted); margin: 1.1em 0 0; padding-inline-start: 1em; border-inline-start: 3px solid var(--quote-rule); border-radius: 2px; }
 .note .task { margin: 0; display: flex; gap: .48em; padding: .11em 0; }
 .note input {
     appearance: none;
@@ -127,18 +128,20 @@
     opacity: 1;
 }
 #source, #phone-source { margin: 0; white-space: pre-wrap; font: 15px/1.6 var(--font-family-code); }
-.status { font-variant-numeric: tabular-nums; height: 30px; gap: 12px; flex: none; color: var(--text-muted); font-size: 12px; padding: 0 21% 0 14px; white-space: nowrap; }
+.status { font-variant-numeric: tabular-nums; height: 30px; gap: 12px; flex: none; color: var(--text-muted); font-size: 12px; padding-inline: 14px 21%; white-space: nowrap; }
 .status > span { gap: 5px; }
-#doc-path { color: var(--text-faint); flex: 1; display: block; padding-left: 14px; border-left: 1px solid var(--border); line-height: 1.3; }
-#count { margin-left: auto; }
+.status > span:first-child { min-width: 0; }
+.status > span:first-child span { overflow: hidden; text-overflow: ellipsis; }
+#doc-path { color: var(--text-faint); flex: 1; display: block; padding-inline-start: 14px; border-inline-start: 1px solid var(--border); line-height: 1.3; }
+#count { margin-inline-start: auto; }
 .status .icon { width: 14px; height: 14px; }
 .status span .icon { color: var(--accent); }
-#mode { height: 22px; field-sizing: content; background: transparent; cursor: pointer; border: 0; border-radius: var(--radius-small); }
+#mode { min-width: 0; max-width: 45%; text-overflow: ellipsis; height: 22px; field-sizing: content; background: transparent; cursor: pointer; border: 0; border-radius: var(--radius-small); }
 #mode:hover { background: var(--surface-hover); }
 .mobile {
     position: absolute;
     bottom: 0;
-    right: 0;
+    inset-inline-end: 0;
     width: max(216px, 24%);
     height: 81%;
     display: flex;
@@ -160,7 +163,7 @@
 .mobile .note, #phone-source { padding: 7% 6.5% 18%; font-size: 12px; line-height: 1.8; background: var(--surface-solid); }
 .mobile h3 { font-size: 1.6em; letter-spacing: -.01em; }
 .mobile h4 { font-size: 1.3em; letter-spacing: -.01em; }
-.mobile blockquote { padding-left: .75em; }
+.mobile blockquote { padding-inline-start: .75em; }
 .mobile .task { padding-block: .16em; }
 figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-align: center; }
 #editor:fullscreen { background: var(--surface-solid); padding: 3vmin; margin: 0; overflow: auto; }
@@ -169,7 +172,7 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 #editor:fullscreen .mobile { display: none; }
 #editor:fullscreen figcaption { margin-top: 1em; }
 #editor:fullscreen .paper > :is(.note, #source) { padding: 4% 8%; font-size: 18px; }
-#editor:fullscreen .status { padding-right: 14px; }
+#editor:fullscreen .status { padding-inline-end: 14px; }
 
 /* Tabs, file picker and popovers */
 #tabs, .tab, .tab button, .popup button, #switch-view button { display: flex; align-items: center; }
@@ -190,7 +193,7 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
     border-radius: var(--radius-control);
     font-size: 13px;
     gap: 2px;
-    padding-right: 4px;
+    padding-inline-end: 4px;
 }
 .tab:hover, .close-tab:hover { background: var(--surface-hover); color: var(--text); }
 .tab:has([aria-current=true]) { background: var(--surface); color: var(--heading); font-weight: 600; box-shadow: var(--tab-shadow); }
@@ -216,7 +219,7 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 .popup {
     position: absolute;
     top: 44px;
-    right: 9px;
+    inset-inline-end: 9px;
     z-index: 2;
     padding: 5px;
     font-size: 13px;
@@ -241,10 +244,10 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 .popup button[aria-current=true] { color: var(--accent); background: var(--accent-soft); }
 .popup button .icon { width: 16px; height: 16px; color: var(--text-muted); }
 #fullscreen-status { padding: 8px 14px; pointer-events: none; }
-#view-menu { left: 10px; right: auto; }
-#samples { right: auto; width: 190px; }
-#view-menu button[aria-pressed=true]::after { content: "✓"; color: var(--accent); margin-left: auto; }
-#file-menu { right: 128px; }
+#view-menu { inset-inline-start: 10px; inset-inline-end: auto; }
+#samples { inset-inline-end: auto; width: 190px; }
+#view-menu button[aria-pressed=true]::after { content: "✓"; color: var(--accent); margin-inline-start: auto; }
+#file-menu { inset-inline-end: 128px; }
 #phone-files, #phone-menu {
     inset: auto 0 0;
     padding: 9px 6px 16px;
@@ -256,7 +259,7 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 }
 .mobile .popup::before { content: ""; display: block; height: 4px; width: 32px; background: var(--border); border-radius: var(--radius-small); margin: 0 auto 9px; }
 .mobile .popup button { gap: 7px; }
-#sync-panel { top: 48px; right: 15%; padding: 20px; }
+#sync-panel { top: 48px; inset-inline-end: 15%; padding: 20px; }
 #sync-panel .pair { display: flex; justify-content: space-evenly; align-items: center; color: var(--accent); margin-block: 13px; }
 .pair .icon:not(:nth-child(2)) { width: 34px; height: 34px; }
 #sync-panel button { margin-top: 14px; justify-content: center; color: var(--accent); background: var(--accent-soft); }
@@ -279,14 +282,14 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 @media (min-width: 761px) {
     #editor:has(#outline:not([hidden])) .desktop { width: 100%; }
     #editor:has(#outline:not([hidden])) .mobile { display: none; }
-    #editor:has(#outline:not([hidden])) .status { padding-right: 14px; }
+    #editor:has(#outline:not([hidden])) .status { padding-inline-end: 14px; }
     #outline:not([hidden]) + .paper > :is(.note, #source) { padding-inline: 6%; }
 }
 #editor[data-mode=split] .desktop { width: 100%; }
 #editor[data-mode=split] .mobile { display: none; }
 #editor[data-mode=split] .paper > * { padding: 4%; font-size: 14px; }
-#editor[data-mode=split] #source { border-right: 1px solid var(--border); }
-#editor[data-mode=split] .status { padding-right: 14px; }
+#editor[data-mode=split] #source { border-inline-end: 1px solid var(--border); }
+#editor[data-mode=split] .status { padding-inline-end: 14px; }
 
 @media (min-width: 761px) and (max-width: 1340px) {
     .mobile-bar .icon-button { width: 25px; }
@@ -296,30 +299,30 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 }
 @media (max-width: 1180px) {
     #editor { width: 83%; }
-    .note, #source { padding-right: 30%; }
-    .status { padding-right: 25%; }
-    #documents .folder + div button { padding-left: 28px; }
+    .note, #source { padding-inline-end: 30%; }
+    .status { padding-inline-end: 25%; }
+    #documents .folder + div button { padding-inline-start: 28px; }
 }
 @media (max-width: 1140px) {
     .caption-controls { display: none; }
-    #file-menu { right: 6px; }
+    #file-menu { inset-inline-end: 6px; }
 }
 @media (max-width: 1000px) {
     #editor { width: 91%; }
     .desktop { height: 510px; --sidebar: max(184px, 25%); }
-    .note, #source { font-size: 14px; padding-left: 6%; padding-right: 32%; }
+    .note, #source { font-size: 14px; padding-inline-start: 6%; padding-inline-end: 32%; }
     .mobile { width: max(216px, 27%); height: 78%; }
-    .status { padding-right: 27%; }
+    .status { padding-inline-end: 27%; }
     .mobile .note, #phone-source { font-size: 11px; }
     .system-bar svg { width: 35px; }
-    #documents .folder + div button { padding-left: 21px; }
+    #documents .folder + div button { padding-inline-start: 21px; }
     #documents button { gap: 5px; padding-inline: 4px; }
     .window-controls { padding-inline: 4px; }
     .app-tools { gap: 0; }
 }
 @media (min-width: 761px) and (max-width: 900px) {
     .titlebar .history-tool { display: none; }
-    .note, #source { padding-right: 39%; }
+    .note, #source { padding-inline-end: 39%; }
     #folder-view, #documents { font-size: 13px; }
     #doc-path { display: none; }
 }
@@ -333,13 +336,13 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
     .window-controls:has(#filter:not([hidden])) { flex: 1; min-width: 0; }
     .window-controls:has(#filter:not([hidden])) ~ :is(#tabs, #open-sample) { display: none; }
     #outline { width: min(38%, 180px); font-size: 13px; }
-    #headings [data-level="2"] { padding-left: 16px; }
+    #headings [data-level="2"] { padding-inline-start: 16px; }
     .tab { max-width: 100%; padding: 0; }
     .tab button:first-child { height: 29px; padding: 0 8px; gap: 4px; }
     #editor .titlebar .icon-button { width: 31px; height: 36px; }
     .app-tools .icon { width: 17px; height: 17px; }
     .workspace { position: relative; }
-    #files { position: absolute; inset: 0 auto 0 0; width: 178px; z-index: 1; box-shadow: 6px 0 12px #0001; }
+    #files { position: absolute; inset-block: 0; inset-inline-start: 0; width: 178px; z-index: 1; box-shadow: 6px 0 12px #0001; }
     #files:not([hidden]) + #outline[hidden] + .paper,
     #files:not([hidden]) + #outline { border-radius: 0; }
     .note, #source { font-size: 15px; padding: 22px 7%; }
@@ -349,7 +352,7 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
     .preview { padding: 0; }
     figcaption { font-size: 13px; margin: 12px auto 0; max-width: 26em; text-wrap: balance; }
     #editor[data-mode=split] .paper { flex-direction: column; }
-    #editor[data-mode=split] #source { border-right: none; border-bottom: 1px solid var(--border); }
+    #editor[data-mode=split] #source { border-inline-end: none; border-bottom: 1px solid var(--border); }
     #editor[data-view=mobile] .desktop { display: none; }
     #editor[data-view=mobile] .mobile {
         display: flex;
@@ -380,6 +383,6 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
 }
 @media (max-width: 379px) {
     .tab .icon, #count { display: none; }
-    #mode { margin-left: auto; }
+    #mode { margin-inline-start: auto; }
     #editor .titlebar .icon-button { width: 28px; }
 }

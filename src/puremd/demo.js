@@ -16,198 +16,10 @@
     const headings = find("#headings");
     const filter = find("#filter");
     const tabs = find("#tabs");
-    const en = () => document.documentElement.lang === "en";
-    const t = (zh, english) => en() ? english : zh;
-
-    const samples = [
-        [
-            `# 春日随笔
-
-早上出门只打算买面条，回来时，车筐里多了一大袋**豌豆尖**。
-
-## 早市
-
-叶子上还挂着水珠。挑菜的时候，一根细细的卷须勾住了我的袖口。
-
-我抓了一把，问卖菜的阿姨，两个人吃够不够。她摇摇头，又往袋子里添了两把。
-
-> 看着多，开水一烫就没了。
-
-## 午饭
-
-洗的时候满满一盆，往两碗面里一分，果然一人只有一筷子。
-
-我夹起自己那份，正要往妈碗里放。两双筷子在半道上碰了个正着。`,
-            `# Spring Notes
-
-I went out for noodles this morning and came home with a big bag of **pea shoots** in my bike basket.
-
-## At the market
-
-There were still beads of water on the leaves. As I picked through the shoots, a slender tendril caught on my cuff.
-
-I held up a handful and asked the woman at the stall if it was enough for two. She shook her head and slipped two more handfuls into the bag.
-
-> Looks like a lot, doesn’t it? One dip in boiling water and they’re gone.
-
-## Lunch
-
-The shoots filled the whole sink when I washed them. By the time I’d divided them between two bowls of noodles, we had just one bite each.
-
-I reached over to give Mom my share. Our chopsticks met halfway.`
-        ],
-        [
-            `# 夏夜乘凉
-
-停电那晚，巷子里又摆满了竹椅。上回这么热闹，我还够不着院子里的晾衣绳。
-
-## 听琴
-
-三楼的小姑娘抱着**小提琴**下了楼，问大家想听什么。
-
-修鞋的陈伯把蒲扇往膝盖上一搁。
-
-> 就拉你昨晚没拉过去的那一段吧。
-
-那几个音我也熟。每天洗完碗，水龙头一关，就听见她又从头来。
-
-## 来电
-
-这一回，她一口气拉了过去。陈伯拿蒲扇在膝盖上拍了两下。
-
-楼道里的灯亮了，谁也没起身。`,
-            `# A Summer Night
-
-The night the power went out, our alley filled up with bamboo chairs again. The last time it was this lively, I was too short to reach the clothesline in the yard.
-
-## A request
-
-The little girl from the third floor came down with her **violin** and asked what we’d like to hear.
-
-Mr. Chen, the cobbler, rested his palm-leaf fan on his knee.
-
-> Play the bit you got stuck on last night.
-
-I knew those notes too. Every evening when I finished the dishes and turned off the tap, I’d hear her start over.
-
-## Lights on
-
-This time she played straight through. Mr. Chen tapped his knee twice with his fan.
-
-The lights came back on in the stairwell. Nobody got up.`
-        ],
-        [
-            `# 桂花开了
-
-早上去买豆浆，走到老邮局门口，闻见了今年头一阵**桂花香**。
-
-## 花期
-
-翻了翻旧笔记，前年是 9 月 26 日，去年是 10 月 3 日。我在下面添了一行。
-
-> 9 月 21 日，雨后。靠墙的那棵先开。
-
-## 报信
-
-你搬去北方以后，每年都嘱咐我，花开了记得拍给你看。
-
-我拍了一小段视频。花太小，藏在叶子底下，倒是把卖豆浆的阿姨那句「加不加糖」录得清清楚楚。
-
-隔了一会儿，手机亮了。
-
-「还是她呀。」`,
-            `# Sweet Osmanthus
-
-I was passing the old post office on my way to buy soy milk this morning when I caught the season’s first whiff of **osmanthus**.
-
-## First blooms
-
-I looked back through my notes. September 26 two years ago, October 3 last year. I added a line underneath.
-
-> September 21, after the rain. The tree by the wall bloomed first.
-
-## A little video
-
-Every year since you moved north, you’ve reminded me to send you a picture when the trees bloom.
-
-I took a short video. You could barely see the tiny flowers tucked under the leaves, but the woman selling soy milk came through loud and clear. “Sugar?”
-
-A moment later, my phone lit up.
-
-“She’s still there!”`
-        ],
-        [
-            `# 局域网同步
-
-已保存的 Markdown 文件在设备间直接传输。
-
-## 配对与同步
-
-- [ ] 在两台设备上核对配对码
-- [ ] 选择共享文件夹
-- [ ] 核对文件清单并开启同步
-
-授权有效时，即使外网断开，设备也能在同一局域网内同步。`,
-            `# Local sync
-
-Saved Markdown files transfer directly between devices.
-
-## Pair and sync
-
-- [ ] Check the pairing code on both devices
-- [ ] Choose the folders to share
-- [ ] Review the file list and enable sync
-
-With a valid license, devices on the same local network can sync without internet access.`
-        ],
-        [
-            `# 本地文件
-
-直接打开本地 Markdown 文件或文件夹，无需导入。
-
-## 文件格式
-
-文件以 **UTF-8 纯文本**保存，扩展名为 .md 或 .markdown。
-
-其他 Markdown 编辑器也可以打开这些文件。`,
-            `# Local files
-
-Open local Markdown files or folders without importing them.
-
-## File format
-
-Files are saved as **UTF-8 plain text** with a .md or .markdown extension.
-
-Other Markdown editors can open the same files.`
-        ],
-        [
-            `# 编辑模式
-
-同一份 Markdown 文件可以用不同的视图打开。
-
-## 即时渲染与源码
-
-即时渲染在编辑时显示排版效果，源码视图显示原始 Markdown 文本。
-
-## 桌面端
-
-桌面端还支持所见即所得和分屏预览。`,
-            `# Editing modes
-
-Open the same Markdown file in different views.
-
-## Instant rendering and source
-
-Instant rendering displays formatting as you edit. Source view displays the original Markdown text.
-
-## Desktop
-
-The desktop app also supports WYSIWYG editing and split preview.`
-        ]
-    ];
+    let copy;
     const folders = [
-        {name: ["随笔", "Essays"], entries: [0, 1, 2], open: true},
-        {name: ["使用指南", "Guides"], entries: [3, 4, 5], open: true}
+        {name: "essays", entries: [0, 1, 2], open: true},
+        {name: "guides", entries: [3, 4, 5], open: true}
     ];
     const folderFor = index => folders.find(folder => folder.entries.includes(index));
 
@@ -281,7 +93,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         mirror.replaceChildren(rows.cloneNode(true));
         page.replaceChildren(rows);
         page.querySelectorAll("[data-mark], strong").forEach(node => node.tabIndex = -1);
-        find("#count").textContent = file.text.length.toLocaleString(document.documentElement.lang) + t(" 字符", " characters");
+        find("#count").textContent = file.text.length.toLocaleString(document.documentElement.lang) + " " + copy.characters;
     }
 
     function setMode(value) {
@@ -312,7 +124,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
             }
             list.append(entry);
         }
-        if (!list.childElementCount) list.textContent = t("未找到文件", "No matches");
+        if (!list.childElementCount) list.textContent = copy.noMatches;
     }
 
     function drawFolder() {
@@ -327,7 +139,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         documents.replaceChildren();
         for (const folder of folders) {
             const group = document.createElement("div");
-            const header = button(t(...folder.name), () => {
+            const header = button(copy[folder.name], () => {
                 folder.open = !folder.open;
                 group.hidden = !folder.open;
                 header.setAttribute("aria-expanded", folder.open);
@@ -365,7 +177,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
                     tabs.querySelector("[aria-current=true]").focus({preventScroll: true});
                 }, "close");
                 close.className = "close-tab";
-                close.title = t("关闭 ", "Close ") + name;
+                close.title = copy.close + " " + name;
                 close.setAttribute("aria-label", close.title);
                 tab.append(close);
             }
@@ -390,7 +202,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
         filter.hidden = !show;
         find("#folder-view").hidden = show;
         const searchButton = find("#search-files");
-        const label = show ? t("关闭查找", "Close search") : t("查找文件", "Find a file");
+        const label = show ? copy.closeSearch : copy.findFile;
         searchButton.setAttribute("aria-label", label);
         searchButton.setAttribute("aria-expanded", show);
         searchButton.title = label;
@@ -416,10 +228,10 @@ The desktop app also supports WYSIWYG editing and split preview.`
     function revealTab() {
         tabFrame = null;
         const active = tabs.querySelector("[aria-current=true]").parentElement;
-        if (active.offsetLeft < tabs.scrollLeft) tabs.scrollLeft = active.offsetLeft;
-        else if (active.offsetLeft + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
-            tabs.scrollLeft = active.offsetLeft + active.offsetWidth - tabs.clientWidth;
-        }
+        const bounds = tabs.getBoundingClientRect();
+        const tab = active.getBoundingClientRect();
+        if (tab.left < bounds.left) tabs.scrollLeft += tab.left - bounds.left;
+        else if (tab.right > bounds.right) tabs.scrollLeft += tab.right - bounds.right;
     }
 
     function openFile(index) {
@@ -442,7 +254,7 @@ The desktop app also supports WYSIWYG editing and split preview.`
                 if (entry.getAttribute("aria-current") !== current) entry.setAttribute("aria-current", current);
             }
             find(".file-name").textContent = file.name;
-            find("#doc-path").textContent = t(...folder.name) + " › " + file.name;
+            find("#doc-path").textContent = copy[folder.name] + " › " + file.name;
             renderNote();
             phoneSource.scrollTop = source.scrollTop = page.scrollTop = mirror.scrollTop = 0;
         }
@@ -493,8 +305,10 @@ The desktop app also supports WYSIWYG editing and split preview.`
         closePopup();
         const id = toggle.getAttribute("aria-controls");
         if (id === "samples") {
-            const left = Math.min(toggle.offsetLeft, find(".desktop").clientWidth - 198);
-            find("#samples").style.left = left + "px";
+            const width = find(".desktop").clientWidth;
+            const start = document.documentElement.dir === "rtl" ?
+                width - toggle.offsetLeft - toggle.offsetWidth : toggle.offsetLeft;
+            find("#samples").style.insetInlineStart = Math.min(start, width - 198) + "px";
         }
         opener = toggle;
         popup = find("#" + id);
@@ -596,17 +410,16 @@ The desktop app also supports WYSIWYG editing and split preview.`
         editor.scrollIntoView({block: "center"});
         openPopup(find(".desktop .sync-toggle"));
     };
-    document.addEventListener("languagechange", () => {
+    document.addEventListener("languagechange", event => {
+        copy = event.detail;
         closePopup();
-        session.docs = samples.map(pair => {
-            const text = t(...pair);
-            return {name: text.split("\n", 1)[0].slice(2), text};
-        });
+        session.docs = copy.documents.map(text => ({name: text.split("\n", 1)[0].slice(2), text}));
         listFiles(find("#phone-files"));
         listFiles(find("#samples"));
         drawTabs();
-        if (filter.hidden) drawFolder();
-        filter.placeholder = t("查找文件", "Find a file");
+        filter.placeholder = copy.findFile;
+        if (!filter.hidden) search(false);
+        else drawFolder();
         openFile(session.index);
         setMode(mode.value);
     });

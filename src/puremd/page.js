@@ -14,14 +14,41 @@
     const systemDark = matchMedia("(prefers-color-scheme: dark)");
     const languageKey = "puremd.language";
     const themeKey = "puremd.theme";
+    const languageNames = {
+        "ar-SA": "العربية",
+        "de-DE": "Deutsch",
+        "en-US": "English",
+        "es-ES": "Español",
+        "fr-FR": "Français",
+        "he-IL": "עברית",
+        "hi-IN": "हिन्दी",
+        "id-ID": "Bahasa Indonesia",
+        "it-IT": "Italiano",
+        "ja-JP": "日本語",
+        "ko-KR": "한국어",
+        "nl-NL": "Nederlands",
+        "pl-PL": "Polski",
+        "pt-BR": "Português (Brasil)",
+        "ru-RU": "Русский",
+        "sk-SK": "Slovenčina",
+        "sr-RS": "Српски",
+        "sv-SE": "Svenska",
+        "th-TH": "ไทย",
+        "tr-TR": "Türkçe",
+        "uk-UA": "Українська",
+        "vi-VN": "Tiếng Việt",
+        "zh-CN": "简体中文",
+        "zh-TW": "繁體中文"
+    };
     const choices = {
-        [languageKey]: ["en", "zh-CN"],
+        [languageKey]: Object.keys(languageNames),
         [themeKey]: ["light", "dark"]
     };
 
     function readPreference(key) {
         try {
             const value = localStorage.getItem(key);
+            if (key === languageKey && value === "en") return "en-US";
             return choices[key].includes(value) ? value : null;
         } catch {
             return null;
@@ -36,7 +63,26 @@
         }
     }
 
-    let language = readPreference(languageKey) ?? root.lang;
+    // Match the app’s language resolution, including Chinese script and region variants.
+    function preferredLanguage() {
+        const saved = readPreference(languageKey);
+        if (saved) return saved;
+        for (const tag of navigator.languages || [navigator.language]) {
+            try {
+                const {language, script, region} = new Intl.Locale(tag.replaceAll("_", "-"));
+                if (language === "zh") {
+                    return script === "Hant" || (!script && ["TW", "HK", "MO"].includes(region)) ? "zh-TW" : "zh-CN";
+                }
+                const match = choices[languageKey].find(value => value.startsWith(language + "-"));
+                if (match) return match;
+            } catch {
+                // A malformed preference should not hide later system languages.
+            }
+        }
+        return "en-US";
+    }
+
+    let copy;
     let appearance = readPreference(themeKey);
 
     function applyTheme() {
@@ -111,7 +157,7 @@
             button.setAttribute("aria-pressed", button.value === value);
             if (button.value === value) {
                 const name = button.querySelector("strong").textContent;
-                find("#platform-title").textContent = language === "en" ? "Installing on " + name : name + " 安装说明";
+                find("#platform-title").textContent = copy ? copy.installOn.replace("{platform}", name) : name;
             }
         }
         for (const text of all("#platform-info p")) text.hidden = text.dataset.platform !== value;
@@ -121,46 +167,83 @@
         find("#platform-info").scrollIntoView({block: "nearest"});
     });
 
-    const copy = Array.from(all("[data-en]"), element => [element, element.textContent]);
-    const labels = Array.from(all("[data-label]"), element => [element, element.getAttribute("aria-label")]);
-    const languageButtons = all("#language button");
-    function applyLanguage() {
-        if (root.lang !== language) {
-            root.lang = language;
-            for (const [element, original] of copy) {
-                element.textContent = language === "en" ? element.dataset.en : original;
-            }
-            const title = find('meta[property="og:title"]');
-            if (title) title.content = document.title;
+    // Classic scripts keep language switching available when the site is opened via file://.
+    const catalogs = window.puremdLocales = Object.create(null);
+    const loading = new Map();
+    let requested;
+    function loadCatalog(tag) {
+        if (catalogs[tag]) return Promise.resolve(catalogs[tag]);
+        if (loading.has(tag)) return loading.get(tag);
+        const pending = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "locales/" + tag + ".js";
+            script.onload = () => catalogs[tag] ? resolve(catalogs[tag]) : reject(new Error(tag));
+            script.onerror = reject;
+            document.head.append(script);
+        }).finally(() => loading.delete(tag));
+        loading.set(tag, pending);
+        return pending;
+    }
+
+    async function applyLanguage(tag, save = false) {
+        requested = tag;
+        let catalog;
+        try {
+            catalog = await loadCatalog(tag);
+        } catch {
+            if (requested !== tag) return;
+            if (!copy && tag !== "zh-CN") return applyLanguage("zh-CN");
+            return;
         }
-        for (const [element, label] of labels) {
-            const text = language === "en" ? element.dataset.label : label;
+        if (requested !== tag) return;
+        if (save) savePreference(languageKey, tag);
+        if (copy === catalog) return;
+        copy = catalog;
+        root.lang = tag;
+        root.dir = tag === "ar-SA" || tag === "he-IL" ? "rtl" : "ltr";
+        for (const element of all("[data-i18n]")) {
+            element.textContent = copy[element.dataset.i18n];
+        }
+        for (const element of all("[data-label]")) {
+            const text = copy[element.dataset.label];
             element.setAttribute("aria-label", text);
             if (element.matches(".icon-button, select")) element.title = text;
         }
-        languageButtons.forEach(button => button.setAttribute("aria-current", button.value === language));
+        const title = find('meta[property="og:title"]');
+        if (title) title.content = document.title;
+        for (const element of all("[data-description]")) {
+            element.content = copy[element.dataset.description];
+        }
+        for (const button of all("#language button")) {
+            button.setAttribute("aria-current", button.value === tag);
+        }
         if (platform) selectPlatform(platform);
-        document.dispatchEvent(new Event("languagechange"));
+        document.dispatchEvent(new CustomEvent("languagechange", {detail: copy}));
     }
 
-    languageButtons.forEach(button => button.onclick = () => {
-        savePreference(languageKey, button.value);
-        languages.open = false;
-        if (language !== button.value) {
-            language = button.value;
-            applyLanguage();
-        }
-        find("#language summary").focus();
-    });
+    const dropdown = find("#language .dropdown");
+    for (const [tag, name] of Object.entries(languageNames)) {
+        const button = document.createElement("button");
+        button.value = button.lang = tag;
+        button.dir = "auto";
+        button.textContent = name;
+        button.onclick = () => {
+            languages.open = false;
+            void applyLanguage(tag, true);
+            find("#language summary").focus();
+        };
+        dropdown.append(button);
+    }
+    languages.ontoggle = () => {
+        if (!languages.open) return;
+        const active = dropdown.querySelector("[aria-current=true]");
+        if (active) dropdown.scrollTop = active.offsetTop - dropdown.clientHeight / 2;
+    };
     window.addEventListener("pageshow", event => {
         if (!event.persisted) return;
         appearance = readPreference(themeKey) ?? appearance;
         applyTheme();
-        const saved = readPreference(languageKey);
-        if (saved && saved !== language) {
-            language = saved;
-            applyLanguage();
-        }
+        void applyLanguage(preferredLanguage());
     });
-    applyLanguage();
+    void applyLanguage(preferredLanguage());
 })();

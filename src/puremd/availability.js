@@ -7,7 +7,7 @@
     ];
     const notice = document.getElementById("availability");
     const refresh = document.getElementById("refresh-prices");
-    const text = (zh, en) => document.documentElement.lang === "en" ? en : zh;
+    let copy;
     let regions;
     let timer;
     let hasPublishedPrices = false;
@@ -25,14 +25,14 @@
     }
 
     function stock(batch) {
-        if (batch.state === "reserved") return text("已全部预留，等待确认", "All reserved, awaiting confirmation");
-        if (batch.state === "sold_out") return text("本批已售罄", "Batch sold out");
-        if (batch.state === "paused") return text("暂停新订单", "Orders paused");
-        return text("剩余 " + batch.available + " / " + batch.quota + " 份",
-            batch.available + " of " + batch.quota + " available");
+        if (batch.state === "reserved") return copy.reserved;
+        if (batch.state === "sold_out") return copy.soldOut;
+        if (batch.state === "paused") return copy.paused;
+        return copy.stock.replace("{count}", batch.available).replace("{total}", batch.quota);
     }
 
     function display() {
+        if (!copy) return;
         for (const [i, info] of providers.entries()) {
             const card = document.getElementById(info.id);
             const batch = regions?.[i];
@@ -41,9 +41,7 @@
                 info.sign + (Number.isInteger(price) ? price : price.toFixed(2));
             card.querySelector(".price-limit").textContent = batch ? stock(batch) : "";
         }
-        const next = failed ? text("暂时无法获取报价，请稍后重试", "Prices are unavailable. Please try again.") :
-            regions ? text("以应用内下单时的报价为准", "Confirm the final price in the app.") :
-                text("早鸟预告价 · 暂未开售", "Early bird pricing · Not yet on sale");
+        const next = failed ? copy.priceUnavailable : regions ? copy.finalPrice : copy.earlyBird;
         if (notice.textContent !== next) notice.textContent = next;
         refresh.hidden = !regions && !failed;
     }
@@ -94,7 +92,10 @@
         }
     }
 
-    document.addEventListener("languagechange", display);
+    document.addEventListener("languagechange", event => {
+        copy = event.detail;
+        display();
+    });
     document.addEventListener("visibilitychange", load);
     refresh.addEventListener("click", load);
     void load();

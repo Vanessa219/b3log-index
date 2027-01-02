@@ -8,7 +8,7 @@ main.content {
 .section-heading { text-align: center; margin-bottom: clamp(36px, 3.8vw, 64px); }
 .section-heading h1 { font-size: clamp(37px, 4.1vw, 60px); }
 .section-heading p { margin: 19px auto 10px; font-size: 17px; text-wrap: balance; }
-.section-heading p:lang(zh-CN) span { display: inline-block; }
+.section-heading p:lang(zh) span { display: inline-block; }
 .section-heading .text-link { font-size: 15px; }
 .section-heading .icon { width: 17px; }
 
@@ -19,7 +19,7 @@ main.content {
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: 3px 17px;
-    text-align: left;
+    text-align: start;
     line-height: 1.45;
     padding: 30px clamp(16px, 2vw, 32px);
     border: 1px solid var(--border);
@@ -37,7 +37,7 @@ main.content {
     content: "";
     position: absolute;
     top: 14px;
-    right: 16px;
+    inset-inline-end: 16px;
     width: 5px;
     height: 10px;
     border: solid var(--accent);
@@ -55,7 +55,7 @@ main.content {
 .pricing main.content, .manifesto main.content { max-width: 816px; }
 #pricing-title span { display: inline-block; }
 #pricing-title span + span { color: var(--accent); }
-:lang(en) #pricing-title span + span { margin-left: .2em; }
+:root:not(:lang(zh)) #pricing-title span + span { margin-inline-start: .2em; }
 .purchase-panel {
     padding: 32px clamp(24px, 4vw, 60px);
     text-align: center;
@@ -74,6 +74,7 @@ main.content {
 .questions p + p { margin-block-start: 10px; }
 .price { display: flex; flex-direction: column; align-items: center; padding-inline: 10px; }
 .price strong {
+    direction: ltr;
     color: var(--accent-hover);
     font: 600 clamp(40px, 4vw, 56px)/1.2 var(--font-title);
     letter-spacing: -.035em;
@@ -82,6 +83,7 @@ main.content {
 .price-limit { color: var(--text-muted); font-size: 14px; }
 .purchase-actions { display: flex; justify-content: center; gap: 14px; }
 .purchase-actions a {
+    text-align: center;
     display: grid;
     place-items: center;
     min-width: 192px;
@@ -161,14 +163,14 @@ main.content {
     .price-limit { font-size: 13px; }
     .purchase-actions { gap: 9px; }
     .purchase-actions a { min-width: 0; flex: 1; padding: 7px; }
-    #purchase-help { text-align: left; }
+    #purchase-help { text-align: start; }
     .manuscript { font-size: 17px; line-height: 1.9; padding-inline: 8px; }
     .manuscript h2 { font-size: 1.36em; }
     .manuscript h1 { font-size: 31px; margin-bottom: 36px; }
 }
 @media (max-width: 540px) {
-    :lang(en) #pricing-title span { display: block; margin-left: 0; }
-    :lang(en) .purchase-actions { flex-direction: column; }
+    :root:not(:lang(zh)) #pricing-title span { display: block; margin-inline-start: 0; }
+    :root:not(:lang(zh)) .purchase-actions { flex-direction: column; }
 }
 @media (max-width: 360px) {
     .purchase-actions { flex-direction: column; }
