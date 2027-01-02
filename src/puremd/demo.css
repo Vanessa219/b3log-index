@@ -165,12 +165,10 @@
 .mobile h4 { font-size: 1.3em; letter-spacing: -.01em; }
 .mobile blockquote { padding-inline-start: .75em; }
 .mobile .task { padding-block: .16em; }
-figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-align: center; }
 #editor:fullscreen { background: var(--surface-solid); padding: 3vmin; margin: 0; overflow: auto; }
-#editor:fullscreen .preview { height: 90%; padding: 0; }
+#editor:fullscreen .preview { height: 100%; padding: 0; }
 #editor:fullscreen .desktop { height: 100%; width: 100%; }
 #editor:fullscreen .mobile { display: none; }
-#editor:fullscreen figcaption { margin-top: 1em; }
 #editor:fullscreen .paper > :is(.note, #source) { padding: 4% 8%; font-size: 18px; }
 #editor:fullscreen .status { padding-inline-end: 14px; }
 
@@ -350,7 +348,6 @@ figcaption { font-size: 14px; color: var(--text-muted); margin-top: 38px; text-a
     .note h4 { margin-top: .9em; font-size: 1.1em; }
     .status { padding: 0 10px; gap: 7px; }
     .preview { padding: 0; }
-    figcaption { font-size: 13px; margin: 12px auto 0; max-width: 26em; text-wrap: balance; }
     #editor[data-mode=split] .paper { flex-direction: column; }
     #editor[data-mode=split] #source { border-inline-end: none; border-bottom: 1px solid var(--border); }
     #editor[data-view=mobile] .desktop { display: none; }

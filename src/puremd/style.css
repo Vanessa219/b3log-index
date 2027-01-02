@@ -244,7 +244,7 @@ html[dir=rtl] .brand span { direction: ltr; }
     padding-block: 90px;
     border-block: 1px solid var(--border);
 }
-.spread p { margin: 16px 0 23px; }
+.spread p { margin-top: 16px; }
 .text-link { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-weight: 550; }
 .text-link .icon { transition: transform .18s; }
 .text-link:hover .icon { transform: translateX(4px); }

@@ -324,7 +324,7 @@
         };
     });
     document.addEventListener("click", event => {
-        if (popup && !event.target.closest(toggleSelector + ", #sync .text-link")) closePopup();
+        if (popup && !event.target.closest(toggleSelector)) closePopup();
         if (compact.matches && !files.hidden && event.target.closest(".paper")) showFiles(false);
     });
     document.addEventListener("focusin", event => {
@@ -398,18 +398,7 @@
     }
     all("#switch-view button").forEach(b => b.onclick = () => switchView(b.value));
     switchView("desktop");
-    find("#sync .text-link").onclick = event => {
-        event.preventDefault();
-        switchView("desktop");
-        if (!outline.hidden) outlineToggle.click();
-        openFile(0);
-        setMode("ir");
-        mirror.hidden = false;
-        phoneSource.hidden = true;
-        page.scrollTop = mirror.scrollTop = 0;
-        editor.scrollIntoView({block: "center"});
-        openPopup(find(".desktop .sync-toggle"));
-    };
+
     document.addEventListener("languagechange", event => {
         copy = event.detail;
         closePopup();

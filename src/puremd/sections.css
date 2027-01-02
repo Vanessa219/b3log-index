@@ -14,7 +14,6 @@ main.content {
 
 .platform-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .platform-list button {
-    position: relative;
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
@@ -32,17 +31,6 @@ main.content {
     color: var(--accent);
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
-}
-.platform-list button[aria-pressed=true]::after {
-    content: "";
-    position: absolute;
-    top: 14px;
-    inset-inline-end: 16px;
-    width: 5px;
-    height: 10px;
-    border: solid var(--accent);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
 }
 .platform-list img { grid-row: span 2; }
 .dark .platform-list :is([value=ios], [value=macos], [value=harmony]) img { filter: invert(1); }
