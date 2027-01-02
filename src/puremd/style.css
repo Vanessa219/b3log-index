@@ -148,7 +148,11 @@ p { text-wrap: pretty; }
 .brand { color: var(--heading); gap: 7px; font-size: 20px; font-weight: 650; letter-spacing: -.45px; white-space: nowrap; }
 .brand img { margin-inline-start: -4px; }
 .site-header .brand img { width: 1.9em; height: 1.9em; }
-.site-header nav { gap: clamp(24px, 3.1vw, 50px); }
+.site-header nav {
+    margin-inline-start: auto;
+    padding-inline-end: clamp(32px, 3.2vw, 48px);
+    gap: clamp(24px, 2.4vw, 36px);
+}
 .site-header nav:not(:lang(zh), :lang(en)) { gap: clamp(12px, 1.6vw, 26px); }
 .site-header nav, .tools { color: var(--text-muted); }
 .site-header nav a[aria-current], .site-header nav a:hover, #language summary:hover, footer a:hover { color: var(--accent); }
