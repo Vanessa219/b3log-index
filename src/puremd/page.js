@@ -1,16 +1,9 @@
-(() => {
+(async () => {
     "use strict";
 
     const find = selector => document.querySelector(selector);
     const all = selector => document.querySelectorAll(selector);
     const root = document.documentElement;
-    const nav = find("#navigation");
-    const menu = find("#menu");
-    const languages = find("#language");
-    const theme = find("#theme");
-    const brandImages = all(".brand img");
-    const favicon = find('link[rel="icon"]');
-    const logoUrl = new URL(favicon.href);
     const systemDark = matchMedia("(prefers-color-scheme: dark)");
     const languageKey = "puremd.language";
     const themeKey = "puremd.theme";
@@ -82,11 +75,59 @@
         return "en-US";
     }
 
-    let copy;
+    // Classic scripts keep language switching available when the site is opened via file://.
+    const catalogs = window.puremdLocales = Object.create(null);
+    const loading = new Map();
+    function loadCatalog(tag) {
+        if (catalogs[tag]) return Promise.resolve(catalogs[tag]);
+        if (loading.has(tag)) return loading.get(tag);
+        const pending = new Promise(resolve => {
+            const script = document.createElement("script");
+            script.src = "locales/" + tag + ".js";
+            const timeout = setTimeout(() => resolve(null), 5000);
+            script.onload = script.onerror = () => {
+                clearTimeout(timeout);
+                resolve(catalogs[tag] ?? null);
+            };
+            document.head.append(script);
+        }).finally(() => loading.delete(tag));
+        loading.set(tag, pending);
+        return pending;
+    }
+
+    // Start the locale request in the head, before the static Chinese markup can paint.
+    const initialLanguage = preferredLanguage();
+    const initialCatalog = loadCatalog(initialLanguage);
     let appearance = readPreference(themeKey);
+    const isDark = () => appearance ? appearance === "dark" : systemDark.matches;
+    root.classList.toggle("dark", isDark());
+    let copy;
+    let requested;
+    const originalTitle = document.title;
+    function showPage() {
+        root.classList.remove("localizing");
+        if (!copy) document.title = originalTitle;
+    }
+    let fallback;
+    if (initialLanguage !== root.lang) {
+        document.title = "Pure Markdown";
+        root.classList.add("localizing");
+        fallback = setTimeout(showPage, 5000);
+    }
+
+    // Wait for the deferred demo and pricing scripts to subscribe to languagechange.
+    await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, {once: true}));
+
+    const nav = find("#navigation");
+    const menu = find("#menu");
+    const languages = find("#language");
+    const theme = find("#theme");
+    const brandImages = all(".brand img");
+    const favicon = find('link[rel="icon"]');
+    const logoUrl = new URL(favicon.href);
 
     function applyTheme() {
-        const dark = appearance ? appearance === "dark" : systemDark.matches;
+        const dark = isDark();
         root.classList.toggle("dark", dark);
         theme.setAttribute("aria-pressed", dark);
         theme.querySelector("use").setAttribute("href", dark ? "#sun" : "#moon");
@@ -167,35 +208,14 @@
         find("#platform-info").scrollIntoView({block: "nearest"});
     });
 
-    // Classic scripts keep language switching available when the site is opened via file://.
-    const catalogs = window.puremdLocales = Object.create(null);
-    const loading = new Map();
-    let requested;
-    function loadCatalog(tag) {
-        if (catalogs[tag]) return Promise.resolve(catalogs[tag]);
-        if (loading.has(tag)) return loading.get(tag);
-        const pending = new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = "locales/" + tag + ".js";
-            script.onload = () => catalogs[tag] ? resolve(catalogs[tag]) : reject(new Error(tag));
-            script.onerror = reject;
-            document.head.append(script);
-        }).finally(() => loading.delete(tag));
-        loading.set(tag, pending);
-        return pending;
-    }
-
-    async function applyLanguage(tag, save = false) {
+    async function applyLanguage(tag, save = false, pending = loadCatalog(tag)) {
         requested = tag;
-        let catalog;
-        try {
-            catalog = await loadCatalog(tag);
-        } catch {
-            if (requested !== tag) return;
+        const catalog = await pending;
+        if (requested !== tag) return;
+        if (!catalog) {
             if (!copy && tag !== "zh-CN") return applyLanguage("zh-CN");
             return;
         }
-        if (requested !== tag) return;
         if (save) savePreference(languageKey, tag);
         if (copy === catalog) return;
         copy = catalog;
@@ -245,5 +265,10 @@
         applyTheme();
         void applyLanguage(preferredLanguage());
     });
-    void applyLanguage(preferredLanguage());
+    try {
+        await applyLanguage(initialLanguage, false, initialCatalog);
+    } finally {
+        clearTimeout(fallback);
+        showPage();
+    }
 })();

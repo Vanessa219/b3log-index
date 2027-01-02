@@ -58,6 +58,7 @@
     --sprig-opacity: .26;
     --shadow: 0 18px 54px #0004;
 }
+.localizing body > * { visibility: hidden; }
 html { scroll-behavior: smooth; scroll-padding-top: 24px; }
 body {
     margin: 0;
